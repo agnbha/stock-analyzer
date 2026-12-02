@@ -20,6 +20,10 @@
 
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
+# logs/evening/evening-YYYY-MM-DD.log (the steps and their reports) and .err.log (the Java logging), one pair a day.
+# Run by hand from a terminal it prints to the screen instead.
+use_dated_logs evening
+
 SESSION_DATE="${1:-$(date '+%F')}"
 MONTH="${SESSION_DATE:0:7}"
 

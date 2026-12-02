@@ -29,13 +29,14 @@
   <key>RunAtLoad</key>
   <false/>
 
-  <!-- The daemon's real output goes to dated files (logs/market-day-YYYY-MM-DD*)
+  <!-- The daemon's real output goes to dated files (logs/market-day/market-day-YYYY-MM-DD*)
        that market-day.sh opens itself, since launchd cannot date this path.
-       These only catch bootstrap failures before the script's exec redirect. -->
+       These only catch bootstrap failures before the script's exec redirect. The folder must
+       exist before the job is loaded: launchd does not create it. -->
   <key>StandardOutPath</key>
-  <string>/Users/agnibhanath/projects/stock-analyzer/logs/marketday.launchd.log</string>
+  <string>/Users/agnibhanath/projects/stock-analyzer/logs/market-day/launchd.log</string>
   <key>StandardErrorPath</key>
-  <string>/Users/agnibhanath/projects/stock-analyzer/logs/marketday.launchd.log</string>
+  <string>/Users/agnibhanath/projects/stock-analyzer/logs/market-day/launchd.log</string>
 
   <key>EnvironmentVariables</key>
   <dict>

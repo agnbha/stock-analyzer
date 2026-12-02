@@ -18,6 +18,7 @@
 # before it at this pace, and a run that starts after it reads nothing. The daily job sets 15:20, because the 15:35
 # evening batch reads company pages too (the CAN SLIM scan's), and two readers together go faster than screener.in admits.
 # Only one sweep runs at a time. No broker login is needed.
+# Output: logs/sweep/sweep-YYYY-MM-DD.log (what it did) and .err.log (the Java logging), unless run from a terminal.
 
 PAGES="${1:-100}"
 if ! [[ "$PAGES" =~ ^[1-9][0-9]*$ ]]; then
@@ -38,6 +39,14 @@ if [[ -n "$STOP_BY" ]]; then
     echo "SCREENER_SWEEP_STOP_BY must be a time of day as HH:MM, 00:00 to 23:59 (got '$STOP_BY')" >&2
     exit 2
   fi
+fi
+
+# From here on the output goes to logs/sweep/sweep-YYYY-MM-DD.log and .err.log (to the screen when run from a terminal).
+# The arguments were checked above, so a mistake there still shows on the screen.
+source "$(dirname "${BASH_SOURCE[0]}")/dated-logs.sh"
+use_dated_logs sweep
+
+if [[ -n "$STOP_BY" ]]; then
   stop_epoch="$(date -j -f '%Y-%m-%d %H:%M:%S' "$(date +%F) $STOP_BY:00" +%s)"
   fits=$(( (stop_epoch - $(date +%s)) * 1000 / INTERVAL_MS ))
   if (( fits < 1 )); then

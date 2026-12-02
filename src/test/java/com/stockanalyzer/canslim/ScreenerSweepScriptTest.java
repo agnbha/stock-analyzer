@@ -2,11 +2,14 @@ package com.stockanalyzer.canslim;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -65,19 +68,25 @@ class ScreenerSweepScriptTest {
 
     @Test
     @DisplayName("a run that starts after its stop-by time reads nothing and succeeds, so a late start is no failure")
-    void doesNothingPastTheStopBy() throws Exception {
-        Result result = run("5", "SCREENER_SWEEP_STOP_BY", "00:00");   // midnight has always passed by the time this runs
+    void doesNothingPastTheStopBy(@TempDir Path logs) throws Exception {
+        Result result = run("5", Map.of("SCREENER_SWEEP_STOP_BY", "00:00",    // midnight has always passed by now
+                "STOCK_ANALYZER_LOG_DIR", logs.toString()));
 
         assertEquals(0, result.exit(), result.output());
-        assertTrue(result.output().contains("nothing to read"), result.output());
+        Path log = logs.resolve("sweep").resolve("sweep-" + LocalDate.now() + ".log");
+        assertTrue(Files.readString(log).contains("nothing to read"), "in today's sweep log, not on the screen");
     }
 
     private record Result(int exit, String output) {
     }
 
     private static Result run(String pages, String variable, String value) throws Exception {
+        return run(pages, Map.of(variable, value));
+    }
+
+    private static Result run(String pages, Map<String, String> environment) throws Exception {
         ProcessBuilder builder = new ProcessBuilder("bash", SCRIPT.toString(), pages).redirectErrorStream(true);
-        builder.environment().put(variable, value);
+        builder.environment().putAll(environment);
         Process process = builder.start();
         String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertTrue(process.waitFor(30, TimeUnit.SECONDS), "the script should refuse at once");
