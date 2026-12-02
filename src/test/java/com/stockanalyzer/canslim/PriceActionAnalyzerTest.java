@@ -190,4 +190,68 @@ class PriceActionAnalyzerTest {
         assertEquals(List.of(BaseMark.Kind.BREAKOUT, BaseMark.Kind.CURRENT), marks.stream().map(BaseMark::kind).toList());
         assertEquals(bars.getLast().date(), marks.get(1).endDate());
     }
+
+    @Test
+    @DisplayName("a close through the pivot on ordinary volume is remembered as a cleared pivot, not a breakout")
+    void clearedOnLightVolume() {
+        PriceAction pa = analyzer.analyze(baseUnder150().add(152, 1100).build());
+
+        assertNull(pa.breakout());
+        assertNotNull(pa.clearedPivot());
+        assertEquals(150.0, pa.clearedPivot().pivot(), 1e-9);
+        assertEquals(1.1, pa.clearedPivot().volumeRatio(), 0.01);
+        assertEquals(0, pa.clearedPivot().sessionsAgo());
+        assertEquals(1.33, pa.clearedPivot().pctFromPivot(), 0.01);
+    }
+
+    @Test
+    @DisplayName("once the stock trades above the pivot the base is gone, but the pivot it cleared is not forgotten")
+    void clearedOutlivesTheBase() {
+        List<DailyBar> bars = baseUnder150().add(152, 1100).add(155, 1000).build();
+
+        PriceAction pa = analyzer.analyze(bars);
+
+        assertNull(pa.base(), "no unbroken high is left to be a pivot");
+        assertNull(pa.breakout());
+        assertNotNull(pa.clearedPivot());
+        assertEquals(150.0, pa.clearedPivot().pivot(), 1e-9);
+        assertEquals(bars.get(bars.size() - 2).date(), pa.clearedPivot().date(), "dated by the session it crossed");
+        assertEquals(1, pa.clearedPivot().sessionsAgo());
+        assertEquals(3.33, pa.clearedPivot().pctFromPivot(), 0.01, "measured to the latest close");
+    }
+
+    @Test
+    @DisplayName("a close through the pivot on breakout volume is a breakout and nothing more")
+    void breakoutIsNotCleared() {
+        assertNull(analyzer.analyze(baseUnder150().add(152, 2000).build()).clearedPivot());
+        assertNull(analyzer.analyze(baseUnder150().add(152, 2000).add(156, 1500).add(160, 1500).build()).clearedPivot(),
+                "nor later, with the breakout a few sessions back");
+    }
+
+    @Test
+    @DisplayName("it is remembered for the buy window, five sessions, and then not")
+    void clearedExpires() {
+        TestBars bars = baseUnder150().add(152, 1100);
+        for (int i = 1; i <= 5; i++) {
+            bars.add(152 + i, 1000);
+        }
+        assertEquals(5, analyzer.analyze(bars.build()).clearedPivot().sessionsAgo(), "still in the window");
+
+        assertNull(analyzer.analyze(bars.add(158, 1000).build()).clearedPivot(), "the sixth session out");
+    }
+
+    @Test
+    @DisplayName("a stock that closed through the pivot and fell back under it has not cleared it")
+    void clearedThenFellBack() {
+        PriceAction pa = analyzer.analyze(baseUnder150().add(152, 1100).add(147, 1000).build());
+
+        assertNull(pa.clearedPivot());
+    }
+
+    @Test
+    @DisplayName("a stock still under its pivot, or in no base at all, has cleared nothing")
+    void nothingCleared() {
+        assertNull(analyzer.analyze(baseUnder150().add(144, 1000).build()).clearedPivot());
+        assertNull(analyzer.analyze(TestBars.from(100).trend(200, 120).build()).clearedPivot());
+    }
 }

@@ -118,10 +118,10 @@ public final class CanSlimEvaluator {
 
         Decision buy = buyDecision(pa);
         if (buy == null) {
-            return new Decision(CanSlimSignal.NONE, pa.base() == null
+            return new Decision(CanSlimSignal.NONE, (pa.base() == null
                     ? "not in a base"
                     : String.format(Locale.ROOT, "in a base but %.1f%% from its pivot %.2f",
-                    pa.base().pctFromPivot(), pa.base().pivot()));
+                    pa.base().pctFromPivot(), pa.base().pivot())) + clearedNote(pa));
         }
         if (buy.signal() == CanSlimSignal.EXTENDED) {
             return buy;
@@ -133,6 +133,15 @@ public final class CanSlimEvaluator {
                     buy.reason() + "; market uptrend under pressure, size positions down");
             default -> buy;
         };
+    }
+
+    /** "; closed above its pivot ..." when the stock cleared one without the volume, else nothing. */
+    private String clearedNote(PriceAction pa) {
+        PriceAction.ClearedPivot cleared = pa.clearedPivot();
+        return cleared == null ? "" : String.format(Locale.ROOT,
+                "; closed above its pivot %.2f on %s at %.1fx volume (a breakout needs %.1fx), now %.1f%% above it",
+                cleared.pivot(), cleared.date(), cleared.volumeRatio(), criteria.breakoutVolumeRatio(),
+                cleared.pctFromPivot());
     }
 
     private static String passFail(Boolean letter) {

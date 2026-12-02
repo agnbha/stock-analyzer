@@ -97,7 +97,29 @@ public final class SchemaMigrator {
         all.put(29, v29());
         all.put(30, v30());
         all.put(31, v31());
+        all.put(32, v32());
         return all;
+    }
+
+    /**
+     * v32: the pivot a stock closed through on volume short of the breakout bar, which the scan now keeps beside its
+     * score ({@code cleared_pivot}, the session it did so in {@code cleared_date}, that session's volume over the 50-day
+     * average in {@code cleared_volume_ratio}); all null when there is none. {@code v_canslim_latest} is made again so
+     * its {@code s.*} lists the new columns.
+     */
+    private List<String> v32() {
+        return List.of(
+                "ALTER TABLE canslim_score ADD COLUMN cleared_pivot REAL",
+                "ALTER TABLE canslim_score ADD COLUMN cleared_date TEXT",
+                "ALTER TABLE canslim_score ADD COLUMN cleared_volume_ratio REAL",
+                "DROP VIEW v_canslim_latest",
+                """
+                CREATE VIEW v_canslim_latest AS
+                SELECT i.symbol AS symbol, s.*, r.run_at, r.market_state
+                FROM canslim_score s
+                JOIN canslim_run r ON r.id = s.run_id
+                JOIN instrument i  ON i.id = s.instrument_id
+                WHERE s.run_id = (SELECT MAX(id) FROM canslim_run)""");
     }
 
     /**

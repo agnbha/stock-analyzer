@@ -62,8 +62,9 @@ public final class SqliteCanSlimRepository implements CanSlimRepository {
                        qtr_profit_growth, qtr_sales_growth, profit_growth_3y, roe, institutional_change,
                        rs_rating, weighted_return, up_down_volume, pct_from_high, sma50, sma200,
                        volume_ratio, dry_up_ratio, pivot, pivot_date, base_sessions, base_depth_pct,
-                       pct_from_pivot, breakout_date, buy_point, signal, reason, ratios_json)
-                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""")) {
+                       pct_from_pivot, breakout_date, buy_point, signal, reason, ratios_json,
+                       cleared_pivot, cleared_date, cleared_volume_ratio)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""")) {
                 for (Map.Entry<Long, CanSlimScore> entry : scores.entrySet()) {
                     bind(insert, runId, entry.getKey(), entry.getValue());
                     insert.addBatch();
@@ -140,6 +141,7 @@ public final class SqliteCanSlimRepository implements CanSlimRepository {
         PriceAction pa = score.priceAction();
         PriceAction.Base base = pa == null ? null : pa.base();
         PriceAction.Breakout breakout = pa == null ? null : pa.breakout();
+        PriceAction.ClearedPivot cleared = pa == null ? null : pa.clearedPivot();
         CanSlimScore.Letters letters = score.letters();
 
         int k = 1;
@@ -180,13 +182,16 @@ public final class SqliteCanSlimRepository implements CanSlimRepository {
         ps.setString(k++, score.signal().name());
         ps.setString(k++, score.reason());
         if (score.ratios().isEmpty()) {
-            ps.setNull(k, Types.VARCHAR);
+            ps.setNull(k++, Types.VARCHAR);
         } else {
             try {
-                ps.setString(k, JsonMapper.INSTANCE.writeValueAsString(score.ratios()));
+                ps.setString(k++, JsonMapper.INSTANCE.writeValueAsString(score.ratios()));
             } catch (JsonProcessingException e) {
-                ps.setNull(k, Types.VARCHAR);
+                ps.setNull(k++, Types.VARCHAR);
             }
         }
+        JdbcSupport.setNullableDouble(ps, k++, cleared == null ? null : cleared.pivot());
+        ps.setString(k++, cleared == null ? null : cleared.date().toString());
+        JdbcSupport.setNullableDouble(ps, k, cleared == null ? null : cleared.volumeRatio());
     }
 }

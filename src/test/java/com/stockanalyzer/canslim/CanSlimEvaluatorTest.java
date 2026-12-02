@@ -174,4 +174,14 @@ class CanSlimEvaluatorTest {
         assertEquals(CanSlimSignal.NONE, score.signal());
         assertTrue(score.reason().contains("A unknown"), score.reason());
     }
+
+    @Test
+    @DisplayName("a pivot cleared on light volume is no buy, and the reason says so")
+    void clearedPivotIsNotABuy() {
+        CanSlimScore score = screened(baseUnder150().add(152, 1100).add(155, 1000), UPTREND);
+
+        assertEquals(CanSlimSignal.NONE, score.signal());
+        assertTrue(score.reason().startsWith("not in a base; closed above its pivot 150.00 on "), score.reason());
+        assertTrue(score.reason().contains("at 1.1x volume (a breakout needs 1.4x), now 3.3% above it"), score.reason());
+    }
 }

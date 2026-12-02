@@ -519,7 +519,7 @@
       "id": 10,
       "type": "table",
       "title": "Buy signals, and setups about to rally",
-      "description": "Stocks that passed the screener.in fundamentals query and whose chart lines up with O'Neil's buy rules.\n\n- **Buy: breakout today / in buy range** — closed above the base's pivot on at least 1.4x average volume, and is no more than 5% above it.\n- **Watch: near pivot** — within 5% under the pivot of a sound base. This is the *about to rally* list: the breakout is a close above the pivot on heavy volume.\n- **Extended** — broke out but is now past the 5% buy range; chasing it raises the risk.\n- **Setup, market in correction** — would be a buy or a watch, but M is negative.\n\n**CAN SLIM** shows each letter that passed; '-' failed, '?' unknown. **RS** is the 1-99 relative-strength percentile against everything priced in the scan; CAN SLIM wants 80+.\n\nClick a symbol to chart it below. These are rule readings, not advice.",
+      "description": "Stocks that passed the screener.in fundamentals query and whose chart lines up with O'Neil's buy rules.\n\n- **Buy: breakout today / in buy range** — closed above the base's pivot on at least 1.4x average volume, and is no more than 5% above it.\n- **Watch: near pivot** — within 5% under the pivot of a sound base. This is the *about to rally* list: the breakout is a close above the pivot on heavy volume.\n- **Extended** — broke out but is now past the 5% buy range; chasing it raises the risk.\n- **Setup, market in correction** — would be a buy or a watch, but M is negative.\n\n**CAN SLIM** shows each letter that passed; '-' failed, '?' unknown. **RS** is the 1-99 relative-strength percentile against everything priced in the scan; CAN SLIM wants 80+.\n\nStocks that miss on earnings, or cleared a pivot without the volume, are in the list below it.\n\nClick a symbol to chart it below. These are rule readings, not advice.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
@@ -857,6 +857,297 @@
       }
     },
     {
+      "id": 12,
+      "type": "table",
+      "title": "Strong charts the buy rules do not flag",
+      "description": "Stocks the buy rules do not flag whose chart is still worth a look: RS 80+, the latest quarter's earnings (C) passing, and either a close above a pivot it has just cleared or a pivot within 5%.\n\n- **Cleared pivot, light volume** — closed through a base's pivot in the last 5 sessions on less than the 1.4x volume a breakout needs, and is still above it. Not a breakout, so not a buy. The stock has left the base behind and has no pivot of its own until it builds another, so this is where the pivot it cleared is kept. **vs pivot %** is how far above it now; **Volume that day** is the crossing session's volume against its 50-day average, and **Volume vs 50d** is the latest session's.\n- **Near pivot** / **Broke out** — a pivot within 5% (or a breakout still near its pivot) on a stock whose earnings do not qualify. Read the CAN SLIM letters: '-' failed, '?' unknown. It is usually A (3-year profit growth 25%+, ROE 17%+), which the buy list above requires.\n\nClick a symbol to chart it below. These are rule readings, not advice: the stocks here are here because something in the buy rules is not met.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "SELECT symbol                         AS \"Symbol\",\n       CASE WHEN cleared_pivot IS NOT NULL THEN 'Cleared pivot, light volume'\n            WHEN breakout_date IS NOT NULL THEN 'Broke out'\n            ELSE 'Near pivot' END         AS \"Chart\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       COALESCE(cleared_pivot, pivot) AS \"Pivot\",\n       ROUND(CASE WHEN cleared_pivot IS NOT NULL THEN (close / cleared_pivot - 1) * 100\n                  ELSE pct_from_pivot END, 1) AS \"vs pivot %\",\n       COALESCE(cleared_date, '')     AS \"Cleared on\",\n       ROUND(cleared_volume_ratio, 2) AS \"Volume that day\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       COALESCE(reason, '')           AS \"Why\"\nFROM v_canslim_latest\nWHERE signal = 'NONE'\n  AND rs_rating >= 80\n  AND c_pass = 1\n  AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5)\nORDER BY rs_rating DESC, symbol",
+          "queryText": "SELECT symbol                         AS \"Symbol\",\n       CASE WHEN cleared_pivot IS NOT NULL THEN 'Cleared pivot, light volume'\n            WHEN breakout_date IS NOT NULL THEN 'Broke out'\n            ELSE 'Near pivot' END         AS \"Chart\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       COALESCE(cleared_pivot, pivot) AS \"Pivot\",\n       ROUND(CASE WHEN cleared_pivot IS NOT NULL THEN (close / cleared_pivot - 1) * 100\n                  ELSE pct_from_pivot END, 1) AS \"vs pivot %\",\n       COALESCE(cleared_date, '')     AS \"Cleared on\",\n       ROUND(cleared_volume_ratio, 2) AS \"Volume that day\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       COALESCE(reason, '')           AS \"Why\"\nFROM v_canslim_latest\nWHERE signal = 'NONE'\n  AND rs_rating >= 80\n  AND c_pass = 1\n  AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5)\nORDER BY rs_rating DESC, symbol",
+          "timeColumns": []
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Symbol"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Show ${__value.raw} below",
+                    "url": "/d/stockanalyzer-canslim/can-slim?orgId=1&var-symbol=${__value.raw}&${__url_time_range}",
+                    "targetBlank": false
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Chart"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 190
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CAN SLIM"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "RS"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 70
+                    },
+                    {
+                      "color": "green",
+                      "value": 80
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Why"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 520
+              },
+              {
+                "id": "custom.inspect",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Close"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pivot"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "vs pivot %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Volume vs 50d"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Qtr profit %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "3y profit %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ROE %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cleared on"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Volume that day"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": 11,
       "type": "table",
       "title": "Rallies that have ended - sell signals",
@@ -867,7 +1158,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 14,
+        "y": 22,
         "w": 24,
         "h": 8
       },
@@ -1128,7 +1419,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 30,
         "w": 24,
         "h": 12
       },
@@ -2373,7 +2664,7 @@
         "h": 2,
         "w": 24,
         "x": 0,
-        "y": 34
+        "y": 42
       },
       "options": {
         "mode": "html",
@@ -2396,7 +2687,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 36,
+        "y": 44,
         "w": 24,
         "h": 7
       },
@@ -2619,7 +2910,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 43,
+        "y": 51,
         "w": 24,
         "h": 12
       },

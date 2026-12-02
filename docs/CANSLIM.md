@@ -159,6 +159,21 @@ entry.
 
 In an uptrend under pressure, buy signals stand but say so.
 
+### A pivot cleared without the volume, and the list of strong charts
+
+A close through the pivot on less than 1.4x volume is no breakout, so no buy. While the stock stays under its highest
+high the base still stands and the stock reads `WATCH_SETUP` ("over the pivot without breakout volume"). Once it
+trades above the pivot, though, that high has been exceeded: the base is gone, the stock is in no base and has no pivot,
+and it would drop out of the scan's readings until it built another. So the scan remembers the pivot it cleared: the
+latest close through a base's pivot on less volume than a breakout needs, within the last five sessions
+(`canslim.buy.window.sessions`, five by default: the window a fresh breakout has), by a stock still above that pivot, unless a
+real breakout came on or after it. It is not a signal. It is kept on the score (`cleared_pivot`, `cleared_date`,
+`cleared_volume_ratio`), written into the reason of a stock with sound earnings ("not in a base; closed above its pivot
+… at 1.1x volume (a breakout needs 1.4x), now 3.3% above it"), and listed on the dashboard's **Strong charts the buy rules
+do not flag** with the stocks whose C passes and RS is 80+ but that the buy list leaves out because A (or another
+letter) fails: a pivot within 5%, or a breakout still near its pivot. That list is where to look for a chart that
+rules say are not buys, with the letters beside each to say why.
+
 ## What is approximated
 
 - **The RS field.** IBD ranks every listed stock; here the field is whatever the
