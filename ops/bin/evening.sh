@@ -74,8 +74,8 @@ run_step "day P&L" com.stockanalyzer.TradeJournalMain pnl --period day --date "$
 # has run: flows.sh (19:30 and 22:00) reads them the same evening, and this step then finds the day already held.
 run_step "read bonds, commodities and institutional flows" com.stockanalyzer.CanSlimMain markets
 # The Company Details page (what the company does, valuation, quarterly results, shareholding, filings and earnings
-# calls) is not read here: its screener.in pages are read by hand, a slow rotation over every stock, with
-# ops/bin/screener-sweep.sh. The scan below still reads the company pages of the RS leaders for its own C and A scores.
+# calls) is not read here: its screener.in pages are read by a daily sweep (com.stockanalyzer.sweep, 09:00), a slow rotation over every
+# stock, with ops/bin/screener-sweep.sh. The scan below still reads the company pages of the RS leaders for its own C and A scores.
 # Without a screener.in session the query is skipped and the scan says so; holdings
 # and the configured symbols are still scored (fundamentals from public company
 # pages). Exit status 3 means a configured session was rejected: sign in again.

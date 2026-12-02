@@ -143,7 +143,7 @@
       "id": 1,
       "type": "table",
       "title": "$symbol - what the company does",
-      "description": "From the company's public page on screener.in, read by hand, a slow rotation over every stock (`ops/bin/screener-sweep.sh`; `CanSlimMain profiles --symbol S` reads one now). **Read on** is the day its screener.in page was read; the quarter each section below shows is in its own table. The links in the corner open the company on screener.in and on Candles and Calls.",
+      "description": "From the company's public page on screener.in, read by a daily sweep, a slow rotation over every stock (`ops/bin/screener-sweep.sh`; `CanSlimMain profiles --symbol S` reads one now). **Read on** is the day its screener.in page was read; the quarter each section below shows is in its own table. The links in the corner open the company on screener.in and on Candles and Calls.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
@@ -1781,7 +1781,7 @@
       "id": 14,
       "type": "table",
       "title": "$symbol - the latest announcements",
-      "description": "The filings the company's screener.in page lists under Announcements when it was last read (**Read on**, at the top): the five latest, newest first, at the time they reached the exchange. **What it says** is screener.in's one line on the filing; a routine one (an investor meet, a trading window) has none. Click a subject to open the filing itself on the exchange's site.\n\nPages are read by hand, in a slow rotation over every stock (`ops/bin/screener-sweep.sh`), so look at **Read on** before reading these as the latest.",
+      "description": "The filings the company's screener.in page lists under Announcements when it was last read (**Read on**, at the top): the five latest, newest first, at the time they reached the exchange. **What it says** is screener.in's one line on the filing; a routine one (an investor meet, a trading window) has none. Click a subject to open the filing itself on the exchange's site.\n\nPages are read by a daily sweep, in a slow rotation over every stock (`ops/bin/screener-sweep.sh`), so look at **Read on** before reading these as the latest.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"

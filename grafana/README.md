@@ -303,8 +303,8 @@ face value, and the 52-week range), revenue and net profit for the last eight qu
 and three years, who holds the shares over the same quarters (promoters, FII, DII, public), and what the company does.
 
 They come from the company's public page, which `evening.sh` no longer reads: `ops/bin/screener-sweep.sh [PAGES]` reads
-the next PAGES of them by hand (default 100), one every 20 seconds because screener.in refuses a faster pace, in a
-rotation over every stock the database holds. Never-read companies come first (those you have traded ahead of the rest),
+the next PAGES of them (400 each weekday from 09:00, by `com.stockanalyzer.sweep`; a hand run takes any number, default
+100), one every 20 seconds because screener.in refuses a faster pace, in a rotation over every stock the database holds. Never-read companies come first (those you have traded ahead of the rest),
 then the oldest copies, and a company just read goes to the back of the line, so none is read twice before all the
 others have been, over as many runs as it takes. `profiles --symbol RELIANCE` reads one now. Until a company has been
 read its panels are empty, and **Read on** says how old each copy is, since nothing refreshes them on a schedule.
@@ -526,8 +526,8 @@ exchange's. *Low float*: companies whose free float, the shares neither the prom
 or below the share picked (25% by default, the least a listed company must keep in public hands; 10 to 40 offered) in
 their latest quarter's shareholding pattern (one up to about four months old, as a pattern is filed up to three weeks
 after its quarter ends), fewest free shares first, with who holds the rest, the free-float market cap and the value
-traded. The shareholding comes from screener.in's company pages, read by hand in a slow rotation over every stock with
-`ops/bin/screener-sweep.sh` (20 seconds a page), so the low-float list grows as the sweeps go on; the tile on the right
+traded. The shareholding comes from screener.in's company pages, read by a daily sweep, a slow rotation over every stock
+(`ops/bin/screener-sweep.sh`, 20 seconds a page), so the low-float list grows as the sweeps go on; the tile on the right
 says how many companies it covers. Each symbol opens
 Stock Trend.
 

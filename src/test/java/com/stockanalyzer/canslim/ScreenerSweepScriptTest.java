@@ -29,6 +29,8 @@ class ScreenerSweepScriptTest {
         assertTrue(script.contains("export CANSLIM_SCREENER_REQUEST_INTERVAL_MS=\"$INTERVAL_MS\""),
                 "the setting the Java client's pacing reads, for this run only");
         assertTrue(script.contains("profiles --sweep --max-pages \"$PAGES\""));
+        assertTrue(script.indexOf("SCREENER_SWEEP_STOP_BY") < script.indexOf("common.sh\""),
+                "its arguments are checked before the jar is needed");
         assertTrue(Files.isExecutable(SCRIPT), "run by hand like the other scripts");
     }
 
@@ -49,6 +51,25 @@ class ScreenerSweepScriptTest {
             assertEquals(2, result.exit(), pages + ": " + result.output());
             assertTrue(result.output().contains("Usage"), result.output());
         }
+    }
+
+    @Test
+    @DisplayName("a stop-by time that is not HH:MM is refused")
+    void refusesABadStopBy() throws Exception {
+        for (String stopBy : new String[]{"25:00", "15:60", "3pm", "1520"}) {
+            Result result = run("5", "SCREENER_SWEEP_STOP_BY", stopBy);
+            assertEquals(2, result.exit(), stopBy + ": " + result.output());
+            assertTrue(result.output().contains("HH:MM"), result.output());
+        }
+    }
+
+    @Test
+    @DisplayName("a run that starts after its stop-by time reads nothing and succeeds, so a late start is no failure")
+    void doesNothingPastTheStopBy() throws Exception {
+        Result result = run("5", "SCREENER_SWEEP_STOP_BY", "00:00");   // midnight has always passed by the time this runs
+
+        assertEquals(0, result.exit(), result.output());
+        assertTrue(result.output().contains("nothing to read"), result.output());
     }
 
     private record Result(int exit, String output) {

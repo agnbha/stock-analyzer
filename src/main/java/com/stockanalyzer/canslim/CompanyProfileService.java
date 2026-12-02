@@ -30,8 +30,8 @@ import java.util.Set;
  * it ({@link #refreshUntracked}); a stock you have traded comes ahead of the rest, because those are the ones
  * opened on the page.
  *
- * <p>The evening batch no longer runs any of this. The bulk read is {@link #sweep}, started by hand with
- * {@code ops/bin/screener-sweep.sh}.
+ * <p>The evening batch no longer runs any of this. The bulk read is {@link #sweep}, run every weekday by
+ * {@code com.stockanalyzer.sweep} (and by hand) through {@code ops/bin/screener-sweep.sh}.
  */
 public final class CompanyProfileService {
 

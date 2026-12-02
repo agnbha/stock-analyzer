@@ -318,7 +318,7 @@
       "id": 4,
       "type": "stat",
       "title": "Shareholding held for",
-      "description": "How many companies have their latest quarter's shareholding pattern here, of the stocks trading. The patterns come from screener.in's company pages, read by hand in a slow rotation over every stock with `ops/bin/screener-sweep.sh` (20 seconds a page), so the low-float list fills as the sweeps go on.",
+      "description": "How many companies have their latest quarter's shareholding pattern here, of the stocks trading. The patterns come from screener.in's company pages, read by a daily sweep, a slow rotation over every stock (`ops/bin/screener-sweep.sh`, 20 seconds a page), so the low-float list fills as the sweeps go on.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
