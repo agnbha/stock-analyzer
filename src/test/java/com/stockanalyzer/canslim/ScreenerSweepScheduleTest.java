@@ -70,12 +70,12 @@ class ScreenerSweepScheduleTest {
     }
 
     @Test
-    @DisplayName("its output goes to its own logs, and it does not start by merely being loaded")
+    @DisplayName("launchd's own catch-all log is in the sweep's folder, and the job does not start by merely being loaded")
     void ownLogsAndNoRunAtLoad() throws Exception {
         Map<String, Object> sweep = plist(SWEEP);
 
-        assertTrue(sweep.get("StandardOutPath").toString().endsWith("/logs/sweep.out.log"));
-        assertTrue(sweep.get("StandardErrorPath").toString().endsWith("/logs/sweep.err.log"));
+        assertTrue(sweep.get("StandardOutPath").toString().endsWith("/logs/sweep/launchd.log"));
+        assertTrue(sweep.get("StandardErrorPath").toString().endsWith("/logs/sweep/launchd.log"));
         assertEquals(Boolean.FALSE, sweep.get("RunAtLoad"));
     }
 

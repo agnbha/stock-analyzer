@@ -104,6 +104,7 @@ chmod 600 ~/.stock-analyzer.env
 # These are the only place the Groww credentials live: application.properties carries none,
 # and a test fails the build if a real value is put back there.
 
+mkdir -p logs/market-day logs/evening logs/sweep   # launchd does not create the folders its plists log into
 cp ops/launchd/*.plist ~/Library/LaunchAgents/
 for job in marketday evening flows sweep weekly monthly; do
   launchctl unload ~/Library/LaunchAgents/com.stockanalyzer.$job.plist 2>/dev/null
@@ -177,14 +178,20 @@ ops/bin/market-day.sh --dry-run    # alerts to console only
 - **Check the daemon is alive:** `java --enable-native-access=ALL-UNNAMED -cp target/stock-analyzer.jar
   com.stockanalyzer.MarketDayDaemon status` prints the last heartbeat and warns
   when it is more than ten minutes old.
-- **Where the logs are.** The daemon writes two streams and they are kept
-  apart: `logs/market-day-YYYY-MM-DD.log` is the live view, reprinted each tick,
-  and `logs/market-day-YYYY-MM-DD.err.log` is the record of what happened —
-  sell alerts fired, events detected, failures. `market-day.sh` redirects itself to
-  that dated pair, so `logs/marketday.launchd.log` only ever holds bootstrap
-  errors from before the redirect. The batch jobs write their own timestamped
-  output; their `logs/*.out.log` files are truncated on every run and only ever
-  show the latest.
+- **Where the logs are.** The market-day daemon, the evening batch and the sweep each keep a folder of
+  dated logs, a pair a day, so one job's output never lands in another's:
+
+  | Job | Folder | Files |
+  |---|---|---|
+  | market-day daemon | `logs/market-day/` | `market-day-YYYY-MM-DD.log` is the live view, reprinted each tick; `market-day-YYYY-MM-DD.err.log` is the record of what happened — sell alerts fired, events detected, failures |
+  | evening batch | `logs/evening/` | `evening-YYYY-MM-DD.log` has the steps and their reports; `evening-YYYY-MM-DD.err.log` the Java logging |
+  | sweep | `logs/sweep/` | `sweep-YYYY-MM-DD.log` and `sweep-YYYY-MM-DD.err.log`, the same way |
+
+  Each script opens its own pair (`ops/bin/dated-logs.sh`) because launchd cannot put a date in a path, and run by hand
+  from a terminal the evening batch and the sweep print to the screen instead. A run on the same day adds to that day's
+  files. The `launchd.log` in each folder only ever holds bootstrap errors from before the redirect, such as a missing
+  jar; launchd does not create its folder, so `mkdir -p logs/market-day logs/evening logs/sweep` before loading the
+  plists. The flows, weekly and monthly jobs still write `logs/<job>.out.log`, which launchd keeps appending to.
 - Starting the daemon by hand with your own redirect puts everything in
   whichever file you named, not the dated ones. Prefer `ops/bin/market-day.sh`,
   which is also what launchd runs.

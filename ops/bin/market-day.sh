@@ -10,13 +10,11 @@
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 # launchd cannot put a date in StandardOutPath, so the wrapper owns its logging
-# and redirects the whole script - not just the java process - to a dated pair.
-# The live view goes to stdout and the log lines to stderr, so they are worth
-# separating: one is a dashboard reprinted every tick, the other is the record
-# of what happened.
-LOG_FILE="$LOG_DIR/market-day-$(date '+%F').log"
-ERR_FILE="${LOG_FILE%.log}.err.log"
-exec >>"$LOG_FILE" 2>>"$ERR_FILE"
+# and redirects the whole script - not just the java process - to a dated pair
+# in logs/market-day/. The live view goes to stdout and the log lines to stderr, so
+# they are worth separating: one is a dashboard reprinted every tick, the other is
+# the record of what happened.
+use_dated_logs market-day always
 
 log "starting MarketDayDaemon (view -> $LOG_FILE, log -> $ERR_FILE)" >&2
 exec java "${JAVA_FLAGS[@]}" -cp "$JAR" com.stockanalyzer.MarketDayDaemon "$@"

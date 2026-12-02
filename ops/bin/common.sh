@@ -5,7 +5,8 @@ set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 JAR="$REPO_ROOT/target/stock-analyzer.jar"
-LOG_DIR="$REPO_ROOT/logs"
+# LOG_DIR, and use_dated_logs for the jobs that keep dated logs in a folder of their own.
+source "$(dirname "${BASH_SOURCE[0]}")/dated-logs.sh"
 ENV_FILE="${STOCK_ANALYZER_ENV:-$HOME/.stock-analyzer.env}"
 
 mkdir -p "$LOG_DIR"

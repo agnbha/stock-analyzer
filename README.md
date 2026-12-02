@@ -163,7 +163,7 @@ osascript -e 'display notification "test" with title "stock-analyzer"'
 ```
 
 A banner that fails to post is logged as `Desktop notification failed` in
-`logs/market-day-*.err.log`. The settings are read when the daemon starts, so a
+`logs/market-day/market-day-*.err.log`. The settings are read when the daemon starts, so a
 change takes effect on the next launch.
 
 ### Part 5 - the trade journal

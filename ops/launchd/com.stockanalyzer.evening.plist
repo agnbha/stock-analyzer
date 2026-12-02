@@ -31,10 +31,13 @@
   <key>RunAtLoad</key>
   <false/>
 
+  <!-- The job's real output goes to dated files (logs/evening/evening-YYYY-MM-DD*) that the script opens itself, since launchd
+       cannot date this path. This only catches what is printed before that, such as a missing jar. The folder must exist
+       before the job is loaded: launchd does not create it. -->
   <key>StandardOutPath</key>
-  <string>/Users/agnibhanath/projects/stock-analyzer/logs/evening.out.log</string>
+  <string>/Users/agnibhanath/projects/stock-analyzer/logs/evening/launchd.log</string>
   <key>StandardErrorPath</key>
-  <string>/Users/agnibhanath/projects/stock-analyzer/logs/evening.err.log</string>
+  <string>/Users/agnibhanath/projects/stock-analyzer/logs/evening/launchd.log</string>
 
   <key>EnvironmentVariables</key>
   <dict>
