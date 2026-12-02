@@ -27,6 +27,7 @@ import java.util.Locale;
  *                              ones scanned before the boxes existed, or after the bars were mended). No broker
  *   profiles                   read the tracked symbols' screener.in pages for the Candles and Calls page's
  *                              company details: the stalest first, at most company.profile.max.pages.per.run
+ *                              (by hand: the evening batch no longer runs it)
  *   profiles --symbol S        one company, now, whatever its copy's age
  *   profiles --max-pages N     a different budget for this run; 0 reads every company that is due
  *   profiles --sweep --max-pages N
@@ -283,7 +284,7 @@ public final class CanSlimMain {
     }
 
     /**
-     * The slow round over every other symbol the database holds, a few pages a night: stocks you have traded
+     * The slow round over every other symbol the database holds, a few pages a run: stocks you have traded
      * first, then the never-read, then the oldest copies, each read again after three months. Not read when
      * screener.in refused the first round; a refusal here only ends the round, since the rest is picked up
      * on a later night, so it never fails the evening log.

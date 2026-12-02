@@ -24,11 +24,14 @@ import java.util.Set;
  * the pages are read one at a time (see {@link ScreenerCompanyClient}) and a nightly run takes a few, which
  * turns a week's worth of companies over a week. Anything left over is simply picked up next time.
  *
- * <p>Two tiers. The symbols in {@code symbols.txt} are the ones watched closely, and are read every evening
- * ({@link #refresh}), so their latest filings are at most a day old. Every other instrument the database knows, the whole market's daily bars and any stock
- * traded outside the list, is read on a much slower round, a few pages a night so that a throttle only delays
+ * <p>Two tiers. The symbols in {@code symbols.txt} are the ones watched closely, and are read first by a
+ * hand-run {@code profiles} ({@link #refresh}). Every other instrument the database knows, the whole market's daily bars and any stock
+ * traded outside the list, is read on a much slower round, a few pages a run so that a throttle only delays
  * it ({@link #refreshUntracked}); a stock you have traded comes ahead of the rest, because those are the ones
  * opened on the page.
+ *
+ * <p>The evening batch no longer runs any of this. The bulk read is {@link #sweep}, started by hand with
+ * {@code ops/bin/screener-sweep.sh}.
  */
 public final class CompanyProfileService {
 

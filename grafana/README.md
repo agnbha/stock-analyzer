@@ -117,8 +117,8 @@ What each tab needs:
 | Bonds and Commodities | the yields and prices; Groww's login for the MCX ones | `CanSlimMain markets` (or the nightly `evening.sh`) |
 | Institutional Investment | the FPI, FII and DII flows and positions | `CanSlimMain markets` (or `evening.sh`) |
 | Market Watch | the indices' members and own bars, every stock's bars two years back, the breadth | `CanSlimMain marketwatch` (or `evening.sh`) |
-| Liquidity and Float | the daily bars; the companies' screener.in pages for the shareholding | `CanSlimMain scan --market`, `CanSlimMain profiles` (or `evening.sh`) |
-| Company Details | the companies' screener.in pages | `CanSlimMain profiles` (or the nightly `evening.sh`) |
+| Liquidity and Float | the daily bars; the companies' screener.in pages for the shareholding | `CanSlimMain scan --market` (or `evening.sh`), `ops/bin/screener-sweep.sh` |
+| Company Details | the companies' screener.in pages | `ops/bin/screener-sweep.sh`, `CanSlimMain profiles --symbol S` |
 
 With a single session ingested and no trades, expect one candle in the daily
 panel, one bar in the weekly panel, and two empty tabs.
@@ -302,12 +302,12 @@ about the business: the fundamentals (market cap, P/E, P/B, debt/equity, ROE, RO
 face value, and the 52-week range), revenue and net profit for the last eight quarters, growth over the trailing year
 and three years, who holds the shares over the same quarters (promoters, FII, DII, public), and what the company does.
 
-They come from the company's public page, read by `CanSlimMain profiles`. `evening.sh` reads every symbol in
-`symbols.txt` each evening, 12 seconds apart because screener.in refuses a faster pace (62 pages, about 12.5 minutes),
-so their filings are at most a day old (`company.profile.refresh.days`, `company.profile.max.pages.per.run`; a page
-read within six hours of the period counts as due, so one read at this time last night is read again tonight).
-`profiles --symbol RELIANCE` reads one now, and `profiles --max-pages 0` everything due. Until a company has been read
-its panels are empty.
+They come from the company's public page, which `evening.sh` no longer reads: `ops/bin/screener-sweep.sh [PAGES]` reads
+the next PAGES of them by hand (default 100), one every 20 seconds because screener.in refuses a faster pace, in a
+rotation over every stock the database holds. Never-read companies come first (those you have traded ahead of the rest),
+then the oldest copies, and a company just read goes to the back of the line, so none is read twice before all the
+others have been, over as many runs as it takes. `profiles --symbol RELIANCE` reads one now. Until a company has been
+read its panels are empty, and **Read on** says how old each copy is, since nothing refreshes them on a schedule.
 
 *Announcements and concalls.* After the shareholding, Company Details lists the company's five latest filings as its
 page shows them, newest first, each with its time and the line screener.in writes on what it says (a merger, an order
@@ -322,13 +322,11 @@ listed call; one already held is not read again unless `--again`) and says how m
 signed-in session: sign in at screener.in in a browser, copy the `sessionid` cookie, and put
 `SCREENER_SESSION_ID=...` in `~/.stock-analyzer.env`; when it expires the command says so (exit status 3).
 
-Every other symbol the database holds (the whole market's daily bars, and any stock you traded outside `symbols.txt`)
-gets the same details on a slower round: after the tracked symbols, `evening.sh` reads up to 50 of them a night, stocks
-you have traded first, then those never read, then the oldest copies, and reads each again after 90 days
-(`company.profile.untracked.max.pages.per.run`, `company.profile.untracked.refresh.days`; 0 pages turns it off,
-`profiles --max-other-pages N` overrides it for a run). The first pass over the market takes about eleven weeks; after
-that it is a steady three-month turnover. A refusal from screener.in only ends that night's round and the rest waits
-for the next, so a throttle delays it and never loses anything.
+Every symbol the database holds (the whole market's daily bars, and any stock you traded outside `symbols.txt`) gets the
+same details from the same sweep, tracked or not. A refusal from screener.in only ends that run and the rest waits for the
+next, so a throttle delays it and never loses anything. (A hand-run `CanSlimMain profiles` with no `--symbol` or
+`--sweep` still reads the tracked symbols and then a few others by the older `company.profile.*` settings, but nothing
+schedules it.)
 
 Market cap, P/E, P/B and dividend yield are not the page's figures from the day it was read: they are restated at
 the latest price this database holds (today's last candle, else the last session's close) from the figures that do not
@@ -528,9 +526,9 @@ exchange's. *Low float*: companies whose free float, the shares neither the prom
 or below the share picked (25% by default, the least a listed company must keep in public hands; 10 to 40 offered) in
 their latest quarter's shareholding pattern (one up to about four months old, as a pattern is filed up to three weeks
 after its quarter ends), fewest free shares first, with who holds the rest, the free-float market cap and the value
-traded. The shareholding comes from screener.in's company pages, read for every tracked company each evening and a few
-dozen others a night, so the low-float list grows over the weeks; the tile on the right says how many companies it
-covers, and `CanSlimMain profiles --max-other-pages N` reads more in one go (12 seconds a page). Each symbol opens
+traded. The shareholding comes from screener.in's company pages, read by hand in a slow rotation over every stock with
+`ops/bin/screener-sweep.sh` (20 seconds a page), so the low-float list grows as the sweeps go on; the tile on the right
+says how many companies it covers. Each symbol opens
 Stock Trend.
 
 **Watchlist** — market breadth, how many tracked stocks read bullish, a shortlist of the five highest trend scores,
