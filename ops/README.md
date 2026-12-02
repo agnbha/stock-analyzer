@@ -16,6 +16,21 @@ shift the hours in the plists to match a 09:15–15:30 session.
 | **Sat 10:00** | `weekly.sh` | hot-windows, 14-day gap backfill, 52-week ranges, week P&L | The prior has to be current before Monday's open, because the daemon's baseline entry signal reads it. |
 | **1st, 10:00** | `monthly.sh` | month P&L, capture, reasons, statement export | The books for the month just closed. |
 
+## Filling in company details in bulk
+
+The evening batch reads a few company pages a night, so a stock nobody has opened can wait weeks for its Company
+Details. `ops/bin/screener-sweep.sh [PAGES]` (default 100) reads the next PAGES screener.in pages by hand, outside market
+hours, with no broker login. It works through every stock the database holds in a rotation: never-read companies first
+(those you have traded ahead of the rest), then the oldest copies. A company just read goes to the back of the line, so
+none is asked about twice before all the others have been read once, however many runs that takes; run it again and it
+carries on.
+
+screener.in answers a burst of about seven quick reads with HTTP 429 and then admits about one every ten seconds. The sweep
+reads one page every 20 seconds (`SCREENER_SWEEP_INTERVAL_MS`, never below 12000), waits 60 seconds after a 429 and asks
+once more, and stops at a second one in a row. A hundred pages take about half an hour. Only one sweep runs at a time, and it
+should not overlap the 15:35 evening batch, which reads pages at its own, faster pace. `CanSlimMain profiles --symbol S`
+still reads one named company straight away.
+
 ## Why the evening order is what it is
 
 It is dependency-driven, not arbitrary:

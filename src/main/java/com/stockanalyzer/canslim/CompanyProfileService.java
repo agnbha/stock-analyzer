@@ -109,6 +109,39 @@ public final class CompanyProfileService {
         return read(ordered, maxPages, now);
     }
 
+    /**
+     * One turn of a rotation over every instrument of this exchange and segment the database holds, for a manual or
+     * scripted bulk read: the next {@code maxPages} companies in line, however fresh their copy.
+     *
+     * <p>The line is the order of last reads, never-read companies first and then the oldest copy, so a company just
+     * read goes to the back and is not asked about again until every other one has had its turn, however many runs
+     * that takes. Among the never-read, stocks in {@code traded} come first (they are the ones opened on the page);
+     * after that the order is alphabetical, so the same database always gives the same line. Pages that held
+     * nothing (an ETF) count as read, so they rotate too. A refusal ends the turn; the company it refused is
+     * still at the front of the line next time.
+     *
+     * @param traded   symbols with a trade on record, read ahead of the other never-read ones
+     * @param maxPages the most pages to read; must be at least one, since the whole market is thousands of pages
+     * @return the counts of a run; {@code notAttempted} is the rest of the line, not a leftover budget
+     */
+    public Result sweep(Collection<String> traded, int maxPages) {
+        if (maxPages < 1) {
+            throw new IllegalArgumentException("A sweep needs a page budget of at least one, got " + maxPages);
+        }
+        long now = clock.instant().getEpochSecond();
+        Set<String> mine = upperCase(traded);
+        List<Due> line = new ArrayList<>();
+        for (Instrument instrument : instruments.findAll()) {
+            if (exchange.equals(instrument.exchange()) && segment.equals(instrument.segment())) {
+                line.add(new Due(instrument.symbol(), instrument.id(), profiles.fetchedAt(instrument.id()).orElse(0L)));
+            }
+        }
+        line.sort(Comparator.comparingLong(Due::fetchedAt)
+                .thenComparing((Due due) -> !mine.contains(due.symbol().toUpperCase(Locale.ROOT)))
+                .thenComparing(Due::symbol));
+        return read(line, maxPages, now);
+    }
+
     private record Candidate(String symbol, long instrumentId) {
     }
 
