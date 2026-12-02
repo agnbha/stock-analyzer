@@ -5,6 +5,12 @@
 # once), installs the SQLite plugin, points it at this repo's database, and
 # starts it on http://localhost:3000 (admin/admin).
 #
+# It listens on this Mac only (127.0.0.1): the dashboards sit on the whole trading
+# database, so nothing else on the network should reach the login page directly. To
+# let someone else in, put Tailscale in front (see grafana/README.md, "Sharing it
+# with someone else"), or set GF_SERVER_HTTP_ADDR=0.0.0.0 to listen on every
+# interface (any GF_* variable overrides custom.ini).
+#
 # Nothing is installed system-wide; delete grafana/.runtime/ to undo it all.
 
 set -euo pipefail
@@ -89,6 +95,7 @@ plugins = $PLUGINS
 provisioning = $RUNTIME/provisioning
 
 [server]
+http_addr = 127.0.0.1
 http_port = 3000
 
 [security]
@@ -104,7 +111,7 @@ check_for_updates = false
 INI
 
 echo
-echo "Grafana starting on http://localhost:3000  (admin / admin)"
+echo "Grafana starting on http://localhost:3000  (this Mac only; admin / admin on a fresh install)"
 echo "Dashboards are in the 'Stock Analyzer' folder. Ctrl-C to stop."
 echo "Reading: $DB_PATH"
 echo

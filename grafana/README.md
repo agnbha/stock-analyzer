@@ -28,6 +28,39 @@ Either way you get the plugin, the datasource and all three dashboards in a
 dashboard can never modify the journal; running locally, open it read-only if
 the daemon is live.
 
+## Sharing it with someone else
+
+Grafana listens on this Mac only (`http_addr = 127.0.0.1` in the `custom.ini` that `run-local.sh` writes), so nothing else
+on the network can reach its login page. The dashboards read the whole trading database, so do not publish the port; put
+[Tailscale](https://tailscale.com) in front of it. Tailscale makes a private network (a *tailnet*) of the devices you sign in,
+reachable from any city, and can share one device with another person's account without giving them the rest.
+
+1. Install Tailscale on this Mac (the Mac App Store, or tailscale.com/download/mac) and sign in. macOS asks to allow its
+   network extension.
+2. In the admin console, DNS page: turn on MagicDNS and HTTPS certificates.
+3. Publish Grafana to the tailnet over HTTPS, forwarding to the local port:
+   `/Applications/Tailscale.app/Contents/MacOS/Tailscale serve --bg 3000`. It prints the address,
+   `https://<this-mac>.<tailnet>.ts.net`.
+4. In the admin console, Machines, this Mac's menu, Share: send the invite link to the other person. They install Tailscale,
+   sign in with their own account, accept the link, and open that address. They see only this Mac.
+5. Limit what a shared person can reach to the HTTPS port. In the policy file (Access controls), for example:
+
+   ```json
+   "grants": [
+     {"src": ["autogroup:shared"], "dst": ["<this Mac's host alias or tag>"], "ip": ["tcp:443"]}
+   ]
+   ```
+
+   (An example: check the syntax against Tailscale's current grants documentation and use the policy editor's preview.)
+
+Tailscale only decides who can reach the page; who can sign in to Grafana is still its own list of users (Administration,
+Users). Give anyone you share with a **Viewer** account: they open every dashboard and cannot edit or save. A Viewer can
+still send their own queries to the data source, so they can read the whole database, trades included.
+
+The Mac has to stay awake, online and signed in to Tailscale. `tailscale serve status` shows what is published and
+`tailscale serve reset` takes it down. To reach Grafana from other devices on the home network instead, start it with
+`GF_SERVER_HTTP_ADDR=0.0.0.0`. The Docker setup (`docker-compose.yml`) still publishes port 3000 on every interface.
+
 ## Notes on the charts: documenting a call
 
 Notes on a chart are Grafana annotations. To write one:
