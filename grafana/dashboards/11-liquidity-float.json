@@ -318,7 +318,7 @@
       "id": 4,
       "type": "stat",
       "title": "Shareholding held for",
-      "description": "How many companies have their latest quarter's shareholding pattern here, of the stocks trading. The patterns come from screener.in's company pages: every tracked company each evening, and up to company.profile.untracked.max.pages.per.run others a night, each again after 90 days, so the low-float list fills over the weeks. `CanSlimMain profiles --max-other-pages N` reads more in one go, 12 seconds a page.",
+      "description": "How many companies have their latest quarter's shareholding pattern here, of the stocks trading. The patterns come from screener.in's company pages, read by a daily sweep, a slow rotation over every stock (`ops/bin/screener-sweep.sh`, 20 seconds a page), so the low-float list fills as the sweeps go on.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"

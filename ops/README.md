@@ -1,6 +1,6 @@
 # Daily operating schedule
 
-Four scheduled jobs cover routine use. Everything is idempotent, so a missed run
+Six scheduled jobs cover routine use. Everything is idempotent, so a missed run
 costs nothing — the next one catches up.
 
 All times are IST. If the machine is not on IST, either set its timezone or
@@ -9,12 +9,38 @@ shift the hours in the plists to match a 09:15–15:30 session.
 | When | Job | What it runs | Why then |
 |---|---|---|---|
 | **08:58** Mon–Fri | `market-day.sh` | `MarketDayDaemon` | Starts before the open, makes sure the previous session is stored, and watches the day's purchases for their sell targets. Exits on its own after the close — this is a daily launch, not a service to keep alive. |
+| **09:00** Mon–Fri | `screener-sweep.sh 400` | `CanSlimMain profiles --sweep --max-pages 400` | Alongside the daemon, two minutes after it starts. Reads 400 screener.in company pages for the Company Details, one every 20 seconds (about 2 h 15 min), in a rotation over every stock; no broker login, so it takes nothing from the daemon's request budget. Stops by 15:20 whatever happens, so it never runs into the evening batch. See *Filling in company details* below. |
 | 09:15–15:30 | — | the daemon scans every 3 minutes, and every 10 seconds for a symbol you have traded today | Nothing manual. Poll → re-run the top-3 detector on the partial day → detect events → score → check purchases against their sell targets → redraw. Every symbol is scanned every 3 minutes (`monitor.poll.interval.seconds`); a symbol with a fill today, a buy or a sell, is scanned every 10 seconds (`monitor.active.poll.interval.seconds`) so a position is watched closely and its sell targets are announced within seconds. Every minute (`trades.live.import.interval.minutes`, 0 = off) it pulls the day's fills from the broker, so your buys and sells show on Candles and Calls while you trade, and a symbol moves to the faster scan within a minute of its first fill. The daemon logs how many traded symbols the day's request budget (`ingest.rate.limit.per.day`) has room for at that speed. |
 | ~15:32 | — | the daemon reconciles, clears its staging, and exits | Re-fetches the authoritative tape, writes the canonical rows through the same path the nightly job uses, and drops the staged rows it superseded. After this the day is consolidated. |
-| **15:35** Mon–Fri | `evening.sh` | ingest → log watchlist shortlist → evaluate → import fills → sync chart notes → capture → broker balance → day P&L → company profiles → CAN SLIM scan → Market Watch | Right after the close. The daemon has reconciled the session and exited by about 15:33 (the script waits for it if not), and the day's fills are all in the broker's order list, which serves only the current day. |
+| **15:35** Mon–Fri | `evening.sh` | ingest → log watchlist shortlist → evaluate → import fills → sync chart notes → capture → broker balance → day P&L → CAN SLIM scan → Market Watch | Right after the close. The daemon has reconciled the session and exited by about 15:33 (the script waits for it if not), and the day's fills are all in the broker's order list, which serves only the current day. |
 | **19:30, 22:00** Mon–Fri | `flows.sh` | `CanSlimMain markets --institutional` | NSE publishes the day's FII/DII figures and its open interest file in the evening, after the 15:35 batch has read what was out. Without this the Institutional Investment page is a trading day behind, and a missed batch would lose a day (NSE keeps only the latest day's FII/DII). Reads only the institutional series: no broker login, a dozen small requests. |
 | **Sat 10:00** | `weekly.sh` | hot-windows, 14-day gap backfill, 52-week ranges, week P&L | The prior has to be current before Monday's open, because the daemon's baseline entry signal reads it. |
 | **1st, 10:00** | `monthly.sh` | month P&L, capture, reasons, statement export | The books for the month just closed. |
+
+## Filling in company details
+
+The evening batch does not read screener.in pages for the Company Details (it once did, a few a night). The sweep does,
+every weekday from 09:00 (`com.stockanalyzer.sweep.plist`, which runs `ops/bin/screener-sweep.sh 400`) alongside the
+market-day daemon. It needs no broker login, so it takes nothing from the daemon's request budget. Run the script by hand
+to read more: `ops/bin/screener-sweep.sh [PAGES]` (default 100).
+
+**What it reads.** The next PAGES companies in a rotation over every NSE stock the database holds, whatever their RS
+rating: never-read companies first (those you have traded ahead of the rest), then the oldest copies. A company just read
+goes to the back of the line, so none is asked about twice before all the others have been read once, however many runs
+that takes; run it again and it carries on. (The CAN SLIM scan is a separate reader: it reads, for its own C and A scores,
+the company pages of the stocks whose RS rating is 80 or more, up to 60 a night, most of them reused from earlier nights.)
+
+**How many.** At 400 a weekday that is about 2,000 a week, so the 2,600-odd NSE stocks come round in a little over a week
+and each copy is at most about a week and a half old once the first pass is done. With the scan's pages the day's total is
+about 400 to 460. Change the count in the plist (and reload it) to read more or fewer.
+
+**Pace.** screener.in answers a burst of about seven quick reads with HTTP 429 and then admits about one every ten seconds.
+The sweep reads one page every 20 seconds (`SCREENER_SWEEP_INTERVAL_MS`, never below 12000), waits 60 seconds after a 429
+and asks once more, and stops at a second one in a row; the company it was refused stays at the front of the line. A
+hundred pages take about half an hour. `SCREENER_SWEEP_STOP_BY=15:20` (set in the plist) cuts the page count to what fits
+before that time and makes a run that starts after it do nothing, so a late start (a machine that was asleep at 09:00)
+never overlaps the 15:35 evening batch, whose scan reads company pages at its own, faster pace. Only one sweep runs at a
+time. `CanSlimMain profiles --symbol S` still reads one named company straight away.
 
 ## Why the evening order is what it is
 
@@ -79,7 +105,7 @@ chmod 600 ~/.stock-analyzer.env
 # and a test fails the build if a real value is put back there.
 
 cp ops/launchd/*.plist ~/Library/LaunchAgents/
-for job in marketday evening flows weekly monthly; do
+for job in marketday evening flows sweep weekly monthly; do
   launchctl unload ~/Library/LaunchAgents/com.stockanalyzer.$job.plist 2>/dev/null
   launchctl load  ~/Library/LaunchAgents/com.stockanalyzer.$job.plist
 done
@@ -240,9 +266,8 @@ java --enable-native-access=ALL-UNNAMED -cp target/stock-analyzer.jar com.stocka
 # time-of-day prior reads the new series too.
 
 # Read one company's screener.in page for the company details on Candles and Calls, now, whatever the age
-# of its copy (evening.sh reads a few of the stalest each night, then up to 50 of the symbols outside
-# symbols.txt, traded ones first, each again after 90 days; --max-other-pages N changes that for a run).
-# Slow by design: pages are 12 s apart.
+# of its copy. The evening batch no longer reads these pages; ops/bin/screener-sweep.sh reads them in bulk, a
+# rotation over every stock, 20 s apart. Slow by design: pages are 12 s apart here.
 java --enable-native-access=ALL-UNNAMED -cp target/stock-analyzer.jar com.stockanalyzer.CanSlimMain \
      profiles --symbol RELIANCE
 

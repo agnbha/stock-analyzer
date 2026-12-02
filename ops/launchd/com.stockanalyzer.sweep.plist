@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.stockanalyzer.sweep</string>
+
+  <!-- 400 company pages a weekday, one every 20 seconds: about 2 h 15 min. The second argument is the page count. -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>/Users/agnibhanath/projects/stock-analyzer/ops/bin/screener-sweep.sh</string>
+    <string>400</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>/Users/agnibhanath/projects/stock-analyzer</string>
+
+  <!-- Times are wall clock (IST). Two minutes after the market-day daemon starts (08:58). The sweep needs no broker login, so it
+       takes nothing from the daemon's request budget. SCREENER_SWEEP_STOP_BY keeps a late start (a machine that was asleep) from
+       running into the 15:35 evening batch, which reads company pages too. -->
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>2</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>3</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>0</integer></dict>
+  </array>
+
+  <!-- Missed while the machine was asleep? Run once on wake rather than skip. -->
+  <key>RunAtLoad</key>
+  <false/>
+
+  <key>StandardOutPath</key>
+  <string>/Users/agnibhanath/projects/stock-analyzer/logs/sweep.out.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/agnibhanath/projects/stock-analyzer/logs/sweep.err.log</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin</string>
+    <key>SCREENER_SWEEP_STOP_BY</key>
+    <string>15:20</string>
+  </dict>
+</dict>
+</plist>

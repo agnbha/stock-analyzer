@@ -27,8 +27,13 @@ import java.util.Locale;
  *                              ones scanned before the boxes existed, or after the bars were mended). No broker
  *   profiles                   read the tracked symbols' screener.in pages for the Candles and Calls page's
  *                              company details: the stalest first, at most company.profile.max.pages.per.run
+ *                              (by hand: the evening batch no longer runs it)
  *   profiles --symbol S        one company, now, whatever its copy's age
  *   profiles --max-pages N     a different budget for this run; 0 reads every company that is due
+ *   profiles --sweep --max-pages N
+ *                              the next N companies in a rotation over every stock the database holds (default 100):
+ *                              never-read first, then the oldest copy, so none is asked about twice until all have been
+ *                              read once. What ops/bin/screener-sweep.sh runs, at its own, slower pace
  *   summary --symbol S         read screener.in's AI summary of S's latest earnings call into Company Details, with
  *                              the signed-in session (SCREENER_SESSION_ID); --call 2026-10 for another listed call,
  *                              --again to read one already held. A free account may open 10 in 30 days.
@@ -221,6 +226,10 @@ public final class CanSlimMain {
     private static void profiles(Args parsed) {
         AppConfig config = AppConfig.load();
         boolean one = parsed.has("symbol");
+        if (parsed.flag("sweep")) {
+            sweepProfiles(parsed, config);
+            return;
+        }
         try (AppContext context = new AppContext(config)) {
             List<String> symbols = one ? List.of(parsed.require("symbol").toUpperCase(Locale.ROOT))
                     : config.stockSymbols();
@@ -243,7 +252,39 @@ public final class CanSlimMain {
     }
 
     /**
-     * The slow round over every other symbol the database holds, a few pages a night: stocks you have traded
+     * A turn of the rotation over the whole market (see {@link CompanyProfileService#sweep}), for the page budget
+     * given with {@code --max-pages}. A refusal from screener.in ends it with a failing status only when it read
+     * nothing at all, as the other profile rounds do.
+     */
+    private static void sweepProfiles(Args parsed, AppConfig config) {
+        int maxPages = parsed.integer("max-pages", 100);
+        if (maxPages < 1) {
+            System.err.println("--sweep needs --max-pages of at least 1: the whole market is thousands of pages");
+            System.exit(2);
+        }
+        try (AppContext context = new AppContext(config)) {
+            CompanyProfileService.Result result = context.companyProfileService()
+                    .sweep(tradedSymbols(context), maxPages);
+            System.out.printf("Company profiles swept: %d read, %d with nothing on screener.in%n",
+                    result.fetched(), result.withoutProfile());
+            if (result.stoppedBy() != null) {
+                System.out.println("Stopped early: " + result.stoppedBy());
+                if (result.fetched() == 0 && result.withoutProfile() == 0) {
+                    System.exit(1);
+                }
+            }
+        }
+    }
+
+    /** Traded in any account: company details are stock data, the same for every account. */
+    private static List<String> tradedSymbols(AppContext context) {
+        return context.profiles().stream()
+                .flatMap(profile -> profile.tradeRepository().findAllOrdered().stream())
+                .map(trade -> trade.symbol()).distinct().toList();
+    }
+
+    /**
+     * The slow round over every other symbol the database holds, a few pages a run: stocks you have traded
      * first, then the never-read, then the oldest copies, each read again after three months. Not read when
      * screener.in refused the first round; a refusal here only ends the round, since the rest is picked up
      * on a later night, so it never fails the evening log.
@@ -253,10 +294,7 @@ public final class CanSlimMain {
         if (maxPages <= 0) {
             return;
         }
-        // Traded in any account: company details are stock data, the same for every account.
-        List<String> traded = context.profiles().stream()
-                .flatMap(profile -> profile.tradeRepository().findAllOrdered().stream())
-                .map(trade -> trade.symbol()).distinct().toList();
+        List<String> traded = tradedSymbols(context);
         CompanyProfileService.Result result = context.companyProfileService().refreshUntracked(tracked, traded,
                 maxPages, config.companyProfileUntrackedRefreshDays() * 86_400L);
         System.out.printf("Company profiles of other symbols: %d read, %d with nothing on screener.in, %d still due%n",
