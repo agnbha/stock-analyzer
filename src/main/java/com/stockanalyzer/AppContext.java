@@ -572,6 +572,21 @@ public final class AppContext implements AutoCloseable {
      * (or the settings' list, for the SENSEX), and the bars through the wide-range client, which logs in to Groww only
      * when a stock's bars are read.
      */
+    /**
+     * Counts the whole market's advances and declines while the session is on, from Groww's last prices, for the
+     * market-day daemon. The last-price calls have a limiter of their own: Groww meters live data apart from candles.
+     */
+    public com.stockanalyzer.marketwatch.LiveAdvanceDecline liveAdvanceDecline() {
+        com.stockanalyzer.client.GrowwLastPriceClient lastPrices = new com.stockanalyzer.client.GrowwLastPriceClient(
+                httpClient, authenticator(), config.growwBaseUrl(), config.segment(),
+                new TokenBucketRateLimiter(config.liveDataRateLimitPerSecond(), config.liveDataRateLimitPerMinute(), 0));
+        TradingCalendar calendar = tradingCalendar();
+        return new com.stockanalyzer.marketwatch.LiveAdvanceDecline(lastPrices::lastPrices, calendar::isTradingDay,
+                new com.stockanalyzer.store.jdbc.SqliteMarketWatchRepository(database), clock,
+                java.time.Clock.systemUTC(), config.segment(), config.marketWatchLiveIntervalSeconds(),
+                config.marketWatchLiveKeepSessions());
+    }
+
     public com.stockanalyzer.marketwatch.MarketWatchService marketWatchService() {
         com.stockanalyzer.marketwatch.NseIndexListClient nse =
                 new com.stockanalyzer.marketwatch.NseIndexListClient(httpClient, config.marketWatchNseListUrl());

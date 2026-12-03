@@ -98,7 +98,28 @@ public final class SchemaMigrator {
         all.put(30, v30());
         all.put(31, v31());
         all.put(32, v32());
+        all.put(33, v33());
         return all;
+    }
+
+    /**
+     * v33: the whole market's advances and declines while the session is on, read by the market-day daemon
+     * ({@code LiveAdvanceDecline}): at each minute of a reading, how many stocks were above, below and at the previous
+     * session's close ({@code counted} of the {@code asked} with a close that day had a price). Only the latest few
+     * sessions are kept; the daily chart counts a day from its bars once the evening batch has them.
+     */
+    private List<String> v33() {
+        return List.of("""
+                CREATE TABLE live_breadth (
+                  ts_epoch INTEGER PRIMARY KEY,
+                  session_date TEXT NOT NULL,
+                  above INTEGER NOT NULL,
+                  below INTEGER NOT NULL,
+                  unchanged INTEGER NOT NULL,
+                  counted INTEGER NOT NULL,
+                  asked INTEGER NOT NULL,
+                  recorded_at INTEGER NOT NULL
+                )""", "CREATE INDEX live_breadth_session ON live_breadth(session_date)");
     }
 
     /**

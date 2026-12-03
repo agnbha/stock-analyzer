@@ -237,6 +237,66 @@ class MarketWatchDashboardTest {
                 "declines drawn down from zero, still read as a count");
     }
 
+    private void reading(LocalDate day, int hour, int minute, int above, int below, int unchanged) {
+        members.saveLiveBreadth(new MarketWatchRepository.LiveBreadth(day,
+                CLOCK.epochOf(day, java.time.LocalTime.of(hour, minute)), above, below, unchanged,
+                above + below + unchanged, above + below + unchanged + 1), 1);
+    }
+
+    @Test
+    @DisplayName("today a minute at a time: the latest session's readings only, as the daemon took them")
+    void todayAMinuteAtATime() throws IOException {
+        LocalDate monday = LocalDate.of(2026, 11, 30);
+        LocalDate tuesday = monday.plusDays(1);
+        reading(monday, 15, 29, 900, 1800, 50);
+        reading(tuesday, 9, 15, 1500, 1100, 150);
+        reading(tuesday, 9, 16, 1600, 1050, 100);
+        reading(tuesday, 9, 17, 0, 0, 0);
+
+        List<Map<String, Object>> rows = rows(sql(11, "", tuesday));
+
+        assertEquals(List.of(CLOCK.epochOf(tuesday, java.time.LocalTime.of(9, 15)),
+                        CLOCK.epochOf(tuesday, java.time.LocalTime.of(9, 16))),
+                rows.stream().map(row -> ((Number) row.get("time")).longValue()).toList(),
+                "Monday's are an older session; a minute that priced nothing is left out");
+        Map<String, Object> last = rows.getLast();
+        assertEquals(Arrays.asList(1600, 1050, 550, 100, 2750),
+                Arrays.asList(intOrNull(last.get("Above the previous close")), intOrNull(last.get("Below the previous close")),
+                        intOrNull(last.get("Net (above less below)")), intOrNull(last.get("Unchanged")),
+                        intOrNull(last.get("Stocks priced"))));
+        assertEquals("now/d", StreamSupport.stream(dashboard("10-market-watch.json").path("panels").spliterator(), false)
+                .filter(p -> p.path("id").asInt() == 11).findFirst().orElseThrow().path("timeFrom").asText(),
+                "the panel shows today whatever the page's range");
+    }
+
+    @Test
+    @DisplayName("the daily chart shows the session under way from its latest reading, until the day's bars are in")
+    void dailyChartTakesTodaysLatestReading() throws IOException {
+        List<LocalDate> days = sessions(LocalDate.of(2026, 11, 2), 3);
+        store("UP", List.of(bar(days.get(0), 100, 100), bar(days.get(1), 101, 101)));
+        store("DOWN", List.of(bar(days.get(0), 100, 100), bar(days.get(1), 99, 99)));
+        reading(days.get(2), 11, 0, 5, 1, 0);
+        reading(days.get(2), 11, 1, 4, 2, 0);
+
+        List<Map<String, Object>> rows = rows(sql(10, "", days.getFirst()));
+
+        assertEquals(List.of(CLOCK.sessionOpenEpoch(days.get(1)), CLOCK.sessionOpenEpoch(days.get(2))),
+                rows.stream().map(row -> ((Number) row.get("time")).longValue()).toList(),
+                "today at the open, as a day from its bars would be");
+        assertEquals(Arrays.asList(4, 2, 2, 6), Arrays.asList(intOrNull(rows.getLast().get("Above the previous close")),
+                intOrNull(rows.getLast().get("Below the previous close")),
+                intOrNull(rows.getLast().get("Net (above less below)")), intOrNull(rows.getLast().get("Stocks counted"))),
+                "the latest reading");
+
+        store("UP", List.of(bar(days.get(2), 102, 102)));
+        store("DOWN", List.of(bar(days.get(2), 102, 102)));
+        rows = rows(sql(10, "", days.getFirst()));
+        assertEquals(Arrays.asList(2, 0, 2), Arrays.asList(intOrNull(rows.getLast().get("Above the previous close")),
+                intOrNull(rows.getLast().get("Below the previous close")), intOrNull(rows.getLast().get("Stocks counted"))),
+                "once the day's bars are in, the day is counted from them and the readings are left aside");
+        assertEquals(2, rows.size());
+    }
+
     @Test
     @DisplayName("the year is 52 weeks: a high from longer ago does not stand in the way")
     void theYearIsFiftyTwoWeeks() throws IOException {
@@ -417,9 +477,9 @@ class MarketWatchDashboardTest {
         assertEquals("row", panels.get(row).path("type").asText(), "a row of charts for each index picked");
         assertEquals(List.of(9, 21), panels.subList(row + 1, row + 3).stream().map(p -> p.path("id").asInt()).toList(),
                 "the RSI chart in the repeated row, then a row of their own for the list");
-        assertEquals(List.of(2, 3, 10), panels.subList(row - 3, row).stream().map(p -> p.path("id").asInt()).toList(),
-                "the latest session's table, the whole market's net new highs and its advances and declines come before "
-                        + "it, drawn once");
+        assertEquals(List.of(2, 3, 10, 11), panels.subList(row - 4, row).stream().map(p -> p.path("id").asInt()).toList(),
+                "the latest session's table, the whole market's net new highs, its advances and declines a day and "
+                        + "today's a minute at a time come before it, drawn once");
 
         for (String page : new String[]{"06-canslim.json", "04-stock-trend.json"}) {
             assertTrue(StreamSupport.stream(dashboard(page).path("links").spliterator(), false)

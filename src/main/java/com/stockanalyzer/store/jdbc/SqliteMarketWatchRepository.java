@@ -163,6 +163,63 @@ public final class SqliteMarketWatchRepository implements MarketWatchRepository 
         });
     }
 
+    @Override
+    public Map<String, Double> previousCloses(String segment, LocalDate session) {
+        return database.read(connection -> {
+            Map<String, Double> closes = new LinkedHashMap<>();
+            try (PreparedStatement select = connection.prepareStatement("""
+                    SELECT i.exchange, i.symbol, b.close
+                    FROM daily_bar b
+                    JOIN instrument i ON i.id = b.instrument_id AND i.segment = ?
+                    WHERE b.session_date = (SELECT MAX(session_date) FROM daily_bar WHERE session_date < ?)
+                      AND b.close IS NOT NULL
+                    ORDER BY i.exchange, i.symbol""")) {
+                select.setString(1, segment);
+                select.setString(2, session.toString());
+                try (ResultSet rs = select.executeQuery()) {
+                    while (rs.next()) {
+                        closes.put(rs.getString(1) + "_" + rs.getString(2), rs.getDouble(3));
+                    }
+                }
+            }
+            return closes;
+        });
+    }
+
+    @Override
+    public void saveLiveBreadth(LiveBreadth reading, long nowEpoch) {
+        database.inTransaction(connection -> {
+            try (PreparedStatement upsert = connection.prepareStatement("""
+                    INSERT OR REPLACE INTO live_breadth
+                      (ts_epoch, session_date, above, below, unchanged, counted, asked, recorded_at)
+                    VALUES (?,?,?,?,?,?,?,?)""")) {
+                upsert.setLong(1, reading.tsEpoch());
+                upsert.setString(2, reading.session().toString());
+                upsert.setInt(3, reading.above());
+                upsert.setInt(4, reading.below());
+                upsert.setInt(5, reading.unchanged());
+                upsert.setInt(6, reading.counted());
+                upsert.setInt(7, reading.asked());
+                upsert.setLong(8, nowEpoch);
+                upsert.executeUpdate();
+            }
+        });
+    }
+
+    @Override
+    public int pruneLiveBreadth(int keepSessions) {
+        int[] dropped = {0};
+        database.inTransaction(connection -> {
+            try (PreparedStatement delete = connection.prepareStatement("""
+                    DELETE FROM live_breadth WHERE session_date NOT IN (
+                      SELECT DISTINCT session_date FROM live_breadth ORDER BY session_date DESC LIMIT ?)""")) {
+                delete.setInt(1, Math.max(keepSessions, 0));
+                dropped[0] = delete.executeUpdate();
+            }
+        });
+        return dropped[0];
+    }
+
     /**
      * One pass over every stock's bars with four moving averages beside each close, counted a session at a time, then
      * written as a row a session and average. A stock is counted for an average once it has that many sessions. A close
