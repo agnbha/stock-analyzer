@@ -9,6 +9,8 @@
 # publication; most nights the second run finds nothing new. Idempotent, like every step.
 #
 # NSDL's FPI figures for a trading day are reported the day after, so they still arrive with the next afternoon's batch.
+# Its fortnightly report by sector is read here too: the listing and the newest report, two more requests, and a new
+# report on the page the evening NSDL puts it up.
 
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 

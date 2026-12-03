@@ -452,6 +452,14 @@ its pivot and low. Two boxes that meet or overlap are drawn as two pairs of line
 the stocks it scores), from the daily bars held; `CanSlimMain bases` marks them again for the stocks the latest scan scored,
 from the bars alone, with no broker or screener session. The rules are the scan's own (docs/CANSLIM.md, *Bases and pivots*).
 
+The **Sector** box at the top narrows the page to the sectors picked (several at once; **All** by default): the signal
+counts, the three lists and the symbols to pick from. The sectors are the NSE's 22, the ones NSDL reports FPI investment
+by, so the Institutional Investment page's sector flows line up with them, and every list shows each stock's sector. A
+company's sector comes from the industry on its screener.in page (the last level of its classification, looked up in
+`src/main/resources/sector-industries.csv`), so a company whose page has not been read yet, or whose industry the list
+does not have, is **Unclassified** until the daily sweep reads it. The Symbol links and the Daily and Weekly buttons keep
+the sectors picked.
+
 **Volume colors**: the volume bars under Stock Trend's and CAN SLIM's candles are colored by how each day's volume
 compares with the stock's own; the candles keep their colors.
 
@@ -507,6 +515,18 @@ them in the evening, so `flows.sh` reads them again at 19:30 and 22:00, and a da
 NSE's participant-wise open interest file for each trading day (a year back the first time,
 `markets.participant.oi.history.days`). NSDL's site refuses the default names HTTP libraries send, so these requests,
 like the other market reads, carry the app's own name.
+
+At the bottom, the same flows **by sector**, the NSE's 22 that the CAN SLIM page filters by. First NSDL's fortnightly
+report of FPI investment by sector: what FPIs bought less sold of each sector's shares in the latest fortnight, the one
+before, the last three months and the last twelve, what they held at its end and that sector's share of it, with all 22
+together on the first row beside the report's date (NSDL publishes a report a few days after each 15th and month end;
+the run reads each new one once, two years back the first time). Then each fortnight's buying and selling stacked by
+sector, buying above the line and selling below; click a sector in the legend to see it alone. Last, an **estimate** for
+both FIIs and DIIs, since nobody reports domestic institutions by sector: from each company's shareholding pattern on
+its screener.in page, the sector's FII and DII share at the end of the latest quarter most companies have filed (weighted
+by market value), how many points it moved over the quarter, and the change times each company's market value added up,
+roughly what changed hands at today's prices. Only companies whose page has been read count, and their own FII category
+(FPIs and others) will not match NSDL's figures.
 
 **Market Watch** — opened from CAN SLIM's and Stock Trend's headers (on the same range), for the state of the market
 as a whole and which way its leadership is turning.

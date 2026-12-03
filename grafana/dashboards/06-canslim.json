@@ -139,6 +139,31 @@
   "templating": {
     "list": [
       {
+        "name": "sector",
+        "label": "Sector",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "query": "SELECT name FROM (SELECT name, 0 AS last FROM sector UNION ALL SELECT 'Unclassified', 1) ORDER BY last, name",
+        "definition": "SELECT name FROM (SELECT name, 0 AS last FROM sector UNION ALL SELECT 'Unclassified', 1) ORDER BY last, name",
+        "refresh": 1,
+        "includeAll": true,
+        "multi": true,
+        "sort": 0,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "description": "The NSE's 22 sectors, as NSDL reports FPI investment in them, from the industry on each company's screener.in page. Unclassified: no company page read yet, or an industry the list does not have. Narrows the signal counts, the lists and the symbols to pick from."
+      },
+      {
         "name": "symbol",
         "label": "Symbol",
         "type": "query",
@@ -146,8 +171,8 @@
           "type": "frser-sqlite-datasource",
           "uid": "stock-analyzer-sqlite"
         },
-        "query": "SELECT symbol FROM v_canslim_latest ORDER BY letters_passed DESC, rs_rating DESC",
-        "definition": "SELECT symbol FROM v_canslim_latest ORDER BY letters_passed DESC, rs_rating DESC",
+        "query": "SELECT symbol FROM v_canslim_latest WHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring})) ORDER BY letters_passed DESC, rs_rating DESC",
+        "definition": "SELECT symbol FROM v_canslim_latest WHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring})) ORDER BY letters_passed DESC, rs_rating DESC",
         "refresh": 1,
         "includeAll": false,
         "multi": false,
@@ -157,7 +182,7 @@
           "text": "",
           "value": ""
         },
-        "description": "Stocks in the last scan, strongest first."
+        "description": "Stocks in the last scan in the sectors chosen, strongest first."
       },
       {
         "name": "frame",
@@ -394,8 +419,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT COALESCE(SUM(signal IN ('BUY_BREAKOUT','BUY_ZONE')), 0) AS \"Buy\",\n       COALESCE(SUM(signal = 'WATCH_SETUP'), 0) AS \"About to break out\",\n       COALESCE(SUM(signal LIKE 'SELL_%'), 0) AS \"Sell\"\nFROM v_canslim_latest",
-          "queryText": "SELECT COALESCE(SUM(signal IN ('BUY_BREAKOUT','BUY_ZONE')), 0) AS \"Buy\",\n       COALESCE(SUM(signal = 'WATCH_SETUP'), 0) AS \"About to break out\",\n       COALESCE(SUM(signal LIKE 'SELL_%'), 0) AS \"Sell\"\nFROM v_canslim_latest",
+          "rawQueryText": "SELECT COALESCE(SUM(signal IN ('BUY_BREAKOUT','BUY_ZONE')), 0) AS \"Buy\",\n       COALESCE(SUM(signal = 'WATCH_SETUP'), 0) AS \"About to break out\",\n       COALESCE(SUM(signal LIKE 'SELL_%'), 0) AS \"Sell\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))",
+          "queryText": "SELECT COALESCE(SUM(signal IN ('BUY_BREAKOUT','BUY_ZONE')), 0) AS \"Buy\",\n       COALESCE(SUM(signal = 'WATCH_SETUP'), 0) AS \"About to break out\",\n       COALESCE(SUM(signal LIKE 'SELL_%'), 0) AS \"Sell\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))",
           "timeColumns": []
         }
       ],
@@ -538,8 +563,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT symbol                         AS \"Symbol\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       pivot                          AS \"Pivot\",\n       ROUND(pct_from_pivot, 1)       AS \"vs pivot %\",\n       base_sessions                  AS \"Base (sessions)\",\n       ROUND(base_depth_pct, 1)       AS \"Base depth %\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nWHERE signal IN ('BUY_BREAKOUT', 'BUY_ZONE', 'WATCH_SETUP', 'AVOID_MARKET', 'EXTENDED')\nORDER BY CASE signal WHEN 'BUY_BREAKOUT' THEN 0 WHEN 'BUY_ZONE' THEN 1 WHEN 'WATCH_SETUP' THEN 2\n                     WHEN 'AVOID_MARKET' THEN 3 ELSE 4 END,\n         letters_passed DESC, rs_rating DESC",
-          "queryText": "SELECT symbol                         AS \"Symbol\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       pivot                          AS \"Pivot\",\n       ROUND(pct_from_pivot, 1)       AS \"vs pivot %\",\n       base_sessions                  AS \"Base (sessions)\",\n       ROUND(base_depth_pct, 1)       AS \"Base depth %\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nWHERE signal IN ('BUY_BREAKOUT', 'BUY_ZONE', 'WATCH_SETUP', 'AVOID_MARKET', 'EXTENDED')\nORDER BY CASE signal WHEN 'BUY_BREAKOUT' THEN 0 WHEN 'BUY_ZONE' THEN 1 WHEN 'WATCH_SETUP' THEN 2\n                     WHEN 'AVOID_MARKET' THEN 3 ELSE 4 END,\n         letters_passed DESC, rs_rating DESC",
+          "rawQueryText": "SELECT symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       pivot                          AS \"Pivot\",\n       ROUND(pct_from_pivot, 1)       AS \"vs pivot %\",\n       base_sessions                  AS \"Base (sessions)\",\n       ROUND(base_depth_pct, 1)       AS \"Base depth %\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal IN ('BUY_BREAKOUT', 'BUY_ZONE', 'WATCH_SETUP', 'AVOID_MARKET', 'EXTENDED')\nORDER BY CASE signal WHEN 'BUY_BREAKOUT' THEN 0 WHEN 'BUY_ZONE' THEN 1 WHEN 'WATCH_SETUP' THEN 2\n                     WHEN 'AVOID_MARKET' THEN 3 ELSE 4 END,\n         letters_passed DESC, rs_rating DESC",
+          "queryText": "SELECT symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       pivot                          AS \"Pivot\",\n       ROUND(pct_from_pivot, 1)       AS \"vs pivot %\",\n       base_sessions                  AS \"Base (sessions)\",\n       ROUND(base_depth_pct, 1)       AS \"Base depth %\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal IN ('BUY_BREAKOUT', 'BUY_ZONE', 'WATCH_SETUP', 'AVOID_MARKET', 'EXTENDED')\nORDER BY CASE signal WHEN 'BUY_BREAKOUT' THEN 0 WHEN 'BUY_ZONE' THEN 1 WHEN 'WATCH_SETUP' THEN 2\n                     WHEN 'AVOID_MARKET' THEN 3 ELSE 4 END,\n         letters_passed DESC, rs_rating DESC",
           "timeColumns": []
         }
       ],
@@ -568,7 +593,7 @@
                 "value": [
                   {
                     "title": "Show ${__value.raw} below",
-                    "url": "/d/stockanalyzer-canslim/can-slim?orgId=1&var-symbol=${__value.raw}&${__url_time_range}",
+                    "url": "/d/stockanalyzer-canslim/can-slim?orgId=1&var-symbol=${__value.raw}&${sector:queryparam}&${__url_time_range}",
                     "targetBlank": false
                   }
                 ]
@@ -576,6 +601,18 @@
               {
                 "id": "custom.width",
                 "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sector"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 190
               }
             ]
           },
@@ -879,8 +916,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT symbol                         AS \"Symbol\",\n       CASE WHEN cleared_pivot IS NOT NULL THEN 'Cleared pivot, light volume'\n            WHEN breakout_date IS NOT NULL THEN 'Broke out'\n            ELSE 'Near pivot' END         AS \"Chart\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       COALESCE(cleared_pivot, pivot) AS \"Pivot\",\n       ROUND(CASE WHEN cleared_pivot IS NOT NULL THEN (close / cleared_pivot - 1) * 100\n                  ELSE pct_from_pivot END, 1) AS \"vs pivot %\",\n       COALESCE(cleared_date, '')     AS \"Cleared on\",\n       ROUND(cleared_volume_ratio, 2) AS \"Volume that day\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       COALESCE(reason, '')           AS \"Why\"\nFROM v_canslim_latest\nWHERE signal = 'NONE'\n  AND rs_rating >= 80\n  AND c_pass = 1\n  AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5)\nORDER BY rs_rating DESC, symbol",
-          "queryText": "SELECT symbol                         AS \"Symbol\",\n       CASE WHEN cleared_pivot IS NOT NULL THEN 'Cleared pivot, light volume'\n            WHEN breakout_date IS NOT NULL THEN 'Broke out'\n            ELSE 'Near pivot' END         AS \"Chart\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       COALESCE(cleared_pivot, pivot) AS \"Pivot\",\n       ROUND(CASE WHEN cleared_pivot IS NOT NULL THEN (close / cleared_pivot - 1) * 100\n                  ELSE pct_from_pivot END, 1) AS \"vs pivot %\",\n       COALESCE(cleared_date, '')     AS \"Cleared on\",\n       ROUND(cleared_volume_ratio, 2) AS \"Volume that day\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       COALESCE(reason, '')           AS \"Why\"\nFROM v_canslim_latest\nWHERE signal = 'NONE'\n  AND rs_rating >= 80\n  AND c_pass = 1\n  AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5)\nORDER BY rs_rating DESC, symbol",
+          "rawQueryText": "SELECT symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       CASE WHEN cleared_pivot IS NOT NULL THEN 'Cleared pivot, light volume'\n            WHEN breakout_date IS NOT NULL THEN 'Broke out'\n            ELSE 'Near pivot' END         AS \"Chart\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       COALESCE(cleared_pivot, pivot) AS \"Pivot\",\n       ROUND(CASE WHEN cleared_pivot IS NOT NULL THEN (close / cleared_pivot - 1) * 100\n                  ELSE pct_from_pivot END, 1) AS \"vs pivot %\",\n       COALESCE(cleared_date, '')     AS \"Cleared on\",\n       ROUND(cleared_volume_ratio, 2) AS \"Volume that day\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       COALESCE(reason, '')           AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal = 'NONE'\n  AND rs_rating >= 80\n  AND c_pass = 1\n  AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5)\nORDER BY rs_rating DESC, symbol",
+          "queryText": "SELECT symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       CASE WHEN cleared_pivot IS NOT NULL THEN 'Cleared pivot, light volume'\n            WHEN breakout_date IS NOT NULL THEN 'Broke out'\n            ELSE 'Near pivot' END         AS \"Chart\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       COALESCE(cleared_pivot, pivot) AS \"Pivot\",\n       ROUND(CASE WHEN cleared_pivot IS NOT NULL THEN (close / cleared_pivot - 1) * 100\n                  ELSE pct_from_pivot END, 1) AS \"vs pivot %\",\n       COALESCE(cleared_date, '')     AS \"Cleared on\",\n       ROUND(cleared_volume_ratio, 2) AS \"Volume that day\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       COALESCE(reason, '')           AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal = 'NONE'\n  AND rs_rating >= 80\n  AND c_pass = 1\n  AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5)\nORDER BY rs_rating DESC, symbol",
           "timeColumns": []
         }
       ],
@@ -909,7 +946,7 @@
                 "value": [
                   {
                     "title": "Show ${__value.raw} below",
-                    "url": "/d/stockanalyzer-canslim/can-slim?orgId=1&var-symbol=${__value.raw}&${__url_time_range}",
+                    "url": "/d/stockanalyzer-canslim/can-slim?orgId=1&var-symbol=${__value.raw}&${sector:queryparam}&${__url_time_range}",
                     "targetBlank": false
                   }
                 ]
@@ -917,6 +954,18 @@
               {
                 "id": "custom.width",
                 "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sector"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 190
               }
             ]
           },
@@ -1170,8 +1219,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT symbol                                   AS \"Symbol\",\n       signal                                   AS \"Signal\",\n       LOWER(source)                            AS \"Why scanned\",\n       close                                    AS \"Close\",\n       buy_point                                AS \"Buy point\",\n       ROUND((close - buy_point) / buy_point * 100.0, 1) AS \"vs buy point %\",\n       sma50                                    AS \"50-day avg\",\n       rs_rating                                AS \"RS\",\n       reason                                   AS \"Why\"\nFROM v_canslim_latest\nWHERE signal LIKE 'SELL_%'\nORDER BY CASE signal WHEN 'SELL_STOP_LOSS' THEN 0 WHEN 'SELL_TREND_BREAK' THEN 1 ELSE 2 END, symbol",
-          "queryText": "SELECT symbol                                   AS \"Symbol\",\n       signal                                   AS \"Signal\",\n       LOWER(source)                            AS \"Why scanned\",\n       close                                    AS \"Close\",\n       buy_point                                AS \"Buy point\",\n       ROUND((close - buy_point) / buy_point * 100.0, 1) AS \"vs buy point %\",\n       sma50                                    AS \"50-day avg\",\n       rs_rating                                AS \"RS\",\n       reason                                   AS \"Why\"\nFROM v_canslim_latest\nWHERE signal LIKE 'SELL_%'\nORDER BY CASE signal WHEN 'SELL_STOP_LOSS' THEN 0 WHEN 'SELL_TREND_BREAK' THEN 1 ELSE 2 END, symbol",
+          "rawQueryText": "SELECT symbol                                   AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       signal                                   AS \"Signal\",\n       LOWER(source)                            AS \"Why scanned\",\n       close                                    AS \"Close\",\n       buy_point                                AS \"Buy point\",\n       ROUND((close - buy_point) / buy_point * 100.0, 1) AS \"vs buy point %\",\n       sma50                                    AS \"50-day avg\",\n       rs_rating                                AS \"RS\",\n       reason                                   AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal LIKE 'SELL_%'\nORDER BY CASE signal WHEN 'SELL_STOP_LOSS' THEN 0 WHEN 'SELL_TREND_BREAK' THEN 1 ELSE 2 END, symbol",
+          "queryText": "SELECT symbol                                   AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       signal                                   AS \"Signal\",\n       LOWER(source)                            AS \"Why scanned\",\n       close                                    AS \"Close\",\n       buy_point                                AS \"Buy point\",\n       ROUND((close - buy_point) / buy_point * 100.0, 1) AS \"vs buy point %\",\n       sma50                                    AS \"50-day avg\",\n       rs_rating                                AS \"RS\",\n       reason                                   AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal LIKE 'SELL_%'\nORDER BY CASE signal WHEN 'SELL_STOP_LOSS' THEN 0 WHEN 'SELL_TREND_BREAK' THEN 1 ELSE 2 END, symbol",
           "timeColumns": []
         }
       ],
@@ -1200,7 +1249,7 @@
                 "value": [
                   {
                     "title": "Show ${__value.raw} below",
-                    "url": "/d/stockanalyzer-canslim/can-slim?orgId=1&var-symbol=${__value.raw}&${__url_time_range}",
+                    "url": "/d/stockanalyzer-canslim/can-slim?orgId=1&var-symbol=${__value.raw}&${sector:queryparam}&${__url_time_range}",
                     "targetBlank": false
                   }
                 ]
@@ -1208,6 +1257,18 @@
               {
                 "id": "custom.width",
                 "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sector"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 190
               }
             ]
           },
@@ -2668,7 +2729,7 @@
       },
       "options": {
         "mode": "html",
-        "content": "<div style=\"display: flex; flex-wrap: wrap; gap: 8px; align-items: center;\">\n<a href=\"/d/stockanalyzer-canslim/can-slim?${symbol:queryparam}&var-frame=daily&${__url_time_range}\" title=\"A candle a day on the chart above\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${daily_look}\">Daily</a>\n<a href=\"/d/stockanalyzer-canslim/can-slim?${symbol:queryparam}&var-frame=weekly&${__url_time_range}\" title=\"A candle a week on the chart above, Monday to Friday\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${weekly_look}\">Weekly</a>\n<span style=\"color: rgba(128, 128, 128, 0.6); padding: 0px 6px;\">|</span>\n<a href=\"/d/stockanalyzer-candles/candles-and-calls?${symbol:queryparam}\" title=\"$symbol on Candles and Calls: minute and weekly candles, with the calls you took\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Candles and Calls</a>\n<a href=\"/d/stockanalyzer-trend/stock-trend?${symbol:queryparam}\" title=\"$symbol on Stock Trend: daily candles and moving averages, RSI, supports and resistances\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Stock Trend</a>\n<a href=\"/d/stockanalyzer-company/company-details?${symbol:queryparam}\" title=\"$symbol on Company Details: everything read from screener.in, results, shareholding, peers\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Company Details</a>\n</div>",
+        "content": "<div style=\"display: flex; flex-wrap: wrap; gap: 8px; align-items: center;\">\n<a href=\"/d/stockanalyzer-canslim/can-slim?${symbol:queryparam}&${sector:queryparam}&var-frame=daily&${__url_time_range}\" title=\"A candle a day on the chart above\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${daily_look}\">Daily</a>\n<a href=\"/d/stockanalyzer-canslim/can-slim?${symbol:queryparam}&${sector:queryparam}&var-frame=weekly&${__url_time_range}\" title=\"A candle a week on the chart above, Monday to Friday\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${weekly_look}\">Weekly</a>\n<span style=\"color: rgba(128, 128, 128, 0.6); padding: 0px 6px;\">|</span>\n<a href=\"/d/stockanalyzer-candles/candles-and-calls?${symbol:queryparam}\" title=\"$symbol on Candles and Calls: minute and weekly candles, with the calls you took\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Candles and Calls</a>\n<a href=\"/d/stockanalyzer-trend/stock-trend?${symbol:queryparam}\" title=\"$symbol on Stock Trend: daily candles and moving averages, RSI, supports and resistances\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Stock Trend</a>\n<a href=\"/d/stockanalyzer-company/company-details?${symbol:queryparam}\" title=\"$symbol on Company Details: everything read from screener.in, results, shareholding, peers\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Company Details</a>\n</div>",
         "code": {
           "language": "plaintext",
           "showLineNumbers": false,
@@ -2922,8 +2983,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT symbol                         AS \"Symbol\",\n       LOWER(source)                  AS \"Why scanned\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       letters_passed                 AS \"Letters passed\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       ROUND(pct_from_high, 1)        AS \"Below 52w high %\",\n       ROUND(up_down_volume, 2)       AS \"Up/down volume\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(qtr_sales_growth, 1)     AS \"Qtr sales %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       ROUND(institutional_change, 2) AS \"FII+DII change\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nORDER BY rs_rating IS NULL, rs_rating DESC, letters_passed DESC, symbol",
-          "queryText": "SELECT symbol                         AS \"Symbol\",\n       LOWER(source)                  AS \"Why scanned\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       letters_passed                 AS \"Letters passed\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       ROUND(pct_from_high, 1)        AS \"Below 52w high %\",\n       ROUND(up_down_volume, 2)       AS \"Up/down volume\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(qtr_sales_growth, 1)     AS \"Qtr sales %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       ROUND(institutional_change, 2) AS \"FII+DII change\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nORDER BY rs_rating IS NULL, rs_rating DESC, letters_passed DESC, symbol",
+          "rawQueryText": "SELECT symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       LOWER(source)                  AS \"Why scanned\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       letters_passed                 AS \"Letters passed\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       ROUND(pct_from_high, 1)        AS \"Below 52w high %\",\n       ROUND(up_down_volume, 2)       AS \"Up/down volume\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(qtr_sales_growth, 1)     AS \"Qtr sales %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       ROUND(institutional_change, 2) AS \"FII+DII change\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\nORDER BY rs_rating IS NULL, rs_rating DESC, letters_passed DESC, symbol",
+          "queryText": "SELECT symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       LOWER(source)                  AS \"Why scanned\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       letters_passed                 AS \"Letters passed\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       ROUND(pct_from_high, 1)        AS \"Below 52w high %\",\n       ROUND(up_down_volume, 2)       AS \"Up/down volume\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(qtr_sales_growth, 1)     AS \"Qtr sales %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       ROUND(institutional_change, 2) AS \"FII+DII change\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\nORDER BY rs_rating IS NULL, rs_rating DESC, letters_passed DESC, symbol",
           "timeColumns": []
         }
       ],
@@ -2953,7 +3014,7 @@
                 "value": [
                   {
                     "title": "Show ${__value.raw} below",
-                    "url": "/d/stockanalyzer-canslim/can-slim?orgId=1&var-symbol=${__value.raw}&${__url_time_range}",
+                    "url": "/d/stockanalyzer-canslim/can-slim?orgId=1&var-symbol=${__value.raw}&${sector:queryparam}&${__url_time_range}",
                     "targetBlank": false
                   }
                 ]
@@ -2961,6 +3022,18 @@
               {
                 "id": "custom.width",
                 "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sector"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 190
               }
             ]
           },

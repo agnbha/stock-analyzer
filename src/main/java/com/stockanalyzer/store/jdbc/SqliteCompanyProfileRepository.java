@@ -12,6 +12,17 @@ import java.util.Optional;
 
 public final class SqliteCompanyProfileRepository implements CompanyProfileRepository {
 
+    /**
+     * The sector of a company is the one holding the last industry its classification names ("... \u203a Specialty
+     * Chemicals"): the classification either is that industry or ends with it after a separator.
+     */
+    private static final String SET_SECTOR = """
+            UPDATE company_profile SET sector_code = (
+              SELECT si.sector_code FROM sector_industry si
+              WHERE company_profile.classification = si.industry
+                 OR substr(company_profile.classification, -(length(si.industry) + 2)) = '\u203a ' || si.industry)
+            WHERE instrument_id = ?""";
+
     private final Database database;
 
     public SqliteCompanyProfileRepository(Database database) {
@@ -44,6 +55,10 @@ public final class SqliteCompanyProfileRepository implements CompanyProfileRepos
                     JdbcSupport.setNullableDouble(insert, i++, value);
                 }
                 insert.executeUpdate();
+            }
+            try (PreparedStatement sector = connection.prepareStatement(SET_SECTOR)) {
+                sector.setLong(1, instrumentId);
+                sector.executeUpdate();
             }
             try (PreparedStatement insert = connection.prepareStatement(
                     "INSERT INTO company_quarter (instrument_id, period, sales, net_profit, eps) VALUES (?,?,?,?,?)")) {

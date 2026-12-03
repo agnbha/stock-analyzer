@@ -477,6 +477,11 @@ public final class AppConfig {
         return Integer.parseInt(get("markets.history.days", "760"));
     }
 
+    /** NSDL's list of the fortnightly sector-wise FPI reports, the page whose drop-down names each report's file. */
+    public String marketsNsdlSectorFpiUrl() {
+        return get("markets.nsdl.fpi.sector.url", "https://www.fpi.nsdl.co.in/Reports/FPI_Fortnightly_Selection.aspx");
+    }
+
     /** NSDL's archive of daily FPI investment, the Archive.aspx form. */
     public String marketsNsdlFpiUrl() {
         return get("markets.nsdl.fpi.url", "https://www.fpi.nsdl.co.in/web/Reports/Archive.aspx");
