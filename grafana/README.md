@@ -557,7 +557,8 @@ counted), and the whole market's **advances and declines**: each session, how ma
 previous close (green, up from zero) and how many below it (red, down), with the difference as a line (the same stocks,
 so SME listings are left out; a session is counted from its bars once the evening batch has read them, and until
 then from the latest live reading below); under it, **today a minute at a time**: while the session is on, the
-market-day daemon reads Groww's last price of every one of those stocks each minute (`marketwatch.live.interval.seconds`,
+market-day daemon reads Groww's last price of every one of those stocks at the start of every minute, a reading a
+minute (`marketwatch.live.interval.seconds`,
 60; about 57 calls of 50 stocks, on a limiter of their own, `live.data.rate.limit.*`, since Groww meters live data apart
 from the candles the monitor reads) and counts how many are above and below their previous session's close; a stock not
 yet traded today counts as unchanged. The last `marketwatch.live.keep.sessions` (10) sessions of readings are kept;

@@ -184,6 +184,40 @@ class LiveAdvanceDeclineTest {
         assertTrue(stored().isEmpty());
     }
 
+    @Test
+    @DisplayName("each reading starts two seconds into a minute, whenever the one before it ended")
+    void onTheMinute() {
+        LiveAdvanceDecline counter = counter(10);
+        long minute = CLOCK.epochOf(TUESDAY, LocalTime.of(10, 16)) * 1000;
+
+        assertEquals(19_500, counter.millisToNextReading(minute - 60_000 + 42_500), "10:15:42.5 waits for 10:16:02");
+        assertEquals(1_000, counter.millisToNextReading(minute + 1_000), "10:16:01 still has 10:16's reading to come");
+        assertEquals(60_000, counter.millisToNextReading(minute + 2_000), "taken at 10:16:02, the next is 10:17:02");
+        assertEquals(48_000, counter.millisToNextReading(minute + 14_000), "a 12-second reading, then 10:17:02");
+        assertEquals(10_000, counter.millisToNextReading(minute + 52_000), "one that ran 50 s still makes 10:17");
+        assertEquals(50_000, counter.millisToNextReading(minute + 72_000),
+                "one that ran past 10:17:02 leaves 10:17 out, rather than reading twice in a row");
+    }
+
+    @Test
+    @DisplayName("a longer interval reads at its whole multiples: two minutes is every even minute")
+    void longerInterval() {
+        LiveAdvanceDecline counter = new LiveAdvanceDecline(names -> Map.of(), day -> true, repository, CLOCK,
+                Clock.systemUTC(), "CASH", 120, 10);
+        long even = CLOCK.epochOf(TUESDAY, LocalTime.of(10, 16)) * 1000;
+
+        assertEquals(122_000 - 30_000, counter.millisToNextReading(even + 30_000), "10:16:30 waits for 10:18:02");
+    }
+
+    @Test
+    @DisplayName("a timer that fires a little early still stores the reading under the minute it was meant for")
+    void earlyTimer() {
+        LiveAdvanceDecline counter = counter(10);
+        now.set(Instant.ofEpochSecond(CLOCK.epochOf(TUESDAY, LocalTime.of(10, 16, 1))).plusMillis(990));
+
+        assertEquals(CLOCK.epochOf(TUESDAY, LocalTime.of(10, 16)), counter.poll().orElseThrow().tsEpoch());
+    }
+
     private List<String> stored() {
         return database.read(connection -> {
             List<String> rows = new ArrayList<>();
