@@ -44,6 +44,19 @@ public interface MarketWatchRepository {
      */
     int rebuildBreadth(String segment, long nowEpoch);
 
+    /**
+     * Each stock's close on the market's last session before {@code session} (the latest day any stock has a daily bar
+     * for, before it), by exchange and symbol joined by an underscore ({@code NSE_RELIANCE}). A stock with no bar that
+     * day is left out.
+     */
+    Map<String, Double> previousCloses(String segment, LocalDate session);
+
+    /** Stores a reading of the market's advances and declines, replacing one held for the same minute. */
+    void saveLiveBreadth(LiveBreadth reading, long nowEpoch);
+
+    /** Drops the readings of all but the latest {@code keepSessions} sessions (zero: all). Returns how many were dropped. */
+    int pruneLiveBreadth(int keepSessions);
+
     /** Writes an index's own daily bars, replacing those held for the same sessions. */
     void upsertIndexBars(String index, List<IndexBar> bars, long nowEpoch);
 
@@ -52,6 +65,16 @@ public interface MarketWatchRepository {
      * @param askedFrom how far back its bars have been asked for, or null
      */
     record BarSpan(String symbol, String exchange, boolean member, LocalDate first, LocalDate last, LocalDate askedFrom) {
+    }
+
+    /**
+     * The whole market against the previous session's close at one minute of a session.
+     *
+     * @param tsEpoch the minute of the reading
+     * @param counted the stocks priced, {@code above + below + unchanged}
+     * @param asked   the stocks asked for: those with a close on the previous session
+     */
+    record LiveBreadth(LocalDate session, long tsEpoch, int above, int below, int unchanged, int counted, int asked) {
     }
 
     /** One session of an index, with its 14-day RSI (null until there are 14 changes to average). */

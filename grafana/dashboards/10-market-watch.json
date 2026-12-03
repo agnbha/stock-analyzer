@@ -1206,7 +1206,7 @@
       "id": 10,
       "type": "timeseries",
       "title": "The whole market: stocks that closed above and below the previous close",
-      "description": "Each session, how many stocks of the whole market closed above their previous session's close (green, up from zero) and how many below it (red, down from zero), with the difference as a line: the market's advances and declines. The stocks are the ones whose daily bars are held, the same as the breadth and net new highs above: every listed NSE and BSE equity on the main boards (NSE series EQ, BE and BZ, BSE's main groups), so SME listings are left out. A stock counts from its second session, against its own last close.\n\nHover a day for the stocks that closed where they had, the share that closed higher and how many were counted. The day's bars are those the evening batch reads after the close, so the latest session appears after 15:35.",
+      "description": "Each session, how many stocks of the whole market closed above their previous session's close (green, up from zero) and how many below it (red, down from zero), with the difference as a line: the market's advances and declines. The stocks are the ones whose daily bars are held, the same as the breadth and net new highs above: every listed NSE and BSE equity on the main boards (NSE series EQ, BE and BZ, BSE's main groups), so SME listings are left out. A stock counts from its second session, against its own last close.\n\nHover a day for the stocks that closed where they had, the share that closed higher and how many were counted. A day is counted from the daily bars the evening batch reads after the close; until then, the session under way is the latest reading the market-day daemon took during it (the chart below), so today's bar moves until the close and settles into the day's own count after 15:35.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
@@ -1225,8 +1225,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "WITH market AS (\n  SELECT i.id AS instrument_id\n  FROM instrument i\n  WHERE i.segment = 'CASH' AND EXISTS (SELECT 1 FROM daily_bar b WHERE b.instrument_id = i.id)\n),\nmoves AS (\n  SELECT b.session_date, b.ts_epoch, b.close,\n         LAG(b.close) OVER (PARTITION BY b.instrument_id ORDER BY b.session_date) AS previous\n  FROM daily_bar b\n  JOIN market m ON m.instrument_id = b.instrument_id\n  WHERE b.session_date >= date($__from/1000, 'unixepoch', '-20 days')\n),\ndays AS (\n  SELECT session_date, MIN(ts_epoch) AS ts,\n         SUM(close > previous) AS above, SUM(close < previous) AS below, SUM(close = previous) AS unchanged,\n         COUNT(*) AS counted\n  FROM moves\n  WHERE previous IS NOT NULL\n    AND session_date >= date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes')\n  GROUP BY session_date\n)\nSELECT ts AS time,\n       above AS \"Above the previous close\",\n       below AS \"Below the previous close\",\n       above - below AS \"Net (above less below)\",\n       unchanged AS \"Unchanged\",\n       ROUND(100.0 * above / counted, 1) AS \"Above, % of stocks\",\n       counted AS \"Stocks counted\"\nFROM days\nORDER BY session_date",
-          "queryText": "WITH market AS (\n  SELECT i.id AS instrument_id\n  FROM instrument i\n  WHERE i.segment = 'CASH' AND EXISTS (SELECT 1 FROM daily_bar b WHERE b.instrument_id = i.id)\n),\nmoves AS (\n  SELECT b.session_date, b.ts_epoch, b.close,\n         LAG(b.close) OVER (PARTITION BY b.instrument_id ORDER BY b.session_date) AS previous\n  FROM daily_bar b\n  JOIN market m ON m.instrument_id = b.instrument_id\n  WHERE b.session_date >= date($__from/1000, 'unixepoch', '-20 days')\n),\ndays AS (\n  SELECT session_date, MIN(ts_epoch) AS ts,\n         SUM(close > previous) AS above, SUM(close < previous) AS below, SUM(close = previous) AS unchanged,\n         COUNT(*) AS counted\n  FROM moves\n  WHERE previous IS NOT NULL\n    AND session_date >= date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes')\n  GROUP BY session_date\n)\nSELECT ts AS time,\n       above AS \"Above the previous close\",\n       below AS \"Below the previous close\",\n       above - below AS \"Net (above less below)\",\n       unchanged AS \"Unchanged\",\n       ROUND(100.0 * above / counted, 1) AS \"Above, % of stocks\",\n       counted AS \"Stocks counted\"\nFROM days\nORDER BY session_date",
+          "rawQueryText": "WITH market AS (\n  SELECT i.id AS instrument_id\n  FROM instrument i\n  WHERE i.segment = 'CASH' AND EXISTS (SELECT 1 FROM daily_bar b WHERE b.instrument_id = i.id)\n),\nmoves AS (\n  SELECT b.session_date, b.ts_epoch, b.close,\n         LAG(b.close) OVER (PARTITION BY b.instrument_id ORDER BY b.session_date) AS previous\n  FROM daily_bar b\n  JOIN market m ON m.instrument_id = b.instrument_id\n  WHERE b.session_date >= date($__from/1000, 'unixepoch', '-20 days')\n),\ndays AS (\n  SELECT session_date, MIN(ts_epoch) AS ts,\n         SUM(close > previous) AS above, SUM(close < previous) AS below, SUM(close = previous) AS unchanged,\n         COUNT(*) AS counted\n  FROM moves\n  WHERE previous IS NOT NULL\n    AND session_date >= date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes')\n  GROUP BY session_date\n),\n-- A session the evening batch has not read yet: the latest reading the daemon took during it.\ntoday AS (\n  SELECT l.session_date, CAST(strftime('%s', l.session_date || ' 03:45:00') AS INTEGER) AS ts,\n         l.above, l.below, l.unchanged, l.counted\n  FROM live_breadth l\n  WHERE l.ts_epoch = (SELECT MAX(ts_epoch) FROM live_breadth)\n    AND l.session_date > (SELECT MAX(session_date) FROM days)\n    AND l.counted > 0\n),\nboth AS (\n  SELECT session_date, ts, above, below, unchanged, counted FROM days\n  UNION ALL\n  SELECT session_date, ts, above, below, unchanged, counted FROM today\n)\nSELECT ts AS time,\n       above AS \"Above the previous close\",\n       below AS \"Below the previous close\",\n       above - below AS \"Net (above less below)\",\n       unchanged AS \"Unchanged\",\n       ROUND(100.0 * above / counted, 1) AS \"Above, % of stocks\",\n       counted AS \"Stocks counted\"\nFROM both\nORDER BY session_date",
+          "queryText": "WITH market AS (\n  SELECT i.id AS instrument_id\n  FROM instrument i\n  WHERE i.segment = 'CASH' AND EXISTS (SELECT 1 FROM daily_bar b WHERE b.instrument_id = i.id)\n),\nmoves AS (\n  SELECT b.session_date, b.ts_epoch, b.close,\n         LAG(b.close) OVER (PARTITION BY b.instrument_id ORDER BY b.session_date) AS previous\n  FROM daily_bar b\n  JOIN market m ON m.instrument_id = b.instrument_id\n  WHERE b.session_date >= date($__from/1000, 'unixepoch', '-20 days')\n),\ndays AS (\n  SELECT session_date, MIN(ts_epoch) AS ts,\n         SUM(close > previous) AS above, SUM(close < previous) AS below, SUM(close = previous) AS unchanged,\n         COUNT(*) AS counted\n  FROM moves\n  WHERE previous IS NOT NULL\n    AND session_date >= date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes')\n  GROUP BY session_date\n),\n-- A session the evening batch has not read yet: the latest reading the daemon took during it.\ntoday AS (\n  SELECT l.session_date, CAST(strftime('%s', l.session_date || ' 03:45:00') AS INTEGER) AS ts,\n         l.above, l.below, l.unchanged, l.counted\n  FROM live_breadth l\n  WHERE l.ts_epoch = (SELECT MAX(ts_epoch) FROM live_breadth)\n    AND l.session_date > (SELECT MAX(session_date) FROM days)\n    AND l.counted > 0\n),\nboth AS (\n  SELECT session_date, ts, above, below, unchanged, counted FROM days\n  UNION ALL\n  SELECT session_date, ts, above, below, unchanged, counted FROM today\n)\nSELECT ts AS time,\n       above AS \"Above the previous close\",\n       below AS \"Below the previous close\",\n       above - below AS \"Net (above less below)\",\n       unchanged AS \"Unchanged\",\n       ROUND(100.0 * above / counted, 1) AS \"Above, % of stocks\",\n       counted AS \"Stocks counted\"\nFROM both\nORDER BY session_date",
           "timeColumns": [
             "time"
           ]
@@ -1418,6 +1418,222 @@
       }
     },
     {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Today, a minute at a time: stocks above and below the previous close",
+      "description": "The session under way (or the last one), read by the market-day daemon every minute: of every stock the chart above counts, how many are trading above their previous session's close (green, up from zero) and how many below it (red, down), with the difference as a line. The prices are Groww's last traded prices, about 57 calls a minute for some 2,800 stocks, against each stock's close on the previous session; a stock that has not traded yet today stands at that close and counts as unchanged, and one Groww gives no price for is not counted. The chart above shows the latest of these readings as today's bar until the evening batch counts the day from its bars. The panel shows today: on a holiday or before the open it is empty.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "SELECT ts_epoch AS time,\n       above AS \"Above the previous close\",\n       below AS \"Below the previous close\",\n       above - below AS \"Net (above less below)\",\n       unchanged AS \"Unchanged\",\n       ROUND(100.0 * above / counted, 1) AS \"Above, % of stocks\",\n       counted AS \"Stocks priced\"\nFROM live_breadth\nWHERE session_date = (SELECT MAX(session_date) FROM live_breadth)\n  AND counted > 0\nORDER BY ts_epoch",
+          "queryText": "SELECT ts_epoch AS time,\n       above AS \"Above the previous close\",\n       below AS \"Below the previous close\",\n       above - below AS \"Net (above less below)\",\n       unchanged AS \"Unchanged\",\n       ROUND(100.0 * above / counted, 1) AS \"Above, % of stocks\",\n       counted AS \"Stocks priced\"\nFROM live_breadth\nWHERE session_date = (SELECT MAX(session_date) FROM live_breadth)\n  AND counted > 0\nORDER BY ts_epoch",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "barWidthFactor": 0.9,
+            "barAlignment": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisCenteredZero": true,
+            "axisLabel": "Stocks",
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "text",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Above the previous close"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Below the previous close"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "custom.transform",
+                "value": "negative-Y"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Net (above less below)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Unchanged"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": true
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stocks priced"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": true
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Above, % of stocks"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": true
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "timeFrom": "now/d"
+    },
+    {
       "id": 20,
       "type": "row",
       "title": "$index",
@@ -1426,7 +1642,7 @@
       "repeatDirection": "h",
       "gridPos": {
         "x": 0,
-        "y": 48,
+        "y": 57,
         "w": 24,
         "h": 1
       },
@@ -1443,7 +1659,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 49,
+        "y": 58,
         "w": 24,
         "h": 7
       },
@@ -1583,7 +1799,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 56,
+        "y": 65,
         "w": 24,
         "h": 1
       },
@@ -1600,7 +1816,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 57,
+        "y": 66,
         "w": 24,
         "h": 12
       },

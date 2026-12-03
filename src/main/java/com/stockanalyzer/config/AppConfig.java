@@ -372,6 +372,25 @@ public final class AppConfig {
         return get("monitor.timezone", "Asia/Kolkata");
     }
 
+    /** How often the daemon counts the whole market's advances and declines in the session; 0 turns it off. */
+    public int marketWatchLiveIntervalSeconds() {
+        return Integer.parseInt(get("marketwatch.live.interval.seconds", "60"));
+    }
+
+    /** How many sessions of those minute readings to keep. */
+    public int marketWatchLiveKeepSessions() {
+        return Integer.parseInt(get("marketwatch.live.keep.sessions", "10"));
+    }
+
+    /** Groww's live-data calls (quotes, last prices) are metered apart from candles: this app's share of that meter. */
+    public int liveDataRateLimitPerSecond() {
+        return Integer.parseInt(get("live.data.rate.limit.per.second", "5"));
+    }
+
+    public int liveDataRateLimitPerMinute() {
+        return Integer.parseInt(get("live.data.rate.limit.per.minute", "150"));
+    }
+
     public int monitorPostCloseGraceSeconds() {
         return Integer.parseInt(get("monitor.post.close.grace.seconds", "120"));
     }

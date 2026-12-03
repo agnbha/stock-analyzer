@@ -118,10 +118,13 @@ public final class MarketDayDaemon {
                         () -> profile.brokerFillSync().sync(profile.brokerExecutionClient(), sessionDate, sessionDate),
                         config.tradesLiveImportIntervalMinutes(), profile.primary() ? null : profile.name()));
             }
+            com.stockanalyzer.marketwatch.LiveAdvanceDecline advanceDecline = context.liveAdvanceDecline();
             try {
                 importers.forEach(LiveFillImporter::start);
+                advanceDecline.start();
                 monitor.run(sessionDate);
             } finally {
+                advanceDecline.close();
                 importers.forEach(LiveFillImporter::close);
             }
         }
