@@ -23,6 +23,10 @@ import java.util.Set;
  * on volume at least {@code breakoutVolumeRatio} times the 50-day average.
  * The base is recomputed as of each session in the look-back, so a breakout is
  * judged against the pivot that stood on the day it happened.
+ *
+ * <p>A close through the pivot on <i>less</i> volume is no breakout, but it is remembered for the sessions a fresh
+ * breakout would be ({@code buyWindowSessions}) as a {@link PriceAction.ClearedPivot}: once the stock trades above the
+ * pivot the base is gone, and without this the stock would have no pivot and no mention until it made a new base.
  */
 public final class PriceActionAnalyzer {
 
@@ -72,6 +76,7 @@ public final class PriceActionAnalyzer {
                         ? Bars.pctChange(bars.get(t - CanSlimCriteria.CLIMAX_WINDOW).close(), close) : null,
                 baseAsOf(bars, t),
                 breakout,
+                latestClearedPivot(bars, breakout),
                 fiftyDayBreak(bars),
                 breakout != null && isExhaustionDay(bars, t - breakout.sessionsAgo()));
     }
@@ -137,6 +142,29 @@ public final class PriceActionAnalyzer {
                 return new PriceAction.Breakout(bars.get(b).date(), pivot, ratio, t - b,
                         Bars.pctChange(pivot, bars.get(t).close()),
                         Bars.pctChange(pivot, Bars.maxHigh(bars, b, t)));
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The latest close through a pivot on volume under the breakout bar, within the buy window, by a stock still above
+     * that pivot; null when there is none, or when a breakout came on or after it (that is the better reading).
+     */
+    private PriceAction.ClearedPivot latestClearedPivot(List<DailyBar> bars, PriceAction.Breakout breakout) {
+        int t = bars.size() - 1;
+        for (int b = t; b >= Math.max(1, t - criteria.buyWindowSessions()); b--) {
+            if (breakout != null && t - breakout.sessionsAgo() >= b) {
+                return null;
+            }
+            PriceAction.Base base = baseAsOf(bars, b);
+            if (base == null) {
+                continue;
+            }
+            Double ratio = crossingVolumeRatio(bars, b, base.pivot());
+            double above = Bars.pctChange(base.pivot(), bars.get(t).close());
+            if (ratio != null && ratio < criteria.breakoutVolumeRatio() && above > 0) {
+                return new PriceAction.ClearedPivot(bars.get(b).date(), base.pivot(), ratio, t - b, above);
             }
         }
         return null;

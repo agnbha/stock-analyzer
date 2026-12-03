@@ -272,6 +272,8 @@ high), **S** (volume on up days over down days), **L** (an RS percentile) and
 
 - **Buy** - a close through a base's pivot on 1.4x average volume, within 5% of it.
 - **Watch** - within 5% under the pivot of a sound base: about to rally, or not.
+- **Strong charts the buy rules do not flag** (a dashboard list, not a signal) - RS 80+ and C passing, with a pivot
+  within 5% or a pivot just cleared on less than breakout volume, whose earnings or other letters keep it off the buy list.
 - **Sell** - 8% under the buy point, a heavy-volume close below the 50-day
   average, or a climax run: rallies that have ended or are ending. These are
   checked for open positions and the configured universe too.
