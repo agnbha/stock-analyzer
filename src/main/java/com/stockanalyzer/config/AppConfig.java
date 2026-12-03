@@ -502,6 +502,26 @@ public final class AppConfig {
         return Integer.parseInt(get("industries.max.age.days", "25"));
     }
 
+    /** NSE's equity announcements, the data its Corporate Filings page loads, a day at a time. */
+    public String nseAnnouncementsUrl() {
+        return get("nse.announcements.url", "https://www.nseindia.in/api/corporate-announcements");
+    }
+
+    /** How many days of announcements to keep up to date, today included. */
+    public int nseAnnouncementsDays() {
+        return Integer.parseInt(get("nse.announcements.days", "92"));
+    }
+
+    /** Between two days' requests for NSE's announcements. */
+    public int nseAnnouncementsPauseMillis() {
+        return Integer.parseInt(get("nse.announcements.pause.millis", "3000"));
+    }
+
+    /** Failed days in a row after which a run of NSE announcements stops, leaving the rest for the next run. */
+    public int nseAnnouncementsMaxFailuresInARow() {
+        return Integer.parseInt(get("nse.announcements.max.failures.in.a.row", "3"));
+    }
+
     /** NSDL's list of the fortnightly sector-wise FPI reports, the page whose drop-down names each report's file. */
     public String marketsNsdlSectorFpiUrl() {
         return get("markets.nsdl.fpi.sector.url", "https://www.fpi.nsdl.co.in/Reports/FPI_Fortnightly_Selection.aspx");

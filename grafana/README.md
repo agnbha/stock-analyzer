@@ -152,6 +152,7 @@ What each tab needs:
 | Market Watch | the indices' members and own bars, every stock's bars two years back, the breadth | `CanSlimMain marketwatch` (or `evening.sh`) |
 | Liquidity and Float | the daily bars; the companies' screener.in pages for the shareholding | `CanSlimMain scan --market` (or `evening.sh`), `ops/bin/screener-sweep.sh` |
 | Company Details | the companies' screener.in pages | `ops/bin/screener-sweep.sh`, `CanSlimMain profiles --symbol S` |
+| Announcements | NSE's corporate announcements | `CanSlimMain announcements` (hourly, `ops/bin/announcements.sh`) |
 
 With a single session ingested and no trades, expect one candle in the daily
 panel, one bar in the weekly panel, and two empty tabs.
@@ -530,6 +531,29 @@ its screener.in page, the sector's FII and DII share at the end of the latest qu
 by market value), how many points it moved over the quarter, and the change times each company's market value added up,
 roughly what changed hands at today's prices. Only companies whose page has been read count, and their own FII category
 (FPIs and others) will not match NSDL's figures.
+
+**Announcements** — opened from CAN SLIM's header (on its own week) and Company Details' (on the company picked), for
+what companies have told the exchange: every equity announcement on NSE's Corporate Filings page, newest first, with
+NSE's own summary of the document filed, a link to the document, and a green or red mark. Boxes at the top narrow it by
+**sector** (the 22, as on CAN SLIM), **symbol** (the companies that have filed, in the sectors picked), **subject**
+(NSE's, such as *Bagging/Receiving of orders/contracts*) and **impact**. Above the list, the counts for the range picked
+and a bar a day, stacked green, red and grey.
+
+- **Summary**: NSE has written its own summary of most filings' documents since late November 2026, four or five
+  sentences; for earlier filings, and for those with no document (price and volume clarifications), the page shows
+  NSE's one line instead. No model runs here, and nothing is paid for.
+- **Impact**: green for news that improves how the company looks (an order won, a rating upgraded, a plant commissioned,
+  a buyback, a dividend), red for news that hurts (a regulator's action, a penalty or tax demand, a default, an
+  insolvency, a director's resignation, a rating cut), blank for the routine (newspaper copies, meeting notices, analyst
+  calls, allotments) and the unclear. Rules, not a model (`AnnouncementMarker`): NSE's subject settles it where it can,
+  and otherwise the summary's words are weighed, good signs against bad. *Why marked* names what decided each one;
+  `CanSlimMain announcements --remark` marks everything held again after the rules change.
+- **Filing** opens the document on NSE's site: a PDF, now and then a ZIP of NSE's machine-readable filing.
+
+`ops/bin/announcements.sh` reads it every hour, all week (companies file in the evenings and at weekends too): today's
+list again, and every day of the last three months (`nse.announcements.days`) not read since 06:00 the day after, a
+request a day, one every three seconds, so a run missed while the machine slept is made up by the next and the first run
+reads the whole archive in about five minutes. Three failed days in a row end a run, leaving the rest for the next.
 
 **Market Watch** — opened from CAN SLIM's and Stock Trend's headers (on the same range), for the state of the market
 as a whole and which way its leadership is turning.

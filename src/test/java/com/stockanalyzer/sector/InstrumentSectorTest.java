@@ -137,6 +137,33 @@ class InstrumentSectorTest {
         }
     }
 
+    @Test
+    @DisplayName("a migration merged after a newer one still runs: every version not yet applied is applied")
+    void migrationsOutOfOrder() throws Exception {
+        Database merged = Database.open("jdbc:sqlite:" + directory.resolve("merged.db"), 5000);
+        try {
+            new SchemaMigrator(merged).migrate();
+            // As if v35's branch had been merged after a newer one: newer versions applied, v35 not.
+            merged.inTransaction(connection -> {
+                try (Statement statement = connection.createStatement()) {
+                    statement.execute("DROP TABLE market_session");
+                    statement.execute("DELETE FROM schema_migration WHERE version = 35");
+                }
+            });
+
+            new SchemaMigrator(merged).migrate();
+
+            assertEquals(0, (int) merged.read(connection -> {
+                try (Statement statement = connection.createStatement();
+                     ResultSet rs = statement.executeQuery("SELECT COUNT(*) FROM market_session")) {
+                    return rs.next() ? rs.getInt(1) : -1;
+                }
+            }), "the table is back");
+        } finally {
+            merged.close();
+        }
+    }
+
     private Map<String, String> sectors() {
         return sectors(database);
     }

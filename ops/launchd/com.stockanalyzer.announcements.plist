@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.stockanalyzer.announcements</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>/Users/agnibhanath/projects/stock-analyzer/ops/bin/announcements.sh</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>/Users/agnibhanath/projects/stock-analyzer</string>
+
+  <!-- Every hour, every day: companies file in the evenings and at weekends too. Each run reads today again and makes up
+       any day a missed run left unread, so an hour lost while the machine slept costs nothing. -->
+  <key>StartInterval</key>
+  <integer>3600</integer>
+
+  <!-- Loading it (at login, or when installed) reads at once: the first run fetches the three months' archive. -->
+  <key>RunAtLoad</key>
+  <true/>
+
+  <key>StandardOutPath</key>
+  <string>/Users/agnibhanath/projects/stock-analyzer/logs/announcements/launchd.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/agnibhanath/projects/stock-analyzer/logs/announcements/launchd.log</string>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin</string>
+  </dict>
+</dict>
+</plist>

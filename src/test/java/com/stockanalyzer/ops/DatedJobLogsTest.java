@@ -58,23 +58,25 @@ class DatedJobLogsTest {
     }
 
     @Test
-    @DisplayName("the three jobs open their logs through it, under their own names")
+    @DisplayName("the four jobs open their logs through it, under their own names")
     void theJobsUseIt() throws IOException {
         assertTrue(Files.readString(OPS.resolve("bin/evening.sh")).contains("use_dated_logs evening\n"));
         assertTrue(Files.readString(OPS.resolve("bin/market-day.sh")).contains("use_dated_logs market-day always\n"),
                 "the daemon's live view redirects even from a terminal");
         assertTrue(Files.readString(OPS.resolve("bin/screener-sweep.sh")).contains("use_dated_logs sweep\n"));
+        assertTrue(Files.readString(OPS.resolve("bin/announcements.sh")).contains("use_dated_logs announcements\n"));
         String common = Files.readString(OPS.resolve("bin/common.sh"));
         assertTrue(common.contains("dated-logs.sh"), "common.sh brings the helper in for every job");
         assertFalse(common.contains("LOG_DIR=\"$REPO_ROOT/logs\""), "the logs folder is set in one place");
     }
 
     @Test
-    @DisplayName("launchd's catch-all log for each of the three is in that job's folder, not loose in logs/")
+    @DisplayName("launchd's catch-all log for each of the four is in that job's folder, not loose in logs/")
     void launchdFallbacksAreInTheJobFolders() throws IOException {
         assertFallback("evening", "evening");
         assertFallback("marketday", "market-day");
         assertFallback("sweep", "sweep");
+        assertFallback("announcements", "announcements");
     }
 
     private static void assertFallback(String plist, String folder) throws IOException {

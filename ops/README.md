@@ -1,6 +1,6 @@
 # Daily operating schedule
 
-Six scheduled jobs cover routine use. Everything is idempotent, so a missed run
+Seven scheduled jobs cover routine use. Everything is idempotent, so a missed run
 costs nothing — the next one catches up.
 
 All times are IST. If the machine is not on IST, either set its timezone or
@@ -14,6 +14,7 @@ shift the hours in the plists to match a 09:15–15:30 session.
 | ~15:32 | — | the daemon reconciles, clears its staging, and exits | Re-fetches the authoritative tape, writes the canonical rows through the same path the nightly job uses, and drops the staged rows it superseded. After this the day is consolidated. |
 | **15:35** Mon–Fri | `evening.sh` | ingest → log watchlist shortlist → evaluate → import fills → sync chart notes → capture → broker balance → day P&L → CAN SLIM scan → Market Watch | Right after the close. The daemon has reconciled the session and exited by about 15:33 (the script waits for it if not), and the day's fills are all in the broker's order list, which serves only the current day. |
 | **19:30, 22:00** Mon–Fri | `flows.sh` | `CanSlimMain markets --institutional` | NSE publishes the day's FII/DII figures and its open interest file in the evening, after the 15:35 batch has read what was out. Without this the Institutional Investment page is a trading day behind, and a missed batch would lose a day (NSE keeps only the latest day's FII/DII). Reads only the institutional series: no broker login, a dozen small requests. |
+| **Every hour**, all week | `announcements.sh` | `CanSlimMain announcements` | NSE's corporate announcements for the Announcements page. Companies file all day, evenings and weekends included, so it reads today's list every hour, and any day of the last three months not read since 06:00 the day after (the first run reads the whole archive, about five minutes; a run missed while the machine slept is made up by the next). One request a day of filings, every three seconds; no broker login. |
 | **Sat 10:00** | `weekly.sh` | hot-windows, 14-day gap backfill, 52-week ranges, week P&L | The prior has to be current before Monday's open, because the daemon's baseline entry signal reads it. |
 | **1st, 10:00** | `monthly.sh` | month P&L, capture, reasons, statement export | The books for the month just closed. |
 
@@ -104,9 +105,9 @@ chmod 600 ~/.stock-analyzer.env
 # These are the only place the Groww credentials live: application.properties carries none,
 # and a test fails the build if a real value is put back there.
 
-mkdir -p logs/market-day logs/evening logs/sweep   # launchd does not create the folders its plists log into
+mkdir -p logs/market-day logs/evening logs/sweep logs/announcements   # launchd does not create the folders its plists log into
 cp ops/launchd/*.plist ~/Library/LaunchAgents/
-for job in marketday evening flows sweep weekly monthly; do
+for job in marketday evening flows sweep announcements weekly monthly; do
   launchctl unload ~/Library/LaunchAgents/com.stockanalyzer.$job.plist 2>/dev/null
   launchctl load  ~/Library/LaunchAgents/com.stockanalyzer.$job.plist
 done
@@ -186,11 +187,12 @@ ops/bin/market-day.sh --dry-run    # alerts to console only
   | market-day daemon | `logs/market-day/` | `market-day-YYYY-MM-DD.log` is the live view, reprinted each tick; `market-day-YYYY-MM-DD.err.log` is the record of what happened — sell alerts fired, events detected, failures |
   | evening batch | `logs/evening/` | `evening-YYYY-MM-DD.log` has the steps and their reports; `evening-YYYY-MM-DD.err.log` the Java logging |
   | sweep | `logs/sweep/` | `sweep-YYYY-MM-DD.log` and `sweep-YYYY-MM-DD.err.log`, the same way |
+  | announcements | `logs/announcements/` | `announcements-YYYY-MM-DD.log` (each hour's run adds to the day's) and its `.err.log` |
 
   Each script opens its own pair (`ops/bin/dated-logs.sh`) because launchd cannot put a date in a path, and run by hand
   from a terminal the evening batch and the sweep print to the screen instead. A run on the same day adds to that day's
   files. The `launchd.log` in each folder only ever holds bootstrap errors from before the redirect, such as a missing
-  jar; launchd does not create its folder, so `mkdir -p logs/market-day logs/evening logs/sweep` before loading the
+  jar; launchd does not create its folder, so `mkdir -p logs/market-day logs/evening logs/sweep logs/announcements` before loading the
   plists. The flows, weekly and monthly jobs still write `logs/<job>.out.log`, which launchd keeps appending to.
 - Starting the daemon by hand with your own redirect puts everything in
   whichever file you named, not the dated ones. Prefer `ops/bin/market-day.sh`,

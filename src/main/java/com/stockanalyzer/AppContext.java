@@ -569,6 +569,32 @@ public final class AppContext implements AutoCloseable {
                 new com.stockanalyzer.store.jdbc.SqliteMarketSeriesRepository(database), java.time.Clock.systemUTC());
     }
 
+    /** Keeps NSE's corporate announcements of the last few months, for the Announcements page. */
+    public com.stockanalyzer.announcements.AnnouncementPoller announcementPoller() {
+        // NSE has moved its site between domains before; follow it if it does again.
+        HttpClient redirecting = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
+                .followRedirects(HttpClient.Redirect.NORMAL).build();
+        com.stockanalyzer.announcements.NseAnnouncementClient nse = new com.stockanalyzer.announcements
+                .NseAnnouncementClient(redirecting, config.nseAnnouncementsUrl(), clock.zone());
+        return new com.stockanalyzer.announcements.AnnouncementPoller(nse::day, announcementRepository(),
+                new com.stockanalyzer.announcements.AnnouncementMarker(), java.time.Clock.systemUTC(), clock.zone(),
+                new com.stockanalyzer.announcements.AnnouncementPoller.Pace(
+                        Duration.ofMillis(config.nseAnnouncementsPauseMillis()),
+                        config.nseAnnouncementsMaxFailuresInARow()),
+                millis -> {
+                    try {
+                        Thread.sleep(millis);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        throw new IllegalStateException("Interrupted between requests to NSE", e);
+                    }
+                });
+    }
+
+    public com.stockanalyzer.store.AnnouncementRepository announcementRepository() {
+        return new com.stockanalyzer.store.jdbc.SqliteAnnouncementRepository(database, clock.zone());
+    }
+
     /**
      * Asks NSE for the industry classification of every NSE-listed stock that is due, for the sector filters and flows;
      * the listings are the whole-market scan's (Groww's instrument list), which carry each stock's NSE series.

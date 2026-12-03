@@ -1,0 +1,688 @@
+{
+  "uid": "stockanalyzer-announcements",
+  "title": "Announcements",
+  "description": "NSE's corporate announcements of the last three months, read every hour: NSE's own summary of each filing, a link to the document, and a green or red mark for good or bad news, filtered by sector, company, subject and impact. Linked from CAN SLIM and Company Details.",
+  "tags": [
+    "stock-analyzer",
+    "screening",
+    "announcements"
+  ],
+  "timezone": "Asia/Kolkata",
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "refresh": "15m",
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": false,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "CAN SLIM",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/stockanalyzer-canslim/can-slim",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": "The CAN SLIM screen"
+    },
+    {
+      "title": "Company Details",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/stockanalyzer-company/company-details",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": "One company's profile, results, holdings and filings"
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "sector",
+        "label": "Sector",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "query": "SELECT name FROM (SELECT name, 0 AS last FROM sector UNION ALL SELECT 'Unclassified', 1) ORDER BY last, name",
+        "definition": "SELECT name FROM (SELECT name, 0 AS last FROM sector UNION ALL SELECT 'Unclassified', 1) ORDER BY last, name",
+        "refresh": 1,
+        "includeAll": true,
+        "multi": true,
+        "sort": 0,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "description": "The NSE's 22 sectors (each company's, from NSE's classification or its screener.in page); Unclassified: neither has one. Narrows the symbols to pick from too."
+      },
+      {
+        "name": "symbol",
+        "label": "Symbol",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "query": "SELECT DISTINCT a.symbol FROM nse_announcement a\nWHERE COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n  WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') IN (${sector:sqlstring})\nORDER BY a.symbol",
+        "definition": "SELECT DISTINCT a.symbol FROM nse_announcement a\nWHERE COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n  WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') IN (${sector:sqlstring})\nORDER BY a.symbol",
+        "refresh": 1,
+        "includeAll": true,
+        "multi": true,
+        "sort": 0,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "description": "The companies to show: those that have filed an announcement, in the sectors picked.",
+        "allValue": "__all"
+      },
+      {
+        "name": "category",
+        "label": "Subject",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "query": "SELECT DISTINCT category FROM nse_announcement ORDER BY category",
+        "definition": "SELECT DISTINCT category FROM nse_announcement ORDER BY category",
+        "refresh": 1,
+        "includeAll": true,
+        "multi": true,
+        "sort": 0,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "description": "NSE's subject for the filing, such as Bagging/Receiving of orders/contracts or Press Release.",
+        "allValue": "__all"
+      },
+      {
+        "name": "impact",
+        "label": "Impact",
+        "type": "custom",
+        "query": "Positive : 1,Negative : -1,Neither : 0",
+        "includeAll": true,
+        "multi": true,
+        "allValue": "__all",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "All",
+            "value": "$__all"
+          },
+          {
+            "selected": false,
+            "text": "Positive",
+            "value": "1"
+          },
+          {
+            "selected": false,
+            "text": "Negative",
+            "value": "-1"
+          },
+          {
+            "selected": false,
+            "text": "Neither",
+            "value": "0"
+          }
+        ],
+        "description": "Green (good news for how the company looks), red (bad news), or neither."
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 18,
+        "h": 2
+      },
+      "description": "NSE's own page of corporate filings, for anything older than the three months kept here or not yet read.",
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"display: flex; flex-wrap: wrap; gap: 8px; align-items: center;\">\n<a href=\"https://www.nseindia.in/companies-listing/corporate-filings-announcements\" target=\"_blank\" title=\"NSE's corporate filings: every announcement, searchable by company and date\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">NSE corporate filings</a>\n</div>"
+      }
+    },
+    {
+      "id": 90,
+      "type": "stat",
+      "title": "",
+      "transparent": true,
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 1
+      },
+      "description": "When NSE's list was last read: every hour, by `CanSlimMain announcements` (ops/bin/announcements.sh).",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "text": {
+          "valueSize": 14,
+          "titleSize": 14
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeFromNow",
+          "displayName": "Last data refresh"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "SELECT MAX(read_at) * 1000 AS \"Last data refresh\" FROM nse_announcement_day",
+          "queryText": "SELECT MAX(read_at) * 1000 AS \"Last data refresh\" FROM nse_announcement_day"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "In the range picked",
+      "gridPos": {
+        "x": 0,
+        "y": 2,
+        "w": 6,
+        "h": 8
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "description": "How many announcements match the boxes at the top over the time range picked, and how many of them are marked green (good news for how the company looks) and red (bad news). The rest are routine filings or say nothing either way.",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "vertical",
+        "wideLayout": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Positive"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Negative"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "WITH picked AS (\n  SELECT a.*,\n         COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n                   WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') AS sector\n  FROM nse_announcement a\n  WHERE a.announced_at BETWEEN $__from/1000 AND $__to/1000\n    AND ('__all' IN (${symbol:sqlstring}) OR a.symbol IN (${symbol:sqlstring}))\n    AND ('__all' IN (${category:sqlstring}) OR a.category IN (${category:sqlstring}))\n    AND ('__all' IN (${impact:sqlstring}) OR CAST(a.marker AS TEXT) IN (${impact:sqlstring}))\n)\nSELECT COUNT(*) AS \"Announcements\", COALESCE(SUM(marker = 1), 0) AS \"Positive\",\n       COALESCE(SUM(marker = -1), 0) AS \"Negative\"\nFROM picked\nWHERE sector IN (${sector:sqlstring})",
+          "queryText": "WITH picked AS (\n  SELECT a.*,\n         COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n                   WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') AS sector\n  FROM nse_announcement a\n  WHERE a.announced_at BETWEEN $__from/1000 AND $__to/1000\n    AND ('__all' IN (${symbol:sqlstring}) OR a.symbol IN (${symbol:sqlstring}))\n    AND ('__all' IN (${category:sqlstring}) OR a.category IN (${category:sqlstring}))\n    AND ('__all' IN (${impact:sqlstring}) OR CAST(a.marker AS TEXT) IN (${impact:sqlstring}))\n)\nSELECT COUNT(*) AS \"Announcements\", COALESCE(SUM(marker = 1), 0) AS \"Positive\",\n       COALESCE(SUM(marker = -1), 0) AS \"Negative\"\nFROM picked\nWHERE sector IN (${sector:sqlstring})"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Announcements a day: green, red and neither",
+      "gridPos": {
+        "x": 6,
+        "y": 2,
+        "w": 18,
+        "h": 8
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "description": "Each day's announcements that match the boxes at the top, stacked: green for good news, red for bad, grey for the routine and the unclear. Days are the exchange's (IST).",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 1,
+            "barWidthFactor": 0.8,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Positive"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Negative"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Neither"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8e8e8e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "WITH picked AS (\n  SELECT a.*,\n         COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n                   WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') AS sector\n  FROM nse_announcement a\n  WHERE a.announced_at BETWEEN $__from/1000 AND $__to/1000\n    AND ('__all' IN (${symbol:sqlstring}) OR a.symbol IN (${symbol:sqlstring}))\n    AND ('__all' IN (${category:sqlstring}) OR a.category IN (${category:sqlstring}))\n    AND ('__all' IN (${impact:sqlstring}) OR CAST(a.marker AS TEXT) IN (${impact:sqlstring}))\n)\nSELECT (announced_at + 19800) / 86400 * 86400 - 19800 AS time,\n       SUM(marker = 1) AS \"Positive\", SUM(marker = -1) AS \"Negative\", SUM(marker = 0) AS \"Neither\"\nFROM picked\nWHERE sector IN (${sector:sqlstring})\nGROUP BY 1\nORDER BY 1",
+          "queryText": "WITH picked AS (\n  SELECT a.*,\n         COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n                   WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') AS sector\n  FROM nse_announcement a\n  WHERE a.announced_at BETWEEN $__from/1000 AND $__to/1000\n    AND ('__all' IN (${symbol:sqlstring}) OR a.symbol IN (${symbol:sqlstring}))\n    AND ('__all' IN (${category:sqlstring}) OR a.category IN (${category:sqlstring}))\n    AND ('__all' IN (${impact:sqlstring}) OR CAST(a.marker AS TEXT) IN (${impact:sqlstring}))\n)\nSELECT (announced_at + 19800) / 86400 * 86400 - 19800 AS time,\n       SUM(marker = 1) AS \"Positive\", SUM(marker = -1) AS \"Negative\", SUM(marker = 0) AS \"Neither\"\nFROM picked\nWHERE sector IN (${sector:sqlstring})\nGROUP BY 1\nORDER BY 1",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Announcements, newest first",
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 22
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "description": "Every announcement that matches the boxes at the top, newest first (up to 2,000; narrow the range or the boxes for more).\n\n- **Summary** is NSE's own summary of the document filed, which NSE has written for most filings since late November 2026; for earlier ones, and for those with no document (price and volume clarifications), it is NSE's one line on the filing.\n- **Impact**: green for news that improves how the company looks (an order won, a rating upgraded, a plant commissioned, a buyback), red for news that hurts (a penalty or tax demand, a default, an insolvency, a director's resignation, a rating cut); blank for the routine (newspaper copies, meeting notices, analyst calls, allotments) and the unclear. Worked out by rules from NSE's subject and the summary's words, not by a model; **Why marked** says what decided it.\n- **Filing** opens the document on NSE's site (a PDF, now and then a ZIP of NSE's machine-readable filing).\n- Click a symbol for its Company Details.\n\nRead every hour from NSE's Corporate Filings page; three months are kept.",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "When"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
+              },
+              {
+                "id": "unit",
+                "value": "time:DD MMM YYYY, HH:mm"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Symbol"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 115
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "${__value.raw} on Company Details",
+                    "url": "/d/stockanalyzer-company/company-details?orgId=1&var-symbol=${__value.raw}",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Company"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 210
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sector"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Subject"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 210
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Impact"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 105
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "▲ Positive",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "-1": {
+                        "text": "▼ Negative",
+                        "color": "red",
+                        "index": 1
+                      },
+                      "0": {
+                        "text": " ",
+                        "color": "transparent",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Summary"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 420
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Filing"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 65
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open the document filed",
+                    "url": "${__data.fields.url}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "url"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Why marked"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 190
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "WITH picked AS (\n  SELECT a.*,\n         COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n                   WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') AS sector\n  FROM nse_announcement a\n  WHERE a.announced_at BETWEEN $__from/1000 AND $__to/1000\n    AND ('__all' IN (${symbol:sqlstring}) OR a.symbol IN (${symbol:sqlstring}))\n    AND ('__all' IN (${category:sqlstring}) OR a.category IN (${category:sqlstring}))\n    AND ('__all' IN (${impact:sqlstring}) OR CAST(a.marker AS TEXT) IN (${impact:sqlstring}))\n)\nSELECT announced_at * 1000 AS \"When\",\n       symbol AS \"Symbol\",\n       COALESCE(company, '') AS \"Company\",\n       sector AS \"Sector\",\n       category AS \"Subject\",\n       marker AS \"Impact\",\n       COALESCE(summary, one_liner, '') AS \"Summary\",\n       CASE WHEN file_url IS NULL THEN '' WHEN lower(file_url) LIKE '%.pdf' THEN 'PDF' ELSE 'File' END AS \"Filing\",\n       COALESCE(file_url, '') AS \"url\",\n       COALESCE(marker_reason, '') AS \"Why marked\"\nFROM picked\nWHERE sector IN (${sector:sqlstring})\nORDER BY announced_at DESC\nLIMIT 2000",
+          "queryText": "WITH picked AS (\n  SELECT a.*,\n         COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n                   WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') AS sector\n  FROM nse_announcement a\n  WHERE a.announced_at BETWEEN $__from/1000 AND $__to/1000\n    AND ('__all' IN (${symbol:sqlstring}) OR a.symbol IN (${symbol:sqlstring}))\n    AND ('__all' IN (${category:sqlstring}) OR a.category IN (${category:sqlstring}))\n    AND ('__all' IN (${impact:sqlstring}) OR CAST(a.marker AS TEXT) IN (${impact:sqlstring}))\n)\nSELECT announced_at * 1000 AS \"When\",\n       symbol AS \"Symbol\",\n       COALESCE(company, '') AS \"Company\",\n       sector AS \"Sector\",\n       category AS \"Subject\",\n       marker AS \"Impact\",\n       COALESCE(summary, one_liner, '') AS \"Summary\",\n       CASE WHEN file_url IS NULL THEN '' WHEN lower(file_url) LIKE '%.pdf' THEN 'PDF' ELSE 'File' END AS \"Filing\",\n       COALESCE(file_url, '') AS \"url\",\n       COALESCE(marker_reason, '') AS \"Why marked\"\nFROM picked\nWHERE sector IN (${sector:sqlstring})\nORDER BY announced_at DESC\nLIMIT 2000"
+        }
+      ]
+    }
+  ]
+}

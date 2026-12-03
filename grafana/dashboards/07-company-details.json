@@ -56,6 +56,18 @@
       "asDropdown": false,
       "tags": [],
       "tooltip": "The same symbol's CAN SLIM reading: its daily chart with the 50- and 200-day averages, the pivot and every scan's reading"
+    },
+    {
+      "title": "Announcements",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/stockanalyzer-announcements/announcements",
+      "includeVars": true,
+      "keepTime": false,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": "This company's announcements on NSE, with summaries and a green or red mark"
     }
   ],
   "templating": {
