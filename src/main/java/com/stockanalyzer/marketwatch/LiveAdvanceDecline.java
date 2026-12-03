@@ -12,15 +12,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 
 /**
- * The whole market's advances and declines while the session is on: every so often, the last price of every stock the
- * Market Watch page counts, against the close of the market's previous session, so the page can show how many are up
- * and how many down before the evening batch has the day's bars. A reading a minute is kept for the day; once the
- * evening batch has read the day's bars, the daily chart counts the day from them instead.
+ * The whole market's advances and declines while the session is on: at the start of every minute, the last price of
+ * every stock the Market Watch page counts, against the close of the market's previous session, so the page can show
+ * how many are up and how many down before the evening batch has the day's bars. A reading a minute is kept for the
+ * day; once the evening batch has read the day's bars, the daily chart counts the day from them instead.
+ *
+ * <p>Each reading is timed by the clock, a couple of seconds into its minute, and the next one is timed again once it is
+ * done, so the readings stay on the minute however long each takes (some 12 s for the whole market); a reading that
+ * ran past the next minute's start leaves that minute out rather than reading twice in a row.
  *
  * <p>The stocks are those with a daily bar on the previous session: the main boards of NSE and BSE as the CAN SLIM scan
  * reads them (no SME listings), each against its own close that day. A stock with no price (BSE leaves out ones that
@@ -30,6 +35,12 @@ import java.util.function.Predicate;
 public final class LiveAdvanceDecline implements AutoCloseable {
 
     private static final Logger log = LoggerFactory.getLogger(LiveAdvanceDecline.class);
+
+    /**
+     * How far into its minute a reading starts: a timer that fires a little early or late still reads, and stores the
+     * reading under, the minute it was meant for.
+     */
+    static final long OFFSET_MILLIS = 2_000;
 
     /** Last prices by exchange and symbol joined by an underscore ({@code NSE_RELIANCE}). */
     @FunctionalInterface
@@ -53,7 +64,8 @@ public final class LiveAdvanceDecline implements AutoCloseable {
 
     /**
      * @param tradingDay      whether the exchange is open on a day: nothing is read on a holiday
-     * @param intervalSeconds how often to read the market while the session is on; zero or less never starts it
+     * @param intervalSeconds how often to read the market while the session is on, at whole multiples of it (60: at the
+     *                        start of every minute); zero or less never starts it
      * @param keepSessions    how many sessions of minute readings to keep; older ones are dropped each morning
      */
     public LiveAdvanceDecline(Prices prices, Predicate<LocalDate> tradingDay, MarketWatchRepository repository,
@@ -79,8 +91,30 @@ public final class LiveAdvanceDecline implements AutoCloseable {
             log.info("Live advances and declines are off (marketwatch.live.interval.seconds={})", intervalSeconds);
             return;
         }
-        scheduler.scheduleWithFixedDelay(this::runOnce, 5, intervalSeconds, TimeUnit.SECONDS);
-        log.info("Counting the market's advances and declines every {} s during the session", intervalSeconds);
+        scheduleNext();
+        log.info("Counting the market's advances and declines every {} s during the session, on the minute",
+                intervalSeconds);
+    }
+
+    private void scheduleNext() {
+        try {
+            scheduler.schedule(() -> {
+                runOnce();
+                scheduleNext();
+            }, millisToNextReading(clock.millis()), TimeUnit.MILLISECONDS);
+        } catch (RejectedExecutionException e) {
+            // Closed: the daemon is stopping, and there are no more readings to take.
+        }
+    }
+
+    /**
+     * From {@code nowMillis} to the next reading's start: {@link #OFFSET_MILLIS} after the next whole multiple of the
+     * interval (since 1970, so 60 s is each minute's start and 120 s every even minute), and never now itself.
+     */
+    long millisToNextReading(long nowMillis) {
+        long interval = intervalSeconds * 1000L;
+        long next = Math.floorDiv(nowMillis - OFFSET_MILLIS, interval) * interval + interval + OFFSET_MILLIS;
+        return next - nowMillis;
     }
 
     /** One reading; never throws, because a scheduled task that throws is silently cancelled. */
