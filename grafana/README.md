@@ -564,7 +564,8 @@ stocks, on a limiter of their own, `live.data.rate.limit.*`, since Groww meters 
 monitor reads) and counts how many are above and below their previous session's close; a stock not yet traded today
 counts as unchanged. The chart runs from 09:15 of the latest session read to now, or to 15:30 once it has closed (two
 hidden variables, `live_span` and `live_shift`, place it, as Grafana takes a panel's range only as a length back from
-now). The last `marketwatch.live.keep.sessions` (10) sessions of readings are kept. Last, the members of the indices
+now). The page refreshes every minute, so the chart takes each new reading as it comes. The last
+`marketwatch.live.keep.sessions` (10) sessions of readings are kept. Last, the members of the indices
 picked that made a new 52-week high or low on the latest session, each linking to CAN SLIM. The table's RSI column is
 each index's own 14-day RSI (Wilder's, as TradingView's, from its daily closes at the broker,
 `marketwatch.index.symbol.<NAME>`).
