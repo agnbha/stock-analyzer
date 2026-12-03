@@ -107,7 +107,34 @@ public final class SchemaMigrator {
         all.put(33, v33());
         all.put(34, v34());
         all.put(35, v35());
+        all.put(36, v36());
         return all;
+    }
+
+    /**
+     * v36: NSE's industry classification of each NSE-listed stock, from its quote page ({@code nse_industry}: the four
+     * levels as NSE names them, the catalog's code for its sector, and when it was asked; a stock NSE has none for is
+     * kept with the levels null, so it is not asked again until it is due). {@code v_instrument_sector} takes NSE's
+     * sector first and screener.in's when NSE has none.
+     */
+    private List<String> v36() {
+        return List.of("""
+                CREATE TABLE nse_industry (
+                  instrument_id INTEGER PRIMARY KEY REFERENCES instrument(id),
+                  macro TEXT,
+                  sector TEXT,
+                  industry TEXT,
+                  basic_industry TEXT,
+                  sector_code TEXT REFERENCES sector(code),
+                  fetched_at INTEGER NOT NULL
+                )""", "DROP VIEW v_instrument_sector", """
+                CREATE VIEW v_instrument_sector AS
+                SELECT i.id AS instrument_id, i.symbol AS symbol, s.code AS sector_code,
+                       COALESCE(s.name, 'Unclassified') AS sector
+                FROM instrument i
+                LEFT JOIN nse_industry n ON n.instrument_id = i.id
+                LEFT JOIN company_profile p ON p.instrument_id = i.id
+                LEFT JOIN sector s ON s.code = COALESCE(n.sector_code, p.sector_code)""");
     }
 
     /**

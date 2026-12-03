@@ -570,6 +570,32 @@ public final class AppContext implements AutoCloseable {
     }
 
     /**
+     * Asks NSE for the industry classification of every NSE-listed stock that is due, for the sector filters and flows;
+     * the listings are the whole-market scan's (Groww's instrument list), which carry each stock's NSE series.
+     */
+    public com.stockanalyzer.sector.IndustryRefresh industryRefresh() {
+        GrowwInstrumentCatalog catalog = instrumentCatalog();
+        // NSE has moved its site between domains before; follow it if it does again.
+        HttpClient redirecting = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
+                .followRedirects(HttpClient.Redirect.NORMAL).build();
+        com.stockanalyzer.sector.NseQuoteClient nse =
+                new com.stockanalyzer.sector.NseQuoteClient(redirecting, config.nseQuoteUrl());
+        return new com.stockanalyzer.sector.IndustryRefresh(catalog::listings, nse::classification,
+                instrumentRepository(), new com.stockanalyzer.store.jdbc.SqliteIndustryRepository(database),
+                com.stockanalyzer.sector.SectorCatalog.standard(), java.time.Clock.systemUTC(),
+                new com.stockanalyzer.sector.IndustryRefresh.Pace(Duration.ofMillis(config.nseQuotePauseMillis()),
+                        Duration.ofSeconds(config.nseQuoteBackoffSeconds()), config.nseQuoteMaxRefusedInARow()),
+                millis -> {
+                    try {
+                        Thread.sleep(millis);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        throw new IllegalStateException("Interrupted between requests to NSE", e);
+                    }
+                });
+    }
+
+    /**
      * Keeps the index members and daily bars the Market Watch page counts net new highs from: NSE's lists of members
      * (or the settings' list, for the SENSEX), and the bars through the wide-range client, which logs in to Groww only
      * when a stock's bars are read.
