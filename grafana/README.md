@@ -522,19 +522,20 @@ short term mixed) and **worsening or weak but strengthening** (light red: the re
 the grid; under it, the state a session at a time, then the share above each average as lines. A session is drawn for an
 average once half the stocks with a bar that day have that many sessions behind them.
 
-*Then each index*: its **net new highs** a session, how many of its members made a new 52-week high less
-how many made a new 52-week low. A new high is a day's high above every high of the 52 weeks (364 days) before it, a new
-low a low below every low of them; a member counts only once a year of its daily bars lies behind the day, so a stock
-listed within the year is left out rather than making a new high every day. Net new highs above zero three sessions in
-a row is a **positive bias**, shaded green from the third of them for as long as the run lasts; below zero three in a row
-a **negative bias**, shaded red. A day with as many highs as lows ends a run, and a day is marked as it is confirmed, so
-none changes colour later. The definitions are those of the *NSE Net New Highs* indicator on TradingView, counted for
-each index's members rather than the whole exchange. A table gives each index's latest session: its highs, lows, net
-new highs and their 10-day average, its bias, the run it is in and the index's RSI; then a row for each index picked,
-with its net new highs (green bars more highs, red more lows, the 10-day average as a line; hover a day for the counts
-and net new highs as a share of the members counted) and the index's own 14-day RSI (Wilder's, as TradingView's, from
-its daily closes at the broker, `marketwatch.index.symbol.<NAME>`; 70 and 30 marked) with the index beside it; and
-last, the members that made a new 52-week high or low on the latest session, each linking to CAN SLIM.
+*Then net new highs*: a session's new 52-week highs less its new 52-week lows. A new high is a day's high above every
+high of the 52 weeks (364 days) before it, a new low a low below every low of them; a stock counts only once a year of
+its daily bars lies behind the day, so a stock listed within the year is left out rather than making a new high every
+day. Net new highs above zero three sessions in a row is a **positive bias**, shaded green from the third of them for as
+long as the run lasts; below zero three in a row a **negative bias**, shaded red. A day with as many highs as lows ends a
+run, and a day is marked as it is confirmed, so none changes colour later. The definitions are those of the *NSE Net
+New Highs* indicator on TradingView. A table gives the latest session for the **Whole Market** first (every stock whose
+daily bars are held, the same stocks as the breadth; about 2,300 of them have a year of bars) and then each index's
+members: the highs, lows, net new highs and their 10-day average, the bias, the run it is in and the index's RSI (the
+whole market is no index, so it has none). Under it, the whole market's net new highs as a chart (green bars more highs,
+red more lows, the 10-day average as a line; hover a day for the counts and net new highs as a share of the stocks
+counted); then a row for each index picked with the index's own 14-day RSI (Wilder's, as TradingView's, from its daily
+closes at the broker, `marketwatch.index.symbol.<NAME>`; 70 and 30 marked) with the index beside it; and last, the
+members that made a new 52-week high or low on the latest session, each linking to CAN SLIM.
 The indices are `marketwatch.indices` (NIFTY 50, SENSEX, NIFTY 500, NIFTY MIDCAP 150 and NIFTY SMALLCAP 250).
 `CanSlimMain marketwatch` reads each one's members every evening from NSE's list for it; the SENSEX is BSE's, which
 publishes no such file, so its members are `marketwatch.members.SENSEX`, to be brought up to date when BSE reviews it in
