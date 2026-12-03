@@ -555,16 +555,19 @@ whole market is no index, so it has none). Under it, the whole market's net new 
 red more lows, the 10-day average as a line; hover a day for the counts and net new highs as a share of the stocks
 counted), and the whole market's **advances and declines**: each session, how many stocks closed above their own
 previous close (green, up from zero) and how many below it (red, down), with the difference as a line (the same stocks,
-so SME listings are left out; a session is counted from its bars once the evening batch has read them, and until
-then from the latest live reading below); under it, **today a minute at a time**: while the session is on, the
-market-day daemon reads Groww's last price of every one of those stocks at the start of every minute, a reading a
-minute (`marketwatch.live.interval.seconds`,
-60; about 57 calls of 50 stocks, on a limiter of their own, `live.data.rate.limit.*`, since Groww meters live data apart
-from the candles the monitor reads) and counts how many are above and below their previous session's close; a stock not
-yet traded today counts as unchanged. The last `marketwatch.live.keep.sessions` (10) sessions of readings are kept;
-then a row for each index picked with the index's own 14-day RSI (Wilder's, as TradingView's, from its daily
-closes at the broker, `marketwatch.index.symbol.<NAME>`; 70 and 30 marked) with the index beside it; and last, the
-members that made a new 52-week high or low on the latest session, each linking to CAN SLIM.
+so SME listings are left out). Both charts run to the last session whose bars are in: `CanSlimMain marketwatch` counts
+every session from the bars once, in the evening batch, into `market_session`, so the page reads a row a session
+instead of a year of every stock's bars (the whole market's row in the table comes from it too). Under them, **today a
+minute at a time**: while the session is on, the market-day daemon reads Groww's last price of every one of those
+stocks at the start of every minute, a reading a minute (`marketwatch.live.interval.seconds`, 60; about 57 calls of 50
+stocks, on a limiter of their own, `live.data.rate.limit.*`, since Groww meters live data apart from the candles the
+monitor reads) and counts how many are above and below their previous session's close; a stock not yet traded today
+counts as unchanged. The chart runs from 09:15 of the latest session read to now, or to 15:30 once it has closed (two
+hidden variables, `live_span` and `live_shift`, place it, as Grafana takes a panel's range only as a length back from
+now). The last `marketwatch.live.keep.sessions` (10) sessions of readings are kept. Last, the members of the indices
+picked that made a new 52-week high or low on the latest session, each linking to CAN SLIM. The table's RSI column is
+each index's own 14-day RSI (Wilder's, as TradingView's, from its daily closes at the broker,
+`marketwatch.index.symbol.<NAME>`).
 The indices are `marketwatch.indices` (NIFTY 50, SENSEX, NIFTY 500, NIFTY MIDCAP 150 and NIFTY SMALLCAP 250).
 `CanSlimMain marketwatch` reads each one's members every evening from NSE's list for it; the SENSEX is BSE's, which
 publishes no such file, so its members are `marketwatch.members.SENSEX`, to be brought up to date when BSE reviews it in
