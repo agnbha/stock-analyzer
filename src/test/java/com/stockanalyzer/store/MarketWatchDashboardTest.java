@@ -210,6 +210,34 @@ class MarketWatchDashboardTest {
     }
 
     @Test
+    @DisplayName("advances and declines: each session's stocks above and below their own previous close")
+    void advancesAndDeclines() throws IOException {
+        List<LocalDate> days = sessions(LocalDate.of(2026, 11, 2), 3);
+        store("UP", List.of(bar(days.get(0), 100, 100), bar(days.get(1), 101, 101), bar(days.get(2), 102, 102)));
+        store("DOWN", List.of(bar(days.get(0), 100, 100), bar(days.get(1), 99, 99), bar(days.get(2), 99, 99)));
+        store("LISTED", List.of(bar(days.get(2), 50, 50)));
+        members.replace("NIFTY TEST", 0, List.of("UP"), "NSE", "test", 1);
+
+        List<Map<String, Object>> rows = rows(sql(10, "", days.getFirst()));
+
+        assertEquals(List.of(CLOCK.sessionOpenEpoch(days.get(1)), CLOCK.sessionOpenEpoch(days.get(2))),
+                rows.stream().map(row -> ((Number) row.get("time")).longValue()).toList(),
+                "the first session has no previous close to compare");
+        assertEquals(List.of(Arrays.asList(1, 1, 0, 0, 50.0, 2), Arrays.asList(1, 0, 1, 1, 50.0, 2)),
+                rows.stream().map(row -> Arrays.asList(intOrNull(row.get("Above the previous close")),
+                        intOrNull(row.get("Below the previous close")), intOrNull(row.get("Net (above less below)")),
+                        intOrNull(row.get("Unchanged")), ((Number) row.get("Above, % of stocks")).doubleValue(),
+                        intOrNull(row.get("Stocks counted")))).toList(),
+                "every stock held counts, in an index or not; one with a single bar has nothing to compare yet");
+        JsonNode below = StreamSupport.stream(dashboard("10-market-watch.json").path("panels").spliterator(), false)
+                .filter(p -> p.path("id").asInt() == 10).findFirst().orElseThrow()
+                .path("fieldConfig").path("overrides").get(1);
+        assertEquals("Below the previous close", below.path("matcher").path("options").asText());
+        assertEquals("negative-Y", below.path("properties").get(1).path("value").asText(),
+                "declines drawn down from zero, still read as a count");
+    }
+
+    @Test
     @DisplayName("the year is 52 weeks: a high from longer ago does not stand in the way")
     void theYearIsFiftyTwoWeeks() throws IOException {
         // The peak is 380 days before the last session: inside what the query reads, outside the year it compares.
@@ -389,8 +417,9 @@ class MarketWatchDashboardTest {
         assertEquals("row", panels.get(row).path("type").asText(), "a row of charts for each index picked");
         assertEquals(List.of(9, 21), panels.subList(row + 1, row + 3).stream().map(p -> p.path("id").asInt()).toList(),
                 "the RSI chart in the repeated row, then a row of their own for the list");
-        assertEquals(List.of(2, 3), panels.subList(row - 2, row).stream().map(p -> p.path("id").asInt()).toList(),
-                "the latest session's table and the whole market's net new highs come before it, drawn once");
+        assertEquals(List.of(2, 3, 10), panels.subList(row - 3, row).stream().map(p -> p.path("id").asInt()).toList(),
+                "the latest session's table, the whole market's net new highs and its advances and declines come before "
+                        + "it, drawn once");
 
         for (String page : new String[]{"06-canslim.json", "04-stock-trend.json"}) {
             assertTrue(StreamSupport.stream(dashboard(page).path("links").spliterator(), false)

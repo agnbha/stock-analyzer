@@ -533,7 +533,9 @@ daily bars are held, the same stocks as the breadth; about 2,300 of them have a 
 members: the highs, lows, net new highs and their 10-day average, the bias, the run it is in and the index's RSI (the
 whole market is no index, so it has none). Under it, the whole market's net new highs as a chart (green bars more highs,
 red more lows, the 10-day average as a line; hover a day for the counts and net new highs as a share of the stocks
-counted); then a row for each index picked with the index's own 14-day RSI (Wilder's, as TradingView's, from its daily
+counted), and the whole market's **advances and declines**: each session, how many stocks closed above their own
+previous close (green, up from zero) and how many below it (red, down), with the difference as a line (the same stocks,
+so SME listings are left out; a session appears once the evening batch has read its bars); then a row for each index picked with the index's own 14-day RSI (Wilder's, as TradingView's, from its daily
 closes at the broker, `marketwatch.index.symbol.<NAME>`; 70 and 30 marked) with the index beside it; and last, the
 members that made a new 52-week high or low on the latest session, each linking to CAN SLIM.
 The indices are `marketwatch.indices` (NIFTY 50, SENSEX, NIFTY 500, NIFTY MIDCAP 150 and NIFTY SMALLCAP 250).
