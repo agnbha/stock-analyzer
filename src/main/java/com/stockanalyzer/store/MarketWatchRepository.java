@@ -45,6 +45,14 @@ public interface MarketWatchRepository {
     int rebuildBreadth(String segment, long nowEpoch);
 
     /**
+     * Works out the whole market again for every session from the daily bars, a row a session for the Market Watch
+     * charts to read rather than every stock's bars: how many stocks closed above, below and at their own previous close
+     * (out of those with one), and how many made a new 52-week high and low (out of those with a year of bars: a day's
+     * high above every high of the 364 days before it, its low below every low). Returns the sessions written.
+     */
+    int rebuildSessions(String segment, long nowEpoch);
+
+    /**
      * Each stock's close on the market's last session before {@code session} (the latest day any stock has a daily bar
      * for, before it), by exchange and symbol joined by an underscore ({@code NSE_RELIANCE}). A stock with no bar that
      * day is left out.

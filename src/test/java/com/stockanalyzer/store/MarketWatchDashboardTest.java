@@ -98,6 +98,11 @@ class MarketWatchDashboardTest {
         return text;
     }
 
+    /** What Market Watch's evening step does after reading the bars: the whole market a session, for the charts. */
+    private void counted() {
+        members.rebuildSessions("CASH", 1_795_000_000L);
+    }
+
     private List<Map<String, Object>> rows(String sql) {
         return database.read(connection -> {
             List<Map<String, Object>> rows = new ArrayList<>();
@@ -171,6 +176,7 @@ class MarketWatchDashboardTest {
     @DisplayName("net new highs a session; a bias from the third session in a row on one side; an even day ends a run")
     void netNewHighsAndBias() throws IOException {
         List<LocalDate> days = scripted(false);
+        counted();
 
         List<Map<String, Object>> rows = rows(sql(3, "", days.get(270)));
         List<Map<String, Object>> last = rows.subList(rows.size() - 9, rows.size());
@@ -194,6 +200,7 @@ class MarketWatchDashboardTest {
     @DisplayName("the chart counts the whole market: a stock in no index counts as well")
     void wholeMarket() throws IOException {
         List<LocalDate> days = scripted(true);
+        counted();
 
         List<Map<String, Object>> rows = rows(sql(3, "", days.get(270)));
         List<Map<String, Object>> last = rows.subList(rows.size() - 9, rows.size());
@@ -217,6 +224,7 @@ class MarketWatchDashboardTest {
         store("DOWN", List.of(bar(days.get(0), 100, 100), bar(days.get(1), 99, 99), bar(days.get(2), 99, 99)));
         store("LISTED", List.of(bar(days.get(2), 50, 50)));
         members.replace("NIFTY TEST", 0, List.of("UP"), "NSE", "test", 1);
+        counted();
 
         List<Map<String, Object>> rows = rows(sql(10, "", days.getFirst()));
 
@@ -264,37 +272,71 @@ class MarketWatchDashboardTest {
                 Arrays.asList(intOrNull(last.get("Above the previous close")), intOrNull(last.get("Below the previous close")),
                         intOrNull(last.get("Net (above less below)")), intOrNull(last.get("Unchanged")),
                         intOrNull(last.get("Stocks priced"))));
-        assertEquals("now/d", StreamSupport.stream(dashboard("10-market-watch.json").path("panels").spliterator(), false)
-                .filter(p -> p.path("id").asInt() == 11).findFirst().orElseThrow().path("timeFrom").asText(),
-                "the panel shows today whatever the page's range");
     }
 
     @Test
-    @DisplayName("the daily chart shows the session under way from its latest reading, until the day's bars are in")
-    void dailyChartTakesTodaysLatestReading() throws IOException {
+    @DisplayName("the daily chart counts sessions from their bars, once the evening step has: never the session under way")
+    void dailyChartIsCompletedSessions() throws IOException {
         List<LocalDate> days = sessions(LocalDate.of(2026, 11, 2), 3);
         store("UP", List.of(bar(days.get(0), 100, 100), bar(days.get(1), 101, 101)));
         store("DOWN", List.of(bar(days.get(0), 100, 100), bar(days.get(1), 99, 99)));
+        counted();
         reading(days.get(2), 11, 0, 5, 1, 0);
-        reading(days.get(2), 11, 1, 4, 2, 0);
 
         List<Map<String, Object>> rows = rows(sql(10, "", days.getFirst()));
-
-        assertEquals(List.of(CLOCK.sessionOpenEpoch(days.get(1)), CLOCK.sessionOpenEpoch(days.get(2))),
+        assertEquals(List.of(CLOCK.sessionOpenEpoch(days.get(1))),
                 rows.stream().map(row -> ((Number) row.get("time")).longValue()).toList(),
-                "today at the open, as a day from its bars would be");
-        assertEquals(Arrays.asList(4, 2, 2, 6), Arrays.asList(intOrNull(rows.getLast().get("Above the previous close")),
-                intOrNull(rows.getLast().get("Below the previous close")),
-                intOrNull(rows.getLast().get("Net (above less below)")), intOrNull(rows.getLast().get("Stocks counted"))),
-                "the latest reading");
+                "the third session is under way: its readings are the minute chart's, not this one's");
 
         store("UP", List.of(bar(days.get(2), 102, 102)));
         store("DOWN", List.of(bar(days.get(2), 102, 102)));
+        assertEquals(1, rows(sql(10, "", days.getFirst())).size(), "bars alone change nothing until they are counted");
+        counted();
         rows = rows(sql(10, "", days.getFirst()));
         assertEquals(Arrays.asList(2, 0, 2), Arrays.asList(intOrNull(rows.getLast().get("Above the previous close")),
                 intOrNull(rows.getLast().get("Below the previous close")), intOrNull(rows.getLast().get("Stocks counted"))),
-                "once the day's bars are in, the day is counted from them and the readings are left aside");
-        assertEquals(2, rows.size());
+                "counted from the day's bars by the evening step");
+    }
+
+    @Test
+    @DisplayName("the minute chart runs from 09:15 of the latest session read to now, or to 15:30 once it has closed")
+    void minuteChartFromTheOpen() throws IOException {
+        JsonNode root = dashboard("10-market-watch.json");
+        JsonNode panel = StreamSupport.stream(root.path("panels").spliterator(), false)
+                .filter(p -> p.path("id").asInt() == 11).findFirst().orElseThrow();
+        assertEquals("${live_span}", panel.path("timeFrom").asText());
+        assertEquals("${live_shift}", panel.path("timeShift").asText());
+        assertTrue(panel.path("hideTimeOverride").asBoolean(), "no 'Last 6300 seconds' over the chart");
+        Map<String, String> windows = new LinkedHashMap<>();
+        root.path("templating").path("list").forEach(v -> windows.put(v.path("name").asText(), v.path("query").asText()));
+        for (String name : List.of("live_span", "live_shift")) {
+            assertEquals(2, root.path("templating").path("list").get(List.copyOf(windows.keySet()).indexOf(name))
+                    .path("hide").asInt(), name + " is no box at the top");
+        }
+
+        LocalDate day = LocalDate.of(2026, 12, 1);
+        assertEquals(List.of("22500s", "0s"), window(windows, CLOCK.epochOf(day, java.time.LocalTime.of(11, 0))),
+                "nothing read yet: a whole session's length, not moved");
+        reading(day, 9, 15, 1, 1, 0);
+        assertEquals(List.of("6300s", "0s"), window(windows, CLOCK.epochOf(day, java.time.LocalTime.of(11, 0))),
+                "at 11:00: back to 09:15");
+        assertEquals(List.of("22500s", "9000s"), window(windows, CLOCK.epochOf(day, java.time.LocalTime.of(18, 0))),
+                "at 18:00: 09:15 to 15:30, moved back the two and a half hours since the close");
+        assertEquals(List.of("22500s", "63000s"),
+                window(windows, CLOCK.epochOf(day.plusDays(1), java.time.LocalTime.of(9, 0))),
+                "before the next open: still the last session read");
+    }
+
+    /** The two hidden variables at {@code nowEpoch}: how long the chart spans and how far back it is moved. */
+    private List<String> window(Map<String, String> queries, long nowEpoch) {
+        List<String> values = new ArrayList<>();
+        for (String name : List.of("live_span", "live_shift")) {
+            String query = queries.get(name);
+            assertTrue(query.contains("strftime('%s', 'now')"), name);
+            values.add((String) rows(query.replace("strftime('%s', 'now')", String.valueOf(nowEpoch))).getFirst()
+                    .values().iterator().next());
+        }
+        return values;
     }
 
     @Test
@@ -309,6 +351,7 @@ class MarketWatchDashboardTest {
             bars.add(bar(days.get(i), days.get(i).equals(last) ? 102 : 101, 99));
         }
         store("PEAK", bars);
+        counted();
 
         List<Map<String, Object>> rows = rows(sql(3, "", last));
 
@@ -329,6 +372,7 @@ class MarketWatchDashboardTest {
         bars.add(bar(days.get(282), 103, 100));
         bars.add(bar(days.get(283), 104, 100));
         store("EVEN", bars);
+        counted();
 
         List<Map<String, Object>> rows = rows(sql(3, "", days.get(283)));
 
@@ -357,6 +401,7 @@ class MarketWatchDashboardTest {
             store("R" + s, bars);
         }
         LocalDate from = days.get(400);
+        counted();
 
         List<String> got = rows(sql(3, "", from)).stream()
                 .map(row -> LocalDate.ofEpochDay(((Number) row.get("time")).longValue() / 86_400) + " " + drawn(row)
@@ -417,6 +462,7 @@ class MarketWatchDashboardTest {
         store("TWO", two);
         members.replace("NIFTY UP", 0, List.of("TWO"), "NSE", "test", 1);
         members.reorder("NIFTY TEST", 1);
+        counted();
 
         List<Map<String, Object>> rows = rows(sql(2, "'NIFTY TEST','NIFTY UP'", days.getFirst()));
 
@@ -472,14 +518,11 @@ class MarketWatchDashboardTest {
         assertEquals(List.of("NIFTY 50", "SENSEX", "NIFTY SMALLCAP 250"),
                 rows(variable.path("query").asText()).stream().map(row -> row.get("index_name")).toList());
         List<JsonNode> panels = StreamSupport.stream(root.path("panels").spliterator(), false).toList();
-        int row = panels.indexOf(panels.stream().filter(p -> p.path("repeat").asText().equals("index")).findFirst()
-                .orElseThrow());
-        assertEquals("row", panels.get(row).path("type").asText(), "a row of charts for each index picked");
-        assertEquals(List.of(9, 21), panels.subList(row + 1, row + 3).stream().map(p -> p.path("id").asInt()).toList(),
-                "the RSI chart in the repeated row, then a row of their own for the list");
-        assertEquals(List.of(2, 3, 10, 11), panels.subList(row - 4, row).stream().map(p -> p.path("id").asInt()).toList(),
+        assertTrue(panels.stream().noneMatch(p -> p.has("repeat")), "no row repeated for each index: no RSI charts");
+        assertEquals(List.of(2, 3, 10, 11, 21, 4), panels.subList(panels.size() - 6, panels.size()).stream()
+                        .map(p -> p.path("id").asInt()).toList(),
                 "the latest session's table, the whole market's net new highs, its advances and declines a day and "
-                        + "today's a minute at a time come before it, drawn once");
+                        + "today's a minute at a time, then a row of its own for the list");
 
         for (String page : new String[]{"06-canslim.json", "04-stock-trend.json"}) {
             assertTrue(StreamSupport.stream(dashboard(page).path("links").spliterator(), false)
@@ -644,21 +687,5 @@ class MarketWatchDashboardTest {
                 Arrays.asList(ten.get("As of"), ten.get("% above"), ten.get("% below"), ten.get("Sign"),
                         ten.get("% above, change over 5 sessions"), ten.get("Stocks above"), ten.get("Stocks below"),
                         ten.get("Stocks counted")));
-    }
-
-    @Test
-    @DisplayName("the RSI chart: the index picked, its RSI and its close, once there is an RSI")
-    void rsiChart() throws IOException {
-        new SqliteMarketWatchRepository(database).upsertIndexBars("NIFTY 50", List.of(
-                new MarketWatchRepository.IndexBar(LocalDate.of(2026, 3, 2), 1, 10, 11, 9, 10.5, null),
-                new MarketWatchRepository.IndexBar(LocalDate.of(2026, 3, 3), 2, 10, 11, 9, 10.75, 61.234)), 5);
-        new SqliteMarketWatchRepository(database).upsertIndexBars("SENSEX", List.of(
-                new MarketWatchRepository.IndexBar(LocalDate.of(2026, 3, 3), 2, 10, 11, 9, 99, 40.0)), 5);
-
-        List<Map<String, Object>> rows = rows(sql(9, "'NIFTY 50'", LocalDate.of(2026, 3, 2)));
-
-        assertEquals(1, rows.size());
-        assertEquals(Arrays.asList(2L, 61.2, 10.75), Arrays.asList(((Number) rows.getFirst().get("time")).longValue(),
-                rows.getFirst().get("RSI (14)"), rows.getFirst().get("Index close")));
     }
 }

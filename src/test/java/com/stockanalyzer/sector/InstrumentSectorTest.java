@@ -79,34 +79,48 @@ class InstrumentSectorTest {
 
     @Test
     @DisplayName("the migration files the profiles already held, as the sweep reads them from then on")
-    void migrationFillsTheProfilesHeld() {
-        save("OLDPAGE", "Commodities › Chemicals › Chemicals & Petrochemicals › Specialty Chemicals");
-        save("NEWPAGE", "Financial Services › Private Sector Bank");
-        save("NOVEL", "Space Tourism");
-        // Back to the database as it was before the sectors came: the profiles held, no sector anywhere.
-        database.inTransaction(connection -> {
-            try (Statement statement = connection.createStatement()) {
-                statement.execute("DROP VIEW v_instrument_sector");
-                statement.execute("ALTER TABLE company_profile DROP COLUMN sector_code");
-                statement.execute("DROP TABLE sector_industry");
-                statement.execute("DROP TABLE sector");
-                statement.execute("DELETE FROM schema_migration WHERE version = 34");
+    void migrationFillsTheProfilesHeld() throws Exception {
+        // A database as it was before the sectors came (schema v33), holding three profiles.
+        Database before = Database.open("jdbc:sqlite:" + directory.resolve("before.db"), 5000);
+        try {
+            new SchemaMigrator(before).migrateTo(33);
+            SqliteInstrumentRepository held = new SqliteInstrumentRepository(before);
+            Map<String, String> pages = Map.of(
+                    "OLDPAGE", "Commodities \u203a Chemicals \u203a Chemicals & Petrochemicals \u203a Specialty Chemicals",
+                    "NEWPAGE", "Financial Services \u203a Private Sector Bank",
+                    "NOVEL", "Space Tourism");
+            for (Map.Entry<String, String> page : pages.entrySet()) {
+                long id = held.findOrCreate(page.getKey(), "NSE", "CASH");
+                before.inTransaction(connection -> {
+                    try (java.sql.PreparedStatement insert = connection.prepareStatement(
+                            "INSERT INTO company_profile (instrument_id, fetched_at, classification) VALUES (?, 1000, ?)")) {
+                        insert.setLong(1, id);
+                        insert.setString(2, page.getValue());
+                        insert.executeUpdate();
+                    }
+                });
             }
-        });
 
-        new SchemaMigrator(database).migrate();
+            new SchemaMigrator(before).migrate();
 
-        assertEquals(Map.of("OLDPAGE", "Chemicals", "NEWPAGE", "Financial Services", "NOVEL", "Unclassified"),
-                sectors());
-        assertEquals(22, (int) database.read(connection -> {
-            try (Statement statement = connection.createStatement();
-                 ResultSet rs = statement.executeQuery("SELECT COUNT(*) FROM sector")) {
-                return rs.next() ? rs.getInt(1) : 0;
-            }
-        }));
+            assertEquals(Map.of("OLDPAGE", "Chemicals", "NEWPAGE", "Financial Services", "NOVEL", "Unclassified"),
+                    sectors(before));
+            assertEquals(22, (int) before.read(connection -> {
+                try (Statement statement = connection.createStatement();
+                     ResultSet rs = statement.executeQuery("SELECT COUNT(*) FROM sector")) {
+                    return rs.next() ? rs.getInt(1) : 0;
+                }
+            }));
+        } finally {
+            before.close();
+        }
     }
 
     private Map<String, String> sectors() {
+        return sectors(database);
+    }
+
+    private static Map<String, String> sectors(Database database) {
         return database.read(connection -> {
             Map<String, String> rows = new LinkedHashMap<>();
             try (Statement statement = connection.createStatement();

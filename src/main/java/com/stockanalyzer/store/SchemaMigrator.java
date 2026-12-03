@@ -29,6 +29,11 @@ public final class SchemaMigrator {
     }
 
     public void migrate() {
+        migrateTo(Integer.MAX_VALUE);
+    }
+
+    /** Applies the migrations up to {@code target} only: a test's way to hold data as an older schema did. */
+    public void migrateTo(int target) {
         database.inTransaction(connection -> {
             try (Statement statement = connection.createStatement()) {
                 statement.execute("""
@@ -39,7 +44,7 @@ public final class SchemaMigrator {
             }
             int current = currentVersion(connection);
             for (Map.Entry<Integer, List<String>> migration : migrations().entrySet()) {
-                if (migration.getKey() <= current) {
+                if (migration.getKey() <= current || migration.getKey() > target) {
                     continue;
                 }
                 log.info("Applying schema migration v{}", migration.getKey());
@@ -101,7 +106,32 @@ public final class SchemaMigrator {
         all.put(32, v32());
         all.put(33, v33());
         all.put(34, v34());
+        all.put(35, v35());
         return all;
+    }
+
+    /**
+     * v35: the whole market a session, for Market Watch's charts to read as it is instead of every stock's bars each time
+     * the page loads: how many stocks closed above, below and at their previous close ({@code compared} had one) and how
+     * many made a new 52-week high and low ({@code year_counted} had a year of bars). Market Watch's evening step makes
+     * it again with the breadth; it is filled now from the bars held.
+     */
+    private List<String> v35() {
+        return List.of("""
+                CREATE TABLE market_session (
+                  session_date TEXT PRIMARY KEY,
+                  ts_epoch INTEGER NOT NULL,
+                  advances INTEGER NOT NULL,
+                  declines INTEGER NOT NULL,
+                  unchanged INTEGER NOT NULL,
+                  compared INTEGER NOT NULL,
+                  new_highs INTEGER NOT NULL,
+                  new_lows INTEGER NOT NULL,
+                  year_counted INTEGER NOT NULL,
+                  computed_at INTEGER NOT NULL
+                ) WITHOUT ROWID""",
+                com.stockanalyzer.store.jdbc.SqliteMarketWatchRepository.sessionsInsert("'CASH'",
+                        "CAST(strftime('%s', 'now') AS INTEGER)"));
     }
 
     /**

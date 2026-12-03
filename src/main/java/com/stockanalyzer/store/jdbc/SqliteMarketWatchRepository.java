@@ -287,6 +287,57 @@ public final class SqliteMarketWatchRepository implements MarketWatchRepository 
         return written[0];
     }
 
+    /**
+     * Fills {@code market_session} from every stock's daily bars in one pass, each bar beside its stock's previous close
+     * and the highest high and lowest low of the 364 days before it (a stock counts for highs and lows once its first
+     * bar is 364 days behind). A comparison with a price missing counts as neither. The schema's own first fill (v35)
+     * runs the same statement.
+     *
+     * @param segment     the segment's name, quoted, or a parameter's {@code ?}
+     * @param computedAt  the time to stamp each row with: a number, an expression, or {@code ?}
+     */
+    public static String sessionsInsert(String segment, String computedAt) {
+        return """
+                INSERT INTO market_session (session_date, ts_epoch, advances, declines, unchanged, compared, new_highs,
+                                            new_lows, year_counted, computed_at)
+                WITH bars AS (
+                  SELECT b.session_date, b.ts_epoch, b.high, b.low, b.close, julianday(b.session_date) AS day,
+                         julianday(MIN(b.session_date) OVER (PARTITION BY b.instrument_id)) AS first_day,
+                         LAG(b.close) OVER (PARTITION BY b.instrument_id ORDER BY b.session_date) AS previous,
+                         MAX(b.high) OVER last_year AS year_high, MIN(b.low) OVER last_year AS year_low
+                  FROM daily_bar b
+                  JOIN instrument i ON i.id = b.instrument_id AND i.segment = %s
+                  WINDOW last_year AS (PARTITION BY b.instrument_id ORDER BY julianday(b.session_date)
+                                       RANGE BETWEEN 364 PRECEDING AND 1 PRECEDING)
+                )
+                SELECT session_date, MIN(ts_epoch),
+                       COALESCE(SUM(previous IS NOT NULL AND close > previous), 0),
+                       COALESCE(SUM(previous IS NOT NULL AND close < previous), 0),
+                       COALESCE(SUM(previous IS NOT NULL AND close = previous), 0),
+                       COALESCE(SUM(previous IS NOT NULL), 0),
+                       COALESCE(SUM(day - first_day >= 364 AND high > year_high), 0),
+                       COALESCE(SUM(day - first_day >= 364 AND low < year_low), 0),
+                       COALESCE(SUM(day - first_day >= 364), 0), %s
+                FROM bars
+                GROUP BY session_date""".formatted(segment, computedAt);
+    }
+
+    @Override
+    public int rebuildSessions(String segment, long nowEpoch) {
+        int[] written = {0};
+        database.inTransaction(connection -> {
+            try (PreparedStatement delete = connection.prepareStatement("DELETE FROM market_session")) {
+                delete.executeUpdate();
+            }
+            try (PreparedStatement insert = connection.prepareStatement(sessionsInsert("?", "?"))) {
+                insert.setString(1, segment);
+                insert.setLong(2, nowEpoch);
+                written[0] = insert.executeUpdate();
+            }
+        });
+        return written[0];
+    }
+
     @Override
     public void upsertIndexBars(String index, List<IndexBar> bars, long nowEpoch) {
         database.inTransaction(connection -> {

@@ -127,7 +127,8 @@ public final class MarketWatchService {
 
     /**
      * Reads each index's members and drops the indices no longer followed; then, with {@code readBars}, the bars the
-     * stocks lack and the indices' own bars; then works out the market's breadth from the bars held. An index whose
+     * stocks lack and the indices' own bars; then works out the market's breadth, its advances and declines and its new
+     * highs and lows a session from the bars held, for the page to read as they are. An index whose
      * list cannot be read keeps the members it had.
      */
     public Report refresh(List<Index> indices, boolean readBars) {
@@ -152,6 +153,9 @@ public final class MarketWatchService {
         BarsResult stocks = readBars ? readBars(now) : null;
         List<IndexBarsResult> indexBars = readBars ? readIndexBars(indices, now) : List.of();
         int breadth = repository.rebuildBreadth(segment, now);
+        int sessions = repository.rebuildSessions(segment, now);
+        log.info("Market Watch: breadth for {} sessions, advances, declines and new highs and lows for {}", breadth,
+                sessions);
         return new Report(results, dropped, stocks, indexBars, breadth);
     }
 
