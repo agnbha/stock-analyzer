@@ -1,5 +1,6 @@
 package com.stockanalyzer.store;
 
+import com.stockanalyzer.sector.SectorCatalog;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -99,7 +100,49 @@ public final class SchemaMigrator {
         all.put(31, v31());
         all.put(32, v32());
         all.put(33, v33());
+        all.put(34, v34());
         return all;
+    }
+
+    /**
+     * v34: the sector a company is in, for the CAN SLIM filter and the Institutional Investment page's flows by sector.
+     * {@code sector} holds the NSE's 22 sectors under screener.in's codes (IN0101 and so on) and {@code sector_industry}
+     * the industries each holds, the deepest level of a company's classification, both from {@code sector-industries.csv}
+     * ({@link SectorCatalog}). {@code company_profile.sector_code} is worked out from the classification when a page is
+     * read and is filled now for the profiles held; a company with none is Unclassified in {@code v_instrument_sector},
+     * which has a row for every instrument.
+     */
+    private List<String> v34() {
+        SectorCatalog catalog = SectorCatalog.standard();
+        List<String> ddl = new ArrayList<>();
+        ddl.add("CREATE TABLE sector (code TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE) WITHOUT ROWID");
+        ddl.add("CREATE TABLE sector_industry (industry TEXT PRIMARY KEY, "
+                + "sector_code TEXT NOT NULL REFERENCES sector(code)) WITHOUT ROWID");
+        for (SectorCatalog.Sector sector : catalog.sectors()) {
+            ddl.add("INSERT INTO sector (code, name) VALUES (" + quote(sector.code()) + ", " + quote(sector.name()) + ")");
+        }
+        for (SectorCatalog.Industry industry : catalog.industries()) {
+            ddl.add("INSERT INTO sector_industry (industry, sector_code) VALUES (" + quote(industry.name()) + ", "
+                    + quote(industry.sectorCode()) + ")");
+        }
+        ddl.add("ALTER TABLE company_profile ADD COLUMN sector_code TEXT");
+        ddl.add("""
+                UPDATE company_profile SET sector_code = (
+                  SELECT si.sector_code FROM sector_industry si
+                  WHERE company_profile.classification = si.industry
+                     OR substr(company_profile.classification, -(length(si.industry) + 2)) = '\u203a ' || si.industry)""");
+        ddl.add("""
+                CREATE VIEW v_instrument_sector AS
+                SELECT i.id AS instrument_id, i.symbol AS symbol, s.code AS sector_code,
+                       COALESCE(s.name, 'Unclassified') AS sector
+                FROM instrument i
+                LEFT JOIN company_profile p ON p.instrument_id = i.id
+                LEFT JOIN sector s ON s.code = p.sector_code""");
+        return ddl;
+    }
+
+    private static String quote(String text) {
+        return "'" + text.replace("'", "''") + "'";
     }
 
     /**

@@ -1,0 +1,191 @@
+sector_code|sector|industry
+IN0101|Chemicals|Carbon Black
+IN0101|Chemicals|Commodity Chemicals
+IN0101|Chemicals|Dyes And Pigments
+IN0101|Chemicals|Explosives
+IN0101|Chemicals|Fertilizers
+IN0101|Chemicals|Industrial Gases
+IN0101|Chemicals|Pesticides & Agrochemicals
+IN0101|Chemicals|Petrochemicals
+IN0101|Chemicals|Printing Inks
+IN0101|Chemicals|Specialty Chemicals
+IN0101|Chemicals|Trading - Chemicals
+IN0102|Construction Materials|Cement & Cement Products
+IN0102|Construction Materials|Other Construction Materials
+IN0103|Metals & Mining|Aluminium
+IN0103|Metals & Mining|Copper
+IN0103|Metals & Mining|Diversified Metals
+IN0103|Metals & Mining|Ferro & Silica Manganese
+IN0103|Metals & Mining|Industrial Minerals
+IN0103|Metals & Mining|Iron & Steel
+IN0103|Metals & Mining|Pig Iron
+IN0103|Metals & Mining|Precious Metals
+IN0103|Metals & Mining|Sponge Iron
+IN0103|Metals & Mining|Trading - Metals
+IN0103|Metals & Mining|Trading - Minerals
+IN0103|Metals & Mining|Zinc
+IN0104|Forest Materials|Forest Products
+IN0104|Forest Materials|Jute & Jute Products
+IN0104|Forest Materials|Paper & Paper Products
+IN0201|Automobile and Auto Components|2/3 Wheelers
+IN0201|Automobile and Auto Components|Auto Components & Equipments
+IN0201|Automobile and Auto Components|Auto Dealer
+IN0201|Automobile and Auto Components|Passenger Cars & Utility Vehicles
+IN0201|Automobile and Auto Components|Trading - Auto components
+IN0201|Automobile and Auto Components|Tyres & Rubber Products
+IN0202|Consumer Durables|Ceramics
+IN0202|Consumer Durables|Consumer Electronics
+IN0202|Consumer Durables|Cycles
+IN0202|Consumer Durables|Diversified consumer products
+IN0202|Consumer Durables|Footwear
+IN0202|Consumer Durables|Furniture, Home Furnishing
+IN0202|Consumer Durables|Gems, Jewellery And Watches
+IN0202|Consumer Durables|Glass - Consumer
+IN0202|Consumer Durables|Granites & Marbles
+IN0202|Consumer Durables|Household Appliances
+IN0202|Consumer Durables|Houseware
+IN0202|Consumer Durables|Leather And Leather Products
+IN0202|Consumer Durables|Leisure Products
+IN0202|Consumer Durables|Paints
+IN0202|Consumer Durables|Plastic Products - Consumer
+IN0202|Consumer Durables|Plywood Boards/ Laminates
+IN0202|Consumer Durables|Sanitary Ware
+IN0203|Textiles|Garments & Apparels
+IN0203|Textiles|Other Textile Products
+IN0203|Textiles|Trading - Textile Products
+IN0204|Media, Entertainment & Publication|Advertising & Media Agencies
+IN0204|Media, Entertainment & Publication|Digital Entertainment
+IN0204|Media, Entertainment & Publication|Electronic Media
+IN0204|Media, Entertainment & Publication|Film Production, Distribution & Exhibition
+IN0204|Media, Entertainment & Publication|Media & Entertainment
+IN0204|Media, Entertainment & Publication|Print Media
+IN0204|Media, Entertainment & Publication|Printing & Publication
+IN0204|Media, Entertainment & Publication|TV Broadcasting & Software Production
+IN0204|Media, Entertainment & Publication|Web based media and service
+IN0205|Realty|Real Estate Investment Trusts (REITs)
+IN0205|Realty|Real Estate related services
+IN0205|Realty|Residential, Commercial Projects
+IN0206|Consumer Services|Amusement Parks/ Other Recreation
+IN0206|Consumer Services|Distributors
+IN0206|Consumer Services|Diversified Retail
+IN0206|Consumer Services|E-Learning
+IN0206|Consumer Services|E-Retail/ E-Commerce
+IN0206|Consumer Services|Education
+IN0206|Consumer Services|Hotels & Resorts
+IN0206|Consumer Services|Internet & Catalogue Retail
+IN0206|Consumer Services|Other Consumer Services
+IN0206|Consumer Services|Pharmacy Retail
+IN0206|Consumer Services|Restaurants
+IN0206|Consumer Services|Speciality Retail
+IN0206|Consumer Services|Tour, Travel Related Services
+IN0206|Consumer Services|Wellness
+IN0301|Oil, Gas & Consumable Fuels|Coal
+IN0301|Oil, Gas & Consumable Fuels|Gas Transmission/Marketing
+IN0301|Oil, Gas & Consumable Fuels|LPG/CNG/PNG/LNG Supplier
+IN0301|Oil, Gas & Consumable Fuels|Lubricants
+IN0301|Oil, Gas & Consumable Fuels|Offshore Support Solution Drilling
+IN0301|Oil, Gas & Consumable Fuels|Oil Equipment & Services
+IN0301|Oil, Gas & Consumable Fuels|Oil Exploration & Production
+IN0301|Oil, Gas & Consumable Fuels|Oil Storage & Transportation
+IN0301|Oil, Gas & Consumable Fuels|Refineries & Marketing
+IN0301|Oil, Gas & Consumable Fuels|Trading - Coal
+IN0301|Oil, Gas & Consumable Fuels|Trading - Gas
+IN0401|Fast Moving Consumer Goods|Animal Feed
+IN0401|Fast Moving Consumer Goods|Breweries & Distilleries
+IN0401|Fast Moving Consumer Goods|Cigarettes & Tobacco Products
+IN0401|Fast Moving Consumer Goods|Dairy Products
+IN0401|Fast Moving Consumer Goods|Diversified FMCG
+IN0401|Fast Moving Consumer Goods|Edible Oil
+IN0401|Fast Moving Consumer Goods|Household Products
+IN0401|Fast Moving Consumer Goods|Meat Products including Poultry
+IN0401|Fast Moving Consumer Goods|Other Agricultural Products
+IN0401|Fast Moving Consumer Goods|Other Beverages
+IN0401|Fast Moving Consumer Goods|Other Food Products
+IN0401|Fast Moving Consumer Goods|Packaged Foods
+IN0401|Fast Moving Consumer Goods|Personal Care
+IN0401|Fast Moving Consumer Goods|Seafood
+IN0401|Fast Moving Consumer Goods|Stationary
+IN0401|Fast Moving Consumer Goods|Sugar
+IN0401|Fast Moving Consumer Goods|Tea & Coffee
+IN0501|Financial Services|Asset Management Company
+IN0501|Financial Services|Depositories, Clearing Houses and Other Intermediaries
+IN0501|Financial Services|Exchange and Data Platform
+IN0501|Financial Services|Financial Institution
+IN0501|Financial Services|Financial Products Distributor
+IN0501|Financial Services|Financial Technology (Fintech)
+IN0501|Financial Services|General Insurance
+IN0501|Financial Services|Holding Company
+IN0501|Financial Services|Housing Finance Company
+IN0501|Financial Services|Insurance Distributors
+IN0501|Financial Services|Investment Company
+IN0501|Financial Services|Life Insurance
+IN0501|Financial Services|Microfinance Institutions
+IN0501|Financial Services|Non Banking Financial Company (NBFC)
+IN0501|Financial Services|Other Bank
+IN0501|Financial Services|Other Capital Market related Services
+IN0501|Financial Services|Other Financial Services
+IN0501|Financial Services|Private Sector Bank
+IN0501|Financial Services|Public Sector Bank
+IN0501|Financial Services|Ratings
+IN0501|Financial Services|Stockbroking & Allied
+IN0601|Healthcare|Biotechnology
+IN0601|Healthcare|Healthcare Research, Analytics & Technology
+IN0601|Healthcare|Healthcare Service Provider
+IN0601|Healthcare|Hospital
+IN0601|Healthcare|Medical Equipment & Supplies
+IN0601|Healthcare|Pharmaceuticals
+IN0701|Construction|Civil Construction
+IN0702|Capital Goods|Abrasives & Bearings
+IN0702|Capital Goods|Aerospace & Defense
+IN0702|Capital Goods|Aluminium, Copper & Zinc Products
+IN0702|Capital Goods|Cables - Electricals
+IN0702|Capital Goods|Castings & Forgings
+IN0702|Capital Goods|Commercial Vehicles
+IN0702|Capital Goods|Compressors, Pumps & Diesel Engines
+IN0702|Capital Goods|Construction Vehicles
+IN0702|Capital Goods|Dealers-Commercial Vehicles, Tractors, Construction Vehicles
+IN0702|Capital Goods|Electrodes & Refractories
+IN0702|Capital Goods|Glass - Industrial
+IN0702|Capital Goods|Heavy Electrical Equipment
+IN0702|Capital Goods|Industrial Machinery
+IN0702|Capital Goods|Industrial Products
+IN0702|Capital Goods|Iron & Steel Products
+IN0702|Capital Goods|Other Electrical Equipment
+IN0702|Capital Goods|Other Industrial Products
+IN0702|Capital Goods|Packaging
+IN0702|Capital Goods|Plastic Products - Industrial
+IN0702|Capital Goods|Railway Wagons
+IN0702|Capital Goods|Rubber
+IN0702|Capital Goods|Ship Building & Allied Services
+IN0702|Capital Goods|Tractors
+IN0801|Information Technology|Computers - Software & Consulting
+IN0801|Information Technology|Computers Hardware & Equipments
+IN0801|Information Technology|IT Enabled Services
+IN0801|Information Technology|Software Products
+IN0901|Services|Airline
+IN0901|Services|Airport & Airport services
+IN0901|Services|Business Process Outsourcing (BPO)/ Knowledge Process Outsourcing (KPO)
+IN0901|Services|Consulting Services
+IN0901|Services|Data Processing Services
+IN0901|Services|Diversified Commercial Services
+IN0901|Services|Dredging
+IN0901|Services|Logistics Solution Provider
+IN0901|Services|Port & Port services
+IN0901|Services|Road AssetsToll, Annuity, Hybrid-Annuity
+IN0901|Services|Road Transport
+IN0901|Services|Shipping
+IN0901|Services|Trading & Distributors
+IN0901|Services|Transport Related Services
+IN1001|Telecommunication|Other Telecom Services
+IN1001|Telecommunication|Telecom - Cellular & Fixed line services
+IN1001|Telecommunication|Telecom - Equipment & Accessories
+IN1001|Telecommunication|Telecom - Infrastructure
+IN1101|Power|Integrated Power Utilities
+IN1101|Power|Power - Transmission
+IN1101|Power|Power Distribution
+IN1101|Power|Power Generation
+IN1101|Power|Power Trading
+IN1102|Utilities|Multi Utilities
+IN1102|Utilities|Waste Management
+IN1102|Utilities|Water Supply & Management
+IN1201|Diversified|Diversified

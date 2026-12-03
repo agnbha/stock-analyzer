@@ -184,8 +184,9 @@ class CanSlimWeeklyTest {
         JsonNode dashboard = JsonMapper.INSTANCE.readTree(Files.readString(CANSLIM));
         Map<String, JsonNode> variables = new LinkedHashMap<>();
         dashboard.path("templating").path("list").forEach(v -> variables.put(v.path("name").asText(), v));
-        assertEquals(List.of("symbol", "frame", "daily_look", "weekly_look"), List.copyOf(variables.keySet()),
-                "the frame before the looks that read it");
+        assertEquals(List.of("sector", "symbol", "frame", "daily_look", "weekly_look"),
+                List.copyOf(variables.keySet()), "the sector before the symbols it narrows, the frame before the looks "
+                        + "that read it");
 
         JsonNode frame = variables.get("frame");
         assertEquals("custom", frame.path("type").asText());
@@ -225,8 +226,9 @@ class CanSlimWeeklyTest {
         for (String name : List.of("Daily", "Weekly")) {
             assertTrue(button.find(), name);
             assertEquals(name, button.group(3), "Daily, then Weekly, first in the row");
-            assertEquals(page + "can-slim?${symbol:queryparam}&var-frame=" + name.toLowerCase()
-                    + "&${__url_time_range}", button.group(1), name + ": this page, the symbol and the time kept");
+            assertEquals(page + "can-slim?${symbol:queryparam}&${sector:queryparam}&var-frame=" + name.toLowerCase()
+                    + "&${__url_time_range}", button.group(1), name + ": this page, the symbol, the sectors and the time "
+                    + "kept");
             assertTrue(button.group(2).endsWith("${" + looks.get(name) + "}"),
                     name + ": its look last, over the button's own: " + button.group(2));
         }

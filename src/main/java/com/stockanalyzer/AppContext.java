@@ -544,8 +544,8 @@ public final class AppContext implements AutoCloseable {
     /**
      * Reads the US Treasury yields (from the Treasury), Brent and WTI (the EIA's, via an open dataset), and MCX's crude
      * oil, gold and silver (Groww's candles of their futures; the login happens only when those are read); and the
-     * institutions' flows: NSDL's FPI figures, NSE's FII and DII cash-market figures and its participant-wise open
-     * interest.
+     * institutions' flows: NSDL's FPI figures (daily, and fortnightly by sector), NSE's FII and DII cash-market figures
+     * and its participant-wise open interest.
      */
     public com.stockanalyzer.markets.MarketSeriesService marketSeriesService() {
         GrowwInstrumentCatalog catalog = instrumentCatalog();
@@ -562,7 +562,9 @@ public final class AppContext implements AutoCloseable {
                         Duration.ofSeconds(1)),
                 new com.stockanalyzer.markets.NseFiiDiiClient(redirecting, config.marketsNseFiiDiiUrl()),
                 new com.stockanalyzer.markets.NseParticipantOiClient(httpClient, config.marketsNseParticipantOiUrl(),
-                        utc, clock.zone(), config.marketsParticipantOiHistoryDays(), Duration.ofMillis(400)));
+                        utc, clock.zone(), config.marketsParticipantOiHistoryDays(), Duration.ofMillis(400)),
+                new com.stockanalyzer.markets.NsdlSectorFpiClient(httpClient, config.marketsNsdlSectorFpiUrl(),
+                        Duration.ofSeconds(1), com.stockanalyzer.sector.SectorCatalog.standard()));
         return new com.stockanalyzer.markets.MarketSeriesService(sources, sources::rereadDays,
                 new com.stockanalyzer.store.jdbc.SqliteMarketSeriesRepository(database), java.time.Clock.systemUTC());
     }

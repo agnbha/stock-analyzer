@@ -5,6 +5,7 @@ import com.stockanalyzer.markets.NseFiiDiiClient.Category;
 import com.stockanalyzer.markets.NseFiiDiiClient.Figure;
 import com.stockanalyzer.markets.NseParticipantOiClient.Participant;
 import com.stockanalyzer.markets.NseParticipantOiClient.Side;
+import com.stockanalyzer.sector.SectorCatalog;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -19,9 +20,9 @@ import java.util.function.BiFunction;
  * app's own Groww login.
  *
  * <p>Institutional Investment: NSDL's daily record of foreign portfolio investment (FPI) by reporting day; NSE's
- * provisional cash-market buying and selling by foreign (FII) and domestic (DII) institutions; and NSE's end-of-day
- * index-futures positions of FIIs, DIIs, proprietary traders and clients. Amounts are in rupees crore, positions in
- * contracts.
+ * provisional cash-market buying and selling by foreign (FII) and domestic (DII) institutions; NSE's end-of-day
+ * index-futures positions of FIIs, DIIs, proprietary traders and clients; and NSDL's fortnightly FPI investment in each
+ * of the 22 sectors. Amounts are in rupees crore, positions in contracts.
  */
 public final class MarketSources implements BiFunction<String, LocalDate, List<Observation>> {
 
@@ -45,8 +46,17 @@ public final class MarketSources implements BiFunction<String, LocalDate, List<O
     /** NSE's index-futures open interest in contracts: IDX_FUT_FII_LONG, IDX_FUT_FII_SHORT, and the same for DII, PRO and
      * CLIENT. */
     private static final String OI = "IDX_FUT_";
+    /**
+     * NSDL's FPI equity investment by sector, a series a figure and a sector, named by the sector's code:
+     * SECTOR_FPI_NET_IN0101 is what FPIs bought less sold in Chemicals over the fortnight ending on the reading's date,
+     * SECTOR_FPI_AUC_IN0101 what they held in it at the end of that day.
+     */
+    private static final String SECTOR_NET = "SECTOR_FPI_NET_";
+    private static final String SECTOR_AUC = "SECTOR_FPI_AUC_";
     public static final List<String> INSTITUTIONAL = institutional();
-    public static final List<String> ALL = concat(BONDS_AND_COMMODITIES, INSTITUTIONAL);
+    /** What NSDL reports by sector, read in the same runs as the institutional flows. */
+    public static final List<String> FPI_BY_SECTOR = fpiBySector();
+    public static final List<String> ALL = concat(BONDS_AND_COMMODITIES, concat(INSTITUTIONAL, FPI_BY_SECTOR));
 
     /**
      * The series one run reads: everything, or only the institutional flows, which need no broker login. The flows come
@@ -54,7 +64,7 @@ public final class MarketSources implements BiFunction<String, LocalDate, List<O
      * yields and prices, nor Groww for the MCX ones.
      */
     public static List<String> selection(boolean institutionalOnly) {
-        return institutionalOnly ? INSTITUTIONAL : ALL;
+        return institutionalOnly ? concat(INSTITUTIONAL, FPI_BY_SECTOR) : ALL;
     }
 
     private final TreasuryYieldClient treasury;
@@ -63,15 +73,17 @@ public final class MarketSources implements BiFunction<String, LocalDate, List<O
     private final NsdlFpiClient fpi;
     private final NseFiiDiiClient fiiDii;
     private final NseParticipantOiClient openInterest;
+    private final NsdlSectorFpiClient sectorFpi;
 
     public MarketSources(TreasuryYieldClient treasury, OilPricesClient oil, McxFuturesClient mcx, NsdlFpiClient fpi,
-                         NseFiiDiiClient fiiDii, NseParticipantOiClient openInterest) {
+                         NseFiiDiiClient fiiDii, NseParticipantOiClient openInterest, NsdlSectorFpiClient sectorFpi) {
         this.treasury = treasury;
         this.oil = oil;
         this.mcx = mcx;
         this.fpi = fpi;
         this.fiiDii = fiiDii;
         this.openInterest = openInterest;
+        this.sectorFpi = sectorFpi;
     }
 
     @Override
@@ -94,6 +106,12 @@ public final class MarketSources implements BiFunction<String, LocalDate, List<O
             default:
                 break;
         }
+        if (FPI_BY_SECTOR.contains(series)) {
+            boolean net = series.startsWith(SECTOR_NET);
+            String code = series.substring((net ? SECTOR_NET : SECTOR_AUC).length());
+            return sectorFpi.fetch(net ? NsdlSectorFpiClient.Figure.NET_EQUITY : NsdlSectorFpiClient.Figure.EQUITY_AUC,
+                    code, from);
+        }
         if (INSTITUTIONAL.contains(series)) {
             if (series.startsWith(FPI)) {
                 return fpi.fetch(Measure.valueOf(series.substring(FPI.length())), from);
@@ -113,10 +131,12 @@ public final class MarketSources implements BiFunction<String, LocalDate, List<O
      * reading, and an oil price arrives a week late. An MCX close is final once the day is over, and reading further
      * back after a contract has expired would price those days off the next contract instead. NSDL's figures are read a
      * month at a time, so a week back costs nothing more; NSE's cash figures are only ever the latest day, and its open
-     * interest files are final, so neither is read again.
+     * interest files are final, so neither is read again. NSDL's sector reports are one page a fortnight, final once out,
+     * and the run reads the listing each time, so only the pages after the newest reading held are fetched.
      */
     public int rereadDays(String series) {
-        if (series.startsWith("MCX_") || series.startsWith(OI) || series.contains(CASH)) {
+        if (series.startsWith("MCX_") || series.startsWith(OI) || series.contains(CASH)
+                || FPI_BY_SECTOR.contains(series)) {
             return 0;
         }
         return series.startsWith(FPI) ? 7 : MarketSeriesService.REREAD_DAYS;
@@ -136,6 +156,15 @@ public final class MarketSources implements BiFunction<String, LocalDate, List<O
             for (Side side : Side.values()) {
                 series.add(OI + participant + "_" + side);
             }
+        }
+        return List.copyOf(series);
+    }
+
+    private static List<String> fpiBySector() {
+        List<String> series = new ArrayList<>();
+        for (SectorCatalog.Sector sector : SectorCatalog.standard().sectors()) {
+            series.add(SECTOR_NET + sector.code());
+            series.add(SECTOR_AUC + sector.code());
         }
         return List.copyOf(series);
     }

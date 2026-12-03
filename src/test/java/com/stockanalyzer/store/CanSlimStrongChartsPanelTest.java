@@ -5,8 +5,11 @@ import com.stockanalyzer.canslim.CanSlimScore;
 import com.stockanalyzer.canslim.CanSlimSignal;
 import com.stockanalyzer.canslim.MarketAssessment;
 import com.stockanalyzer.canslim.MarketState;
+import com.stockanalyzer.canslim.CompanyProfile;
 import com.stockanalyzer.canslim.PriceAction;
+import com.stockanalyzer.sector.SectorCatalog;
 import com.stockanalyzer.store.jdbc.SqliteCanSlimRepository;
+import com.stockanalyzer.store.jdbc.SqliteCompanyProfileRepository;
 import com.stockanalyzer.store.jdbc.SqliteInstrumentRepository;
 import com.stockanalyzer.util.JsonMapper;
 import org.junit.jupiter.api.AfterEach;
@@ -26,6 +29,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -39,6 +44,10 @@ class CanSlimStrongChartsPanelTest {
 
     private static final Path DASHBOARD = Path.of("grafana", "dashboards", "06-canslim.json");
     private static final LocalDate AS_OF = LocalDate.of(2026, 11, 3);
+    /** The Sector box on All: Grafana sends every sector it lists, Unclassified too. */
+    private static final List<String> ALL_SECTORS = Stream.concat(
+            SectorCatalog.standard().sectors().stream().map(SectorCatalog.Sector::name),
+            Stream.of("Unclassified")).toList();
 
     @TempDir
     Path directory;
@@ -151,6 +160,31 @@ class CanSlimStrongChartsPanelTest {
         assertTrue(allEmpty);
     }
 
+    @Test
+    @DisplayName("the sectors picked narrow the list, and each stock is shown with its sector")
+    void bySector() throws IOException {
+        score("CHEMCO", true, false, 92, CanSlimSignal.NONE, action(196.0, base(200.0, -2.0), null, null));
+        score("BANKCO", true, false, 90, CanSlimSignal.NONE, action(196.0, base(200.0, -2.0), null, null));
+        score("UNREAD", true, false, 88, CanSlimSignal.NONE, action(196.0, base(200.0, -2.0), null, null));
+        save();
+        classify("CHEMCO", "Chemicals \u203a Specialty Chemicals");
+        classify("BANKCO", "Financial Services \u203a Private Sector Bank");
+
+        List<Map<String, Object>> all = rows(ALL_SECTORS);
+        assertEquals(List.of("CHEMCO", "BANKCO", "UNREAD"), column(all, "Symbol"));
+        assertEquals(List.of("Chemicals", "Financial Services", "Unclassified"), column(all, "Sector"),
+                "a company whose page is not read yet is Unclassified, never blank");
+        assertEquals(List.of("BANKCO"), column(rows(List.of("Financial Services")), "Symbol"));
+        assertEquals(List.of("CHEMCO", "UNREAD"), column(rows(List.of("Chemicals", "Unclassified")), "Symbol"));
+    }
+
+    private void classify(String symbol, String classification) {
+        new SqliteCompanyProfileRepository(database).save(instruments.findOrCreate(symbol, "NSE", "CASH"),
+                new CompanyProfile(null, classification, null, null, null, null, null, null, null, null, null, null,
+                        null, null, null, null, null, null, null, null, List.of(), List.of(), List.of(), List.of()),
+                1_000);
+    }
+
     private static JsonNode panel() throws IOException {
         for (JsonNode panel : JsonMapper.INSTANCE.readTree(Files.readString(DASHBOARD)).path("panels")) {
             if (panel.path("id").asInt() == 12) {
@@ -165,7 +199,15 @@ class CanSlimStrongChartsPanelTest {
     }
 
     private List<Map<String, Object>> rows() throws IOException {
-        String query = panel().path("targets").get(0).path("queryText").asText();
+        return rows(ALL_SECTORS);
+    }
+
+    /** The panel's rows with the Sector box on the sectors given, as Grafana writes them into the query. */
+    private List<Map<String, Object>> rows(List<String> sectors) throws IOException {
+        String picked = sectors.stream().map(name -> "'" + name.replace("'", "''") + "'")
+                .collect(Collectors.joining(","));
+        String query = panel().path("targets").get(0).path("queryText").asText()
+                .replace("${sector:sqlstring}", picked);
         return database.read(connection -> {
             List<Map<String, Object>> rows = new ArrayList<>();
             try (Statement statement = connection.createStatement(); ResultSet rs = statement.executeQuery(query)) {
