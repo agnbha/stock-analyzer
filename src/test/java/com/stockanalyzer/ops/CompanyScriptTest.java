@@ -46,6 +46,7 @@ class CompanyScriptTest {
                 #!/bin/bash
                 printf '%s\\n' "$@" > "$FAKE_JAVA_CALLED"
                 echo "session=${SCREENER_SESSION_ID:-none}" >> "$FAKE_JAVA_CALLED"
+                pwd -P > "$FAKE_JAVA_CALLED.cwd"
                 exit "${FAKE_JAVA_EXIT:-0}"
                 """);
         Files.setPosixFilePermissions(java, PosixFilePermissions.fromString("rwxr-xr-x"));
@@ -79,6 +80,21 @@ class CompanyScriptTest {
     }
 
     @Test
+    @DisplayName("typed in another folder, it still runs in the repo, so the company lands in the repo's database")
+    void runsInTheRepoFromAnyFolder() throws Exception {
+        // db.url defaults to data/stock-analyzer.db, relative to the working folder: run from the home folder, the read
+        // went into a new ~/data/stock-analyzer.db and Company Details, reading the repo's, showed nothing.
+        Path elsewhere = Files.createDirectories(repo.resolve("somewhere-else"));
+
+        Result result = run(elsewhere, Map.of(), "details", "INFY");
+
+        assertEquals(0, result.exit(), result.output());
+        assertEquals(repo.toRealPath().toString(),
+                Files.readString(Path.of(called + ".cwd")).strip());
+        assertFalse(Files.exists(elsewhere.resolve("data")), "nothing is made in the folder it was typed in");
+    }
+
+    @Test
     @DisplayName("a slip in the command is refused before anything runs")
     void refusals() throws Exception {
         for (String[] arguments : new String[][]{{}, {"details"}, {"fetch", "INFY"}, {"details", "INFY; rm -rf ~"},
@@ -94,9 +110,14 @@ class CompanyScriptTest {
     }
 
     private Result run(Map<String, String> environment, String... arguments) throws Exception {
+        return run(Path.of("").toAbsolutePath(), environment, arguments);
+    }
+
+    /** Runs the script started in {@code folder}, as a command typed in that folder would. */
+    private Result run(Path folder, Map<String, String> environment, String... arguments) throws Exception {
         List<String> command = new ArrayList<>(List.of("bash", repo.resolve("ops/bin/company.sh").toString()));
         command.addAll(List.of(arguments));
-        ProcessBuilder builder = new ProcessBuilder(command).redirectErrorStream(true);
+        ProcessBuilder builder = new ProcessBuilder(command).directory(folder.toFile()).redirectErrorStream(true);
         builder.environment().put("PATH", repo.resolve("fakes") + ":" + System.getenv("PATH"));
         builder.environment().put("STOCK_ANALYZER_ENV", repo.resolve("env").toString());
         builder.environment().put("STOCK_ANALYZER_LOG_DIR", repo.resolve("logs").toString());

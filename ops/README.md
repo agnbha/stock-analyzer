@@ -55,6 +55,9 @@ never overlaps the 15:35 evening batch, whose scan reads company pages at its ow
 time. `ops/bin/company.sh details S` still reads one named company straight away (`CanSlimMain profiles --symbol S`,
 with `~/.stock-analyzer.env` loaded as the jobs load it), and `ops/bin/company.sh summary S` its latest concall summary,
 one of the ten screener.in allows in thirty days; Company Details shows both commands for the company picked.
+Every script in `ops/bin` runs from the repo whatever folder it is typed in (`common.sh` changes to it first): the
+database, the Groww token and the daemon's lock are paths under `data/` relative to the working folder, so a command run
+from the home folder would otherwise fill a new, empty `~/data/stock-analyzer.db` that the dashboards never read.
 
 ## Why the evening order is what it is
 
