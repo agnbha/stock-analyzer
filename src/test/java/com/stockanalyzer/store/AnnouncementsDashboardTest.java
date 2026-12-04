@@ -55,6 +55,8 @@ class AnnouncementsDashboardTest {
         SqliteCompanyProfileRepository profiles = new SqliteCompanyProfileRepository(database);
         profiles.save(instruments.findOrCreate("ACME", "NSE", "CASH"), profile("Specialty Chemicals"), 1);
         profiles.save(instruments.findOrCreate("BOLT", "NSE", "CASH"), profile("Private Sector Bank"), 1);
+        instruments.findOrCreate("DELTA", "NSE", "CASH");   // held, never read, nothing filed
+        instruments.findOrCreate("EMBER", "BSE", "CASH");   // on BSE alone, so never in NSE's feed
         AnnouncementMarker marker = new AnnouncementMarker();
         List<Marked> filings = new ArrayList<>();
         for (Announcement a : List.of(
@@ -147,25 +149,100 @@ class AnnouncementsDashboardTest {
         assertEquals("Unclassified", select(variables.get("sector").path("query").asText()).getLast());
         assertEquals(List.of("ACME"), select(variables.get("symbol").path("query").asText()
                 .replace("${sector:sqlstring}", "'Chemicals'")));
-        assertEquals(List.of("ACME", "BOLT", "CRANE"), select(variables.get("symbol").path("query").asText()
-                .replace("${sector:sqlstring}", ALL_SECTORS)));
+        assertEquals(List.of("ACME", "BOLT", "CRANE", "DELTA", "EMBER"), select(variables.get("symbol").path("query").asText()
+                .replace("${sector:sqlstring}", ALL_SECTORS)),
+                "every stock held, filed or not, and a company that filed without being held: Grafana drops a symbol a "
+                        + "link brings that is not among the box's choices and shows All instead");
         assertEquals(4, select(variables.get("category").path("query").asText()).size());
         assertEquals("Positive : 1,Negative : -1,Neither : 0", variables.get("impact").path("query").asText());
     }
 
     @Test
-    @DisplayName("CAN SLIM's header opens the page; Company Details opens it on the company picked")
+    @DisplayName("CAN SLIM's header opens the page; Company Details and the button under CAN SLIM's chart open it on the company")
     void links() throws IOException {
-        JsonNode canSlim = link(dashboard("06-canslim.json"));
+        JsonNode canSlim = link(dashboard("06-canslim.json"), "Announcements");
         assertEquals("/d/stockanalyzer-announcements/announcements", canSlim.path("url").asText());
-        assertTrue(!canSlim.path("keepTime").asBoolean(), "the page's own week, not CAN SLIM's year");
-        assertTrue(link(dashboard("07-company-details.json")).path("includeVars").asBoolean(),
+        assertTrue(!canSlim.path("keepTime").asBoolean(), "the page's own 3 months, not CAN SLIM's year");
+        assertTrue(link(dashboard("07-company-details.json"), "Announcements").path("includeVars").asBoolean(),
                 "carries the symbol picked");
+
+        String buttons = StreamSupport.stream(dashboard("06-canslim.json").path("panels").spliterator(), false)
+                .filter(p -> p.path("id").asInt() == 22).findFirst().orElseThrow().path("options").path("content").asText();
+        assertTrue(buttons.contains("<a href=\"/d/stockanalyzer-announcements/announcements?${symbol:queryparam}\""),
+                "the symbol on the chart, and no time range: the page's own 3 months");
+        assertTrue(buttons.indexOf(">Company Details</a>") < buttons.indexOf(">Company Announcements</a>"), buttons);
     }
 
-    private static JsonNode link(JsonNode dashboard) {
+    @Test
+    @DisplayName("a click on a count sets Impact to match, keeping the other boxes and the range")
+    void countsSetTheImpactBox() throws IOException {
+        JsonNode counts = StreamSupport.stream(dashboard("12-announcements.json").path("panels").spliterator(), false)
+                .filter(p -> p.path("id").asInt() == 2).findFirst().orElseThrow();
+        Map<String, String> wanted = Map.of("Announcements", "All", "Positive", "1", "Negative", "-1");
+        Map<String, String> found = new LinkedHashMap<>();
+        for (JsonNode override : counts.path("fieldConfig").path("overrides")) {
+            for (JsonNode property : override.path("properties")) {
+                if (!property.path("id").asText().equals("links")) {
+                    continue;
+                }
+                assertEquals(1, property.path("value").size(), "one link, so a click follows it with no menu");
+                String url = property.path("value").get(0).path("url").asText();
+                assertTrue(url.startsWith("/d/stockanalyzer-announcements/announcements?"), url);
+                for (String kept : List.of("${sector:queryparam}", "${symbol:queryparam}", "${category:queryparam}",
+                        "${__url_time_range}")) {
+                    assertTrue(url.contains("&" + kept), "keeps " + kept + ": " + url);
+                }
+                java.util.regex.Matcher impact = java.util.regex.Pattern.compile("&var-impact=([^&]+)").matcher(url);
+                assertTrue(impact.find(), url);
+                found.put(override.path("matcher").path("options").asText(), impact.group(1));
+            }
+        }
+        assertEquals(wanted, found);
+        // Positive and Negative pick the Impact box's own choices (All is Grafana's word for every one).
+        String choices = StreamSupport.stream(dashboard("12-announcements.json").path("templating").path("list")
+                .spliterator(), false).filter(v -> v.path("name").asText().equals("impact")).findFirst().orElseThrow()
+                .path("query").asText();
+        assertTrue(choices.contains("Positive : 1") && choices.contains("Negative : -1"), choices);
+    }
+
+    @Test
+    @DisplayName("the header opens the market pages, each on its own range")
+    void marketLinks() throws IOException {
+        JsonNode page = dashboard("12-announcements.json");
+        Map<String, String> pages = Map.of("Bonds and Commodities", "/d/stockanalyzer-markets/bonds-and-commodities",
+                "Institutional Investment", "/d/stockanalyzer-institutional/institutional-investment",
+                "Market Watch", "/d/stockanalyzer-marketwatch/market-watch");
+        pages.forEach((title, url) -> {
+            JsonNode link = link(page, title);
+            assertEquals(url, link.path("url").asText());
+            assertTrue(!link.path("keepTime").asBoolean(), title + ": its ranges start at 3 months, so not this page's week");
+        });
+    }
+
+    @Test
+    @DisplayName("Announcements opens on the last 3 months; it and CAN SLIM offer nothing shorter than 7 days")
+    void timeRanges() throws IOException {
+        JsonNode page = dashboard("12-announcements.json");
+        assertEquals("now-3M", page.path("time").path("from").asText());
+        assertEquals("now", page.path("time").path("to").asText());
+        assertEquals(List.of("Last 7 days", "Last 30 days", "Last 3 months", "Last 6 months", "Last 1 year"), offered(page));
+        assertEquals(List.of("Last 7 days", "Last 30 days", "Last 3 months", "Last 6 months", "Last 1 year", "Last 2 years"),
+                offered(dashboard("06-canslim.json")));
+        assertEquals("now-1y", dashboard("06-canslim.json").path("time").path("from").asText(), "CAN SLIM keeps its year");
+    }
+
+    private static List<String> offered(JsonNode dashboard) {
+        List<String> offered = new ArrayList<>();
+        for (JsonNode range : dashboard.path("timepicker").path("quick_ranges")) {
+            assertEquals("now", range.path("to").asText());
+            offered.add(range.path("display").asText());
+        }
+        return offered;
+    }
+
+    private static JsonNode link(JsonNode dashboard, String title) {
         return StreamSupport.stream(dashboard.path("links").spliterator(), false)
-                .filter(l -> l.path("title").asText().equals("Announcements")).findFirst().orElseThrow();
+                .filter(l -> l.path("title").asText().equals(title)).findFirst().orElseThrow();
     }
 
     private static JsonNode dashboard(String file) throws IOException {

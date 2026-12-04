@@ -439,7 +439,10 @@ breaks of the 50-day average, climax runs). Click a symbol for its daily chart
 with the 50- and 200-day averages, the pivot and every scan's reading of it; the
 full score sheet, letter by letter, is at the bottom. The **Daily** and **Weekly**
 buttons under the chart switch it between a candle a day and a candle a week,
-keeping the symbol and the time range. A week (Monday to Friday, a Muhurat Sunday
+keeping the symbol and the time range; the others open the stock on Candles and
+Calls, Stock Trend, Company Details and **Company Announcements** (its filings on
+the Announcements page, over the last 3 months). The ranges offered run from 7 days
+to 2 years. A week (Monday to Friday, a Muhurat Sunday
 included) is drawn at its first session: the first open, the highest high, the
 lowest low, the last close and the week's volume. The averages stay the 50- and
 200-day ones, as they stood at the week's last session, and a buy or sell signal
@@ -531,12 +534,16 @@ by market value), how many points it moved over the quarter, and the change time
 roughly what changed hands at today's prices. Only companies whose page has been read count, and their own FII category
 (FPIs and others) will not match NSDL's figures.
 
-**Announcements** — opened from CAN SLIM's header (on its own week) and Company Details' (on the company picked), for
-what companies have told the exchange: the announcements of NSE-listed companies (main board and SME), newest first,
-with NSE's line on each filing, a link to the document, and a green or red mark. Boxes at the top narrow it by
-**sector** (the 22, as on CAN SLIM), **symbol** (the companies that have filed, in the sectors picked), **subject**
-(NSE's, such as *Bagging/Receiving of orders/contracts*) and **impact**. Above the list, the counts for the range picked
-and a bar a day, stacked green, red and grey.
+**Announcements** — opened from CAN SLIM's header, from the **Company Announcements** button under CAN SLIM's chart (on
+the stock charted) and from Company Details' header (on the company picked), for what companies have told the exchange:
+the announcements of NSE-listed companies (main board and SME), newest first, with NSE's line on each filing, a link to
+the document, and a green or red mark. It opens on the last 3 months; the ranges offered run from 7 days to a year.
+Boxes at the top narrow it by **sector** (the 22, as on CAN SLIM), **symbol** (every stock the database holds, and any
+other company that has filed, in the sectors picked: one with nothing filed in the range shows an empty list, so a link
+from another page always lands on the company it names), **subject** (NSE's, such as *Bagging/Receiving of
+orders/contracts*) and **impact**. Above the list, the counts for the range picked and a bar a day, stacked green, red
+and grey. The header also opens **Bonds and Commodities**, **Institutional Investment** and **Market Watch**, each on
+its own range.
 
 - **Summary**: NSE's line on the filing, which for most says in a sentence or two what the document is about. No model
   runs here, and nothing is paid for.

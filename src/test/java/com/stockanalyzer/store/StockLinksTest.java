@@ -44,7 +44,11 @@ class StockLinksTest {
     private static final List<Row> ROWS = List.of(
             new Row("02-candles-and-calls.json", 20, List.of("CAN SLIM", "Stock Trend", "Company Details")),
             new Row("04-stock-trend.json", 10, List.of("Candles and Calls", "CAN SLIM", "Company Details")),
-            new Row("06-canslim.json", 20, List.of("Candles and Calls", "Stock Trend", "Company Details")));
+            new Row("06-canslim.json", 20, List.of("Candles and Calls", "Stock Trend", "Company Details",
+                    "Company Announcements")));
+
+    /** A button named for what it shows of the stock rather than for its page: the page it opens. */
+    private static final Map<String, String> PAGE_OF = Map.of("Company Announcements", "Announcements");
 
     @Test
     @DisplayName("each stock page has one row of buttons, straight under its chart, across the page")
@@ -89,7 +93,7 @@ class StockLinksTest {
                     continue; // the page's own buttons (CAN SLIM's Daily and Weekly): CanSlimWeeklyTest
                 }
                 titles.add(title);
-                JsonNode target = byTitle.get(title);
+                JsonNode target = byTitle.get(PAGE_OF.getOrDefault(title, title));
                 assertTrue(target != null, row.page() + ": no page called " + title);
                 assertTrue(href.startsWith("/d/" + target.path("uid").asText() + "/"), title + ": " + href);
 
