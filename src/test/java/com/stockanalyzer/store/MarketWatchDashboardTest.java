@@ -32,6 +32,7 @@ import java.util.TreeMap;
 import java.util.stream.StreamSupport;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -533,6 +534,40 @@ class MarketWatchDashboardTest {
                 .map(link -> link.path("url").asText()).toList();
         assertEquals(List.of("/d/stockanalyzer-canslim/can-slim", "/d/stockanalyzer-trend/stock-trend",
                 "/d/stockanalyzer-liquidity/liquidity-and-float"), back);
+    }
+
+    @Test
+    @DisplayName("figures shown only on hover are drawn invisibly: Grafana leaves a field hidden from a chart out of its "
+            + "tooltip too")
+    void hoverOnlyFigures() throws IOException {
+        try (java.nio.file.DirectoryStream<Path> files = Files.newDirectoryStream(DASHBOARDS, "*.json")) {
+            for (Path file : files) {
+                for (JsonNode panel : dashboard(file.getFileName().toString()).path("panels")) {
+                    for (JsonNode override : panel.path("fieldConfig").path("overrides")) {
+                        for (JsonNode property : override.path("properties")) {
+                            JsonNode hide = property.path("value");
+                            assertFalse(property.path("id").asText().equals("custom.hideFrom")
+                                            && hide.path("viz").asBoolean() && !hide.path("tooltip").asBoolean(),
+                                    file.getFileName() + " panel " + panel.path("id") + " " + override.path("matcher")
+                                            + ": hidden from the chart, so missing from the tooltip as well");
+                        }
+                    }
+                }
+            }
+        }
+        JsonNode chart = StreamSupport.stream(dashboard("10-market-watch.json").path("panels").spliterator(), false)
+                .filter(p -> p.path("id").asInt() == 3).findFirst().orElseThrow();
+        JsonNode hover = StreamSupport.stream(chart.path("fieldConfig").path("overrides").spliterator(), false)
+                .filter(o -> "Net new highs".matches(o.path("matcher").path("options").asText())).findFirst()
+                .orElseThrow();
+        Map<String, String> set = new LinkedHashMap<>();
+        hover.path("properties").forEach(x -> set.put(x.path("id").asText(), x.path("value").toString()));
+        assertEquals("{\"legend\":true,\"tooltip\":false,\"viz\":false}", set.get("custom.hideFrom"),
+                "the day's net new highs: on hover, not in the legend");
+        assertEquals("{\"mode\":\"fixed\",\"fixedColor\":\"transparent\"}", set.get("color"), "drawn in no colour");
+        assertEquals("0", set.get("custom.lineWidth"));
+        assertEquals("0", set.get("custom.fillOpacity"));
+        assertEquals("\"hidden\"", set.get("custom.axisPlacement"), "a scale of its own: the bars keep theirs");
     }
 
     // ----- the whole market's breadth -----
