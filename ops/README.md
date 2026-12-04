@@ -1,6 +1,6 @@
 # Daily operating schedule
 
-Seven scheduled jobs cover routine use. Everything is idempotent, so a missed run
+Eight scheduled jobs cover routine use. Everything is idempotent, so a missed run
 costs nothing — the next one catches up.
 
 All times are IST. If the machine is not on IST, either set its timezone or
@@ -14,9 +14,19 @@ shift the hours in the plists to match a 09:15–15:30 session.
 | ~15:32 | — | the daemon reconciles, clears its staging, and exits | Re-fetches the authoritative tape, writes the canonical rows through the same path the nightly job uses, and drops the staged rows it superseded. After this the day is consolidated. |
 | **15:35** Mon–Fri | `evening.sh` | ingest → log watchlist shortlist → evaluate → import fills → sync chart notes → capture → broker balance → day P&L → CAN SLIM scan → Market Watch | Right after the close. The daemon has reconciled the session and exited by about 15:33 (the script waits for it if not), and the day's fills are all in the broker's order list, which serves only the current day. |
 | **19:30, 22:00** Mon–Fri | `flows.sh` | `CanSlimMain markets --institutional` | NSE publishes the day's participant-wise open interest file on its archive host in the evening, after the 15:35 batch has read what was out. Without this the Institutional Investment page is a trading day behind. Reads only the institutional series: no broker login, a few small requests. NSE's provisional FII/DII cash figures are not read (only on NSE's website, whose terms forbid automated collection). |
+| **22:30** Mon–Fri | `backup.sh` | `sqlite3 .backup` | A copy of the database after the day's last writes, as `data/backups/stock-analyzer-YYYY-MM-DD.db`: a consistent snapshot taken while the daemon or Grafana may be reading, made a single self-contained file and checked (`quick_check`) before it takes its name. The newest five are kept and older ones deleted; a copy that fails its check is thrown away and the older ones kept. Copies made by hand in `data/` are never touched. No jar or login. |
 | **Every 15 minutes**, all week, and 23:58 | `announcements.sh` | `CanSlimMain announcements` | NSE's corporate announcements for the Announcements page, from the RSS feed NSE publishes for reading by machine (nothing is read from NSE's website itself). The feed holds only the latest filings, so it is read often and the page fills from the day it was set up; NSE's lists of listed companies (archive files) give each filing its symbol and are read again twice a day. One small request a run; no broker login. |
 | **Sat 10:00** | `weekly.sh` | hot-windows, 14-day gap backfill, 52-week ranges, week P&L | The prior has to be current before Monday's open, because the daemon's baseline entry signal reads it. |
 | **1st, 10:00** | `monthly.sh` | month P&L, capture, reasons, statement export | The books for the month just closed. |
+
+## Database backups
+
+`ops/bin/backup.sh` (weekdays 22:30, `com.stockanalyzer.backup.plist`) keeps the newest five daily copies in
+`data/backups/` (git-ignored, like all of `data/`). Run it by hand for a copy now; a second run the same day replaces
+that day's. To go back to one: stop the market-day daemon (`launchctl kill TERM gui/$(id -u)/com.stockanalyzer.marketday`)
+and Grafana, then copy it over `data/stock-analyzer.db` and delete `data/stock-analyzer.db-wal` and `-shm` (they belong to
+the database being replaced); the next start puts the database back in WAL mode. Open a copy read-only to look into it
+without restoring.
 
 ## Filling in company details
 
@@ -105,9 +115,9 @@ chmod 600 ~/.stock-analyzer.env
 # These are the only place the Groww credentials live: application.properties carries none,
 # and a test fails the build if a real value is put back there.
 
-mkdir -p logs/market-day logs/evening logs/sweep logs/announcements   # launchd does not create the folders its plists log into
+mkdir -p logs/market-day logs/evening logs/sweep logs/announcements logs/backup   # launchd does not create the folders its plists log into
 cp ops/launchd/*.plist ~/Library/LaunchAgents/
-for job in marketday evening flows sweep announcements weekly monthly; do
+for job in marketday evening flows sweep announcements backup weekly monthly; do
   launchctl unload ~/Library/LaunchAgents/com.stockanalyzer.$job.plist 2>/dev/null
   launchctl load  ~/Library/LaunchAgents/com.stockanalyzer.$job.plist
 done
@@ -188,11 +198,12 @@ ops/bin/market-day.sh --dry-run    # alerts to console only
   | evening batch | `logs/evening/` | `evening-YYYY-MM-DD.log` has the steps and their reports; `evening-YYYY-MM-DD.err.log` the Java logging |
   | sweep | `logs/sweep/` | `sweep-YYYY-MM-DD.log` and `sweep-YYYY-MM-DD.err.log`, the same way |
   | announcements | `logs/announcements/` | `announcements-YYYY-MM-DD.log` (each run adds to the day's) and its `.err.log` |
+  | backup | `logs/backup/` | `backup-YYYY-MM-DD.log`: the copy made, its size, and any older copy deleted |
 
   Each script opens its own pair (`ops/bin/dated-logs.sh`) because launchd cannot put a date in a path, and run by hand
   from a terminal the evening batch and the sweep print to the screen instead. A run on the same day adds to that day's
   files. The `launchd.log` in each folder only ever holds bootstrap errors from before the redirect, such as a missing
-  jar; launchd does not create its folder, so `mkdir -p logs/market-day logs/evening logs/sweep logs/announcements` before loading the
+  jar; launchd does not create its folder, so `mkdir -p logs/market-day logs/evening logs/sweep logs/announcements logs/backup` before loading the
   plists. The flows, weekly and monthly jobs still write `logs/<job>.out.log`, which launchd keeps appending to.
 - Starting the daemon by hand with your own redirect puts everything in
   whichever file you named, not the dated ones. Prefer `ops/bin/market-day.sh`,

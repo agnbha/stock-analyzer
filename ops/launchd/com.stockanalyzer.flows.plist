@@ -14,8 +14,8 @@
   <key>WorkingDirectory</key>
   <string>/Users/agnibhanath/projects/stock-analyzer</string>
 
-  <!-- Times are wall clock (IST). NSE publishes the day's FII/DII figures and its open interest file in the evening; the
-       19:30 run takes them, and 22:00 catches a late publication. Reads only the institutional series. -->
+  <!-- Times are wall clock (IST). NSE publishes the day's participant-wise open interest file in the evening; the 19:30
+       run takes it, and 22:00 catches a late publication. Reads only the institutional series. -->
   <key>StartCalendarInterval</key>
   <array>
     <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>19</integer><key>Minute</key><integer>30</integer></dict>
