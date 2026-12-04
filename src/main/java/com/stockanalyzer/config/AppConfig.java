@@ -477,6 +477,31 @@ public final class AppConfig {
         return Integer.parseInt(get("markets.history.days", "760"));
     }
 
+    /** NSE's quote data, which its quote pages load: each stock's industry classification, four levels deep. */
+    public String nseQuoteUrl() {
+        return get("nse.quote.url", "https://www.nseindia.in/api/NextApi/apiClient/GetQuoteApi");
+    }
+
+    /** Between two requests for NSE's quote data. */
+    public int nseQuotePauseMillis() {
+        return Integer.parseInt(get("nse.quote.pause.millis", "1500"));
+    }
+
+    /** After NSE refuses a request, before it is asked again. */
+    public int nseQuoteBackoffSeconds() {
+        return Integer.parseInt(get("nse.quote.backoff.seconds", "60"));
+    }
+
+    /** Refusals in a row after which a run of NSE industries stops, leaving the rest for the next run. */
+    public int nseQuoteMaxRefusedInARow() {
+        return Integer.parseInt(get("nse.quote.max.refused.in.a.row", "3"));
+    }
+
+    /** A stock's NSE industry classification is asked for again once it is this many days old. */
+    public int industriesMaxAgeDays() {
+        return Integer.parseInt(get("industries.max.age.days", "25"));
+    }
+
     /** NSDL's list of the fortnightly sector-wise FPI reports, the page whose drop-down names each report's file. */
     public String marketsNsdlSectorFpiUrl() {
         return get("markets.nsdl.fpi.sector.url", "https://www.fpi.nsdl.co.in/Reports/FPI_Fortnightly_Selection.aspx");

@@ -69,6 +69,27 @@ class InstrumentSectorTest {
     }
 
     @Test
+    @DisplayName("NSE's sector first; screener.in's when NSE has none for the company or names none of the 22")
+    void nseFirst() {
+        save("BOTH", "Specialty Chemicals");
+        save("NSENONE", "Specialty Chemicals");
+        save("NSEODD", "Specialty Chemicals");
+        com.stockanalyzer.store.jdbc.SqliteIndustryRepository nse =
+                new com.stockanalyzer.store.jdbc.SqliteIndustryRepository(database);
+        nse.save(instruments.findOrCreate("BOTH", "NSE", "CASH"),
+                new NseQuoteClient.Classification("Commodities", "Fast Moving Consumer Goods", "Food Products",
+                        "Packaged Foods"), "IN0401", 1_000);
+        nse.save(instruments.findOrCreate("NSEONLY", "NSE", "CASH"),
+                new NseQuoteClient.Classification("Energy", "Power", "Power", "Power Generation"), "IN1101", 1_000);
+        nse.save(instruments.findOrCreate("NSENONE", "NSE", "CASH"), null, null, 1_000);
+        nse.save(instruments.findOrCreate("NSEODD", "NSE", "CASH"),
+                new NseQuoteClient.Classification("Macro", "Space", "Industry", "Rockets"), null, 1_000);
+
+        assertEquals(Map.of("BOTH", "Fast Moving Consumer Goods", "NSEONLY", "Power", "NSENONE", "Chemicals",
+                "NSEODD", "Chemicals"), sectors());
+    }
+
+    @Test
     @DisplayName("a page read again with another classification moves the company to that sector")
     void reread() {
         save("MOVER", "Specialty Chemicals");

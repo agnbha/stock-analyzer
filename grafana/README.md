@@ -455,10 +455,13 @@ from the bars alone, with no broker or screener session. The rules are the scan'
 The **Sector** box at the top narrows the page to the sectors picked (several at once; **All** by default): the signal
 counts, the three lists and the symbols to pick from. The sectors are the NSE's 22, the ones NSDL reports FPI investment
 by, so the Institutional Investment page's sector flows line up with them, and every list shows each stock's sector. A
-company's sector comes from the industry on its screener.in page (the last level of its classification, looked up in
-`src/main/resources/sector-industries.csv`), so a company whose page has not been read yet, or whose industry the list
-does not have, is **Unclassified** until the daily sweep reads it. The Symbol links and the Daily and Weekly buttons keep
-the sectors picked.
+company's sector is NSE's: the classification NSE's quote page gives every NSE-listed stock (macro sector, sector,
+industry and basic industry), which `CanSlimMain industries` reads in the monthly run (`ops/bin/monthly.sh`), a request
+every 1.5 s, about an hour for the ~2,600 listings, asking again only what was read 25 days ago or more, and stopping
+after three refusals in a row to leave the rest for the next run. A company NSE has none for (one listed on BSE only)
+takes the industry on its screener.in page (the last level of its classification, looked up in
+`src/main/resources/sector-industries.csv`), and one with neither is **Unclassified**. The Symbol links and the Daily
+and Weekly buttons keep the sectors picked.
 
 **Volume colors**: the volume bars under Stock Trend's and CAN SLIM's candles are colored by how each day's volume
 compares with the stock's own; the candles keep their colors.
