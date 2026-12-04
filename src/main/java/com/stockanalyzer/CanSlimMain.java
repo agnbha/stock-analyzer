@@ -52,6 +52,9 @@ import java.util.Locale;
  *   industries                 NSE's industry classification of every NSE-listed stock asked for industries.max.age.days
  *                              ago or more (or never), one request every nse.quote.pause.millis: what the monthly run
  *                              does. [--max-age-days N] [--limit N]; exit 1 when NSE refused and the run stopped
+ *   announcements              NSE's corporate announcements for the Announcements page: today's list, and every day of
+ *                              the last nse.announcements.days not read since it settled; what ops/bin/announcements.sh
+ *                              runs hourly. [--days N]; --remark marks every one held again after a change of the rules
  * </pre>
  *
  * Without a screener.in session the query is skipped (noted in the report), and
@@ -91,12 +94,17 @@ public final class CanSlimMain {
             industries(parsed);
             return;
         }
+        if (command.equals("announcements")) {
+            announcements(parsed);
+            return;
+        }
         if (!command.equals("scan")) {
             System.err.println("Unknown command: " + command);
             System.err.println("Try: scan [--query \"...\"] [--no-screener] [--market] [--limit N] [--top N] [--all]"
                     + " | bases | profiles [--symbol S] [--max-pages N] [--max-other-pages N] | markets [--institutional]"
                     + " | summary --symbol S [--call YYYY-MM] [--again] | marketwatch [--no-bars]"
-                    + " | industries [--max-age-days N] [--limit N]");
+                    + " | industries [--max-age-days N] [--limit N]"
+                    + " | announcements [--days N] [--remark]");
             System.exit(2);
         }
 
@@ -226,11 +234,6 @@ public final class CanSlimMain {
         }
     }
 
-    /**
-     * Refreshes the company profiles the Candles and Calls page shows. A run that read nothing because
-     * screener.in refused leaves a failing status for the evening log; one that simply had nothing due, or
-     * stopped after reading some, does not: what is left is picked up on a later night.
-     */
     /** NSE's industry classification for the NSE-listed stocks that are due, at NSE's pace. */
     private static void industries(Args parsed) {
         AppConfig config = AppConfig.load();
@@ -249,6 +252,33 @@ public final class CanSlimMain {
         }
     }
 
+    /** NSE's corporate announcements: the days not yet read, or, with --remark, every mark worked out again. */
+    private static void announcements(Args parsed) {
+        AppConfig config = AppConfig.load();
+        try (AppContext context = new AppContext(config)) {
+            if (parsed.flag("remark")) {
+                com.stockanalyzer.announcements.AnnouncementMarker marker =
+                        new com.stockanalyzer.announcements.AnnouncementMarker();
+                int changed = context.announcementRepository().remark(marker::mark);
+                System.out.printf("NSE announcements: %d marks changed%n", changed);
+                return;
+            }
+            com.stockanalyzer.announcements.AnnouncementPoller.Result result = context.announcementPoller()
+                    .poll(parsed.integer("days", config.nseAnnouncementsDays()));
+            System.out.printf("NSE announcements: %d days due, %d read (%d announcements), %d failed%s%n",
+                    result.daysDue(), result.daysRead(), result.announcements(), result.failures(),
+                    result.stopped() ? "; stopped, the rest left for the next run" : "");
+            if (result.stopped() || (result.daysDue() > 0 && result.daysRead() == 0)) {
+                System.exit(1);
+            }
+        }
+    }
+
+    /**
+     * Refreshes the company profiles the Candles and Calls page shows. A run that read nothing because
+     * screener.in refused leaves a failing status for the evening log; one that simply had nothing due, or
+     * stopped after reading some, does not: what is left is picked up on a later night.
+     */
     private static void profiles(Args parsed) {
         AppConfig config = AppConfig.load();
         boolean one = parsed.has("symbol");

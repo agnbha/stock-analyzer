@@ -42,9 +42,11 @@ public final class SchemaMigrator {
                           applied_at INTEGER NOT NULL
                         )""");
             }
-            int current = currentVersion(connection);
-            for (Map.Entry<Integer, List<String>> migration : migrations().entrySet()) {
-                if (migration.getKey() <= current || migration.getKey() > target) {
+            // Every migration not yet applied, not only those above the newest applied: two branches that each added
+            // one can be merged in either order, and the one merged second still runs.
+            java.util.Set<Integer> applied = appliedVersions(connection);
+            for (Map.Entry<Integer, List<String>> migration : new java.util.TreeMap<>(migrations()).entrySet()) {
+                if (applied.contains(migration.getKey()) || migration.getKey() > target) {
                     continue;
                 }
                 log.info("Applying schema migration v{}", migration.getKey());
@@ -63,11 +65,16 @@ public final class SchemaMigrator {
         });
     }
 
-    private int currentVersion(Connection connection) throws SQLException {
+    /** The versions this database has had applied: every one up to the newest, unless two were merged out of order. */
+    private java.util.Set<Integer> appliedVersions(Connection connection) throws SQLException {
+        java.util.Set<Integer> applied = new java.util.HashSet<>();
         try (Statement statement = connection.createStatement();
-             ResultSet rs = statement.executeQuery("SELECT COALESCE(MAX(version), 0) FROM schema_migration")) {
-            return rs.next() ? rs.getInt(1) : 0;
+             ResultSet rs = statement.executeQuery("SELECT version FROM schema_migration")) {
+            while (rs.next()) {
+                applied.add(rs.getInt(1));
+            }
         }
+        return applied;
     }
 
     private Map<Integer, List<String>> migrations() {
@@ -108,6 +115,7 @@ public final class SchemaMigrator {
         all.put(34, v34());
         all.put(35, v35());
         all.put(36, v36());
+        all.put(37, v37());
         return all;
     }
 
@@ -135,6 +143,38 @@ public final class SchemaMigrator {
                 LEFT JOIN nse_industry n ON n.instrument_id = i.id
                 LEFT JOIN company_profile p ON p.instrument_id = i.id
                 LEFT JOIN sector s ON s.code = COALESCE(n.sector_code, p.sector_code)""");
+    }
+
+    /**
+     * v37: NSE's corporate announcements ({@code nse_announcement}: each filing with NSE's subject, its one line, its
+     * summary where NSE gives one, the document's link, and its green or red mark with the reason for it), and when each
+     * day's list was last read ({@code nse_announcement_day}), so a run can tell which days still need reading.
+     */
+    private List<String> v37() {
+        return List.of("""
+                CREATE TABLE nse_announcement (
+                  seq_id TEXT PRIMARY KEY,
+                  symbol TEXT NOT NULL,
+                  company TEXT,
+                  isin TEXT,
+                  category TEXT NOT NULL,
+                  announced_at INTEGER NOT NULL,
+                  day TEXT NOT NULL,
+                  one_liner TEXT,
+                  summary TEXT,
+                  file_url TEXT,
+                  file_size TEXT,
+                  marker INTEGER NOT NULL,
+                  marker_reason TEXT,
+                  fetched_at INTEGER NOT NULL
+                ) WITHOUT ROWID""",
+                "CREATE INDEX nse_announcement_time ON nse_announcement(announced_at)",
+                "CREATE INDEX nse_announcement_symbol ON nse_announcement(symbol, announced_at)", """
+                CREATE TABLE nse_announcement_day (
+                  day TEXT PRIMARY KEY,
+                  read_at INTEGER NOT NULL,
+                  announcements INTEGER NOT NULL
+                ) WITHOUT ROWID""");
     }
 
     /**

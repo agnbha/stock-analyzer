@@ -81,6 +81,9 @@ class GrafanaDashboardQueryTest {
                         // Market Watch: two indices picked (a repeated chart gets one).
                         .replace("${index:sqlstring}", "'NIFTY 50','SENSEX'")
                         .replace("${sector:sqlstring}", "'Chemicals','Unclassified'")
+                        .replace("${symbol:sqlstring}", "'__all'")
+                        .replace("${category:sqlstring}", "'__all'")
+                        .replace("${impact:sqlstring}", "'__all'")
                         // Liquidity and Float: the amount and the share picked.
                         .replace("$min_value_cr", "8")
                         .replace("$max_float_pct", "25")
@@ -118,7 +121,7 @@ class GrafanaDashboardQueryTest {
      * offer to add one.
      */
     private static final Set<String> MARKET_WIDE = Set.of("08-markets.json", "09-institutional.json",
-            "10-market-watch.json");
+            "10-market-watch.json", "12-announcements.json");
 
     @Test
     @DisplayName("a market-wide page draws no notes or calls: its built-in layer is off and it has no other")
