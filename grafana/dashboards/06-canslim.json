@@ -2741,7 +2741,7 @@
       },
       "options": {
         "mode": "html",
-        "content": "<div style=\"display: flex; flex-wrap: wrap; gap: 8px; align-items: center;\">\n<a href=\"/d/stockanalyzer-canslim/can-slim?${symbol:queryparam}&${sector:queryparam}&var-frame=daily&${__url_time_range}\" title=\"A candle a day on the chart above\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${daily_look}\">Daily</a>\n<a href=\"/d/stockanalyzer-canslim/can-slim?${symbol:queryparam}&${sector:queryparam}&var-frame=weekly&${__url_time_range}\" title=\"A candle a week on the chart above, Monday to Friday\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${weekly_look}\">Weekly</a>\n<span style=\"color: rgba(128, 128, 128, 0.6); padding: 0px 6px;\">|</span>\n<a href=\"/d/stockanalyzer-candles/candles-and-calls?${symbol:queryparam}\" title=\"$symbol on Candles and Calls: minute and weekly candles, with the calls you took\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Candles and Calls</a>\n<a href=\"/d/stockanalyzer-trend/stock-trend?${symbol:queryparam}\" title=\"$symbol on Stock Trend: daily candles and moving averages, RSI, supports and resistances\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Stock Trend</a>\n<a href=\"/d/stockanalyzer-company/company-details?${symbol:queryparam}\" title=\"$symbol on Company Details: everything read from screener.in, results, shareholding, peers\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Company Details</a>\n</div>",
+        "content": "<div style=\"display: flex; flex-wrap: wrap; gap: 8px; align-items: center;\">\n<a href=\"/d/stockanalyzer-canslim/can-slim?${symbol:queryparam}&${sector:queryparam}&var-frame=daily&${__url_time_range}\" title=\"A candle a day on the chart above\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${daily_look}\">Daily</a>\n<a href=\"/d/stockanalyzer-canslim/can-slim?${symbol:queryparam}&${sector:queryparam}&var-frame=weekly&${__url_time_range}\" title=\"A candle a week on the chart above, Monday to Friday\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${weekly_look}\">Weekly</a>\n<span style=\"color: rgba(128, 128, 128, 0.6); padding: 0px 6px;\">|</span>\n<a href=\"/d/stockanalyzer-candles/candles-and-calls?${symbol:queryparam}\" title=\"$symbol on Candles and Calls: minute and weekly candles, with the calls you took\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Candles and Calls</a>\n<a href=\"/d/stockanalyzer-trend/stock-trend?${symbol:queryparam}\" title=\"$symbol on Stock Trend: daily candles and moving averages, RSI, supports and resistances\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Stock Trend</a>\n<a href=\"/d/stockanalyzer-company/company-details?${symbol:queryparam}\" title=\"$symbol on Company Details: everything read from screener.in, results, shareholding, peers\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Company Details</a>\n<a href=\"/d/stockanalyzer-announcements/announcements?${symbol:queryparam}\" title=\"$symbol on Announcements: what the company has told the exchange over the last 3 months, newest first, with a green or red mark\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Company Announcements</a>\n</div>",
         "code": {
           "language": "plaintext",
           "showLineNumbers": false,
@@ -3326,5 +3326,39 @@
         ]
       }
     }
-  ]
+  ],
+  "timepicker": {
+    "quick_ranges": [
+      {
+        "display": "Last 7 days",
+        "from": "now-7d",
+        "to": "now"
+      },
+      {
+        "display": "Last 30 days",
+        "from": "now-30d",
+        "to": "now"
+      },
+      {
+        "display": "Last 3 months",
+        "from": "now-3M",
+        "to": "now"
+      },
+      {
+        "display": "Last 6 months",
+        "from": "now-6M",
+        "to": "now"
+      },
+      {
+        "display": "Last 1 year",
+        "from": "now-1y",
+        "to": "now"
+      },
+      {
+        "display": "Last 2 years",
+        "from": "now-2y",
+        "to": "now"
+      }
+    ]
+  }
 }

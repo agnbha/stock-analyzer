@@ -12,7 +12,7 @@
   "graphTooltip": 1,
   "schemaVersion": 39,
   "time": {
-    "from": "now-7d",
+    "from": "now-3M",
     "to": "now"
   },
   "refresh": "15m",
@@ -56,6 +56,42 @@
       "asDropdown": false,
       "tags": [],
       "tooltip": "One company's profile, results, holdings and filings"
+    },
+    {
+      "title": "Bonds and Commodities",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/stockanalyzer-markets/bonds-and-commodities",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": "US Treasury yields, crude oil, gold and silver"
+    },
+    {
+      "title": "Institutional Investment",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/stockanalyzer-institutional/institutional-investment",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": "FPI, FII and DII flows, and their index-futures positions"
+    },
+    {
+      "title": "Market Watch",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/stockanalyzer-marketwatch/market-watch",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": "Net new 52-week highs for the main indices, and their positive and negative bias"
     }
   ],
   "templating": {
@@ -93,8 +129,8 @@
           "type": "frser-sqlite-datasource",
           "uid": "stock-analyzer-sqlite"
         },
-        "query": "SELECT DISTINCT a.symbol FROM nse_announcement a\nWHERE a.symbol IS NOT NULL\n  AND COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n  WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') IN (${sector:sqlstring})\nORDER BY a.symbol",
-        "definition": "SELECT DISTINCT a.symbol FROM nse_announcement a\nWHERE a.symbol IS NOT NULL\n  AND COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n  WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') IN (${sector:sqlstring})\nORDER BY a.symbol",
+        "query": "SELECT DISTINCT symbol FROM (\n  SELECT i.symbol, COALESCE(v.sector, 'Unclassified') AS sector\n  FROM instrument i LEFT JOIN v_instrument_sector v ON v.instrument_id = i.id\n  WHERE i.segment = 'CASH'\n  UNION\n  SELECT a.symbol, 'Unclassified' FROM nse_announcement a\n  WHERE a.symbol IS NOT NULL AND NOT EXISTS (SELECT 1 FROM instrument i WHERE i.symbol = a.symbol AND i.segment = 'CASH')\n)\nWHERE sector IN (${sector:sqlstring})\nORDER BY symbol",
+        "definition": "SELECT DISTINCT symbol FROM (\n  SELECT i.symbol, COALESCE(v.sector, 'Unclassified') AS sector\n  FROM instrument i LEFT JOIN v_instrument_sector v ON v.instrument_id = i.id\n  WHERE i.segment = 'CASH'\n  UNION\n  SELECT a.symbol, 'Unclassified' FROM nse_announcement a\n  WHERE a.symbol IS NOT NULL AND NOT EXISTS (SELECT 1 FROM instrument i WHERE i.symbol = a.symbol AND i.segment = 'CASH')\n)\nWHERE sector IN (${sector:sqlstring})\nORDER BY symbol",
         "refresh": 1,
         "includeAll": true,
         "multi": true,
@@ -108,7 +144,7 @@
             "$__all"
           ]
         },
-        "description": "The companies to show: those that have filed an announcement, in the sectors picked.",
+        "description": "The companies to show, in the sectors picked: every stock the database holds, and any other company that has filed. One with no filings in the range shows an empty list, so a link from another page always lands on the company it names.",
         "allValue": "'__all'"
       },
       {
@@ -266,7 +302,7 @@
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
       },
-      "description": "How many announcements match the boxes at the top over the time range picked, and how many of them are marked green (good news for how the company looks) and red (bad news). The rest are routine filings or say nothing either way.",
+      "description": "How many announcements match the boxes at the top over the time range picked, and how many of them are marked green (good news for how the company looks) and red (bad news). The rest are routine filings or say nothing either way. Click a number to set the Impact box to match: Positive to the green ones, Negative to the red, Announcements back to all of them; the other boxes and the time range stay as they are.",
       "options": {
         "reduceOptions": {
           "calcs": [
@@ -295,6 +331,24 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "Announcements"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Show every announcement: green, red and neither",
+                    "url": "/d/stockanalyzer-announcements/announcements?orgId=1&${sector:queryparam}&${symbol:queryparam}&${category:queryparam}&var-impact=All&${__url_time_range}",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "Positive"
             },
             "properties": [
@@ -304,6 +358,16 @@
                   "mode": "fixed",
                   "fixedColor": "green"
                 }
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Show only the green ones",
+                    "url": "/d/stockanalyzer-announcements/announcements?orgId=1&${sector:queryparam}&${symbol:queryparam}&${category:queryparam}&var-impact=1&${__url_time_range}",
+                    "targetBlank": false
+                  }
+                ]
               }
             ]
           },
@@ -319,6 +383,16 @@
                   "mode": "fixed",
                   "fixedColor": "red"
                 }
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Show only the red ones",
+                    "url": "/d/stockanalyzer-announcements/announcements?orgId=1&${sector:queryparam}&${symbol:queryparam}&${category:queryparam}&var-impact=-1&${__url_time_range}",
+                    "targetBlank": false
+                  }
+                ]
               }
             ]
           }
@@ -684,5 +758,34 @@
         }
       ]
     }
-  ]
+  ],
+  "timepicker": {
+    "quick_ranges": [
+      {
+        "display": "Last 7 days",
+        "from": "now-7d",
+        "to": "now"
+      },
+      {
+        "display": "Last 30 days",
+        "from": "now-30d",
+        "to": "now"
+      },
+      {
+        "display": "Last 3 months",
+        "from": "now-3M",
+        "to": "now"
+      },
+      {
+        "display": "Last 6 months",
+        "from": "now-6M",
+        "to": "now"
+      },
+      {
+        "display": "Last 1 year",
+        "from": "now-1y",
+        "to": "now"
+      }
+    ]
+  }
 }
