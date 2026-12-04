@@ -65,6 +65,7 @@ class DatedJobLogsTest {
                 "the daemon's live view redirects even from a terminal");
         assertTrue(Files.readString(OPS.resolve("bin/screener-sweep.sh")).contains("use_dated_logs sweep\n"));
         assertTrue(Files.readString(OPS.resolve("bin/announcements.sh")).contains("use_dated_logs announcements\n"));
+        assertTrue(Files.readString(OPS.resolve("bin/backup.sh")).contains("use_dated_logs backup\n"));
         String common = Files.readString(OPS.resolve("bin/common.sh"));
         assertTrue(common.contains("dated-logs.sh"), "common.sh brings the helper in for every job");
         assertFalse(common.contains("LOG_DIR=\"$REPO_ROOT/logs\""), "the logs folder is set in one place");
@@ -77,6 +78,7 @@ class DatedJobLogsTest {
         assertFallback("marketday", "market-day");
         assertFallback("sweep", "sweep");
         assertFallback("announcements", "announcements");
+        assertFallback("backup", "backup");
     }
 
     private static void assertFallback(String plist, String folder) throws IOException {
