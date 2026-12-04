@@ -437,8 +437,8 @@ the amount in the **Largest position** box at the top (kept only in the page's a
 blank, your largest buy order of the last 90 days in the journal, an order's fills together, across the accounts.
 
 **CAN SLIM** — the market's direction and distribution-day count across the
-top, then two lists: breakouts and setups about to break out (stocks that passed
-the screener.in query), and rallies that have ended (stop losses, heavy-volume
+top, then the lists: breakouts and setups about to break out (stocks that passed
+the screener.in query) side by side with the strong charts the buy rules do not flag, and rallies that have ended (stop losses, heavy-volume
 breaks of the 50-day average, climax runs). Click a symbol for its daily chart
 with the 50- and 200-day averages, the pivot and every scan's reading of it; the
 full score sheet, letter by letter, is at the bottom. The **Daily** and **Weekly**
@@ -459,9 +459,13 @@ figures as on Company Details, stand on the day its results were filed: the firs
 NSE's feed and the latest filings screener.in lists for the company (a notice of the meeting, a trading-window closure, a
 call transcript or a newspaper copy does not count). A quarter with no such filing held is drawn **pale, at the latest day
 the rules allow**: 45 days after the quarter ends, 60 after March (the year's results), so the market may have heard
-weeks earlier; NSE's feed fills in the true day for every result from the day it was first read. The lines are NSE's
-announcements, green and red as on the Announcements page and grey for the rest (before NSE's feed was first read, the
-filings screener.in lists, unmarked), and a purple one per quarter naming it and its figures. Hover a line to read it.
+weeks earlier; NSE's feed fills in the true day for every result from the day it was first read. The announcements and
+the results are gathered into **windows** of a few days (about a sixtieth of the range shown, so six days on a year; one
+day on three months or less). A window with anything in it is shaded, with a coloured bar at the foot of the chart as wide
+as the window: hover the bar to read everything in it together, in order, each with its time (at most 15, then how many
+more). It is red when any of it is bad news, green when any is good news (as marked on the Announcements page), purple for
+results with neither, and grey otherwise; before NSE's feed was first read, the filings are the ones screener.in lists,
+unmarked.
 
 The chart boxes the **bases**: a translucent yellow rectangle from the bar of a base's high (its pivot) to the day the base
 ended, between the pivot and the lowest low inside it, so its height is the depth the scan reports. A box is drawn for the
