@@ -151,7 +151,7 @@ What each tab needs:
 | Institutional Investment | the FPI, FII and DII flows and positions | `CanSlimMain markets` (or `evening.sh`) |
 | Market Watch | the indices' members and own bars, every stock's bars two years back, the breadth | `CanSlimMain marketwatch` (or `evening.sh`) |
 | Liquidity and Float | the daily bars; the companies' screener.in pages for the shareholding | `CanSlimMain scan --market` (or `evening.sh`), `ops/bin/screener-sweep.sh` |
-| Company Details | the companies' screener.in pages | `ops/bin/screener-sweep.sh`, `CanSlimMain profiles --symbol S` |
+| Company Details | the companies' screener.in pages | `ops/bin/screener-sweep.sh`, `ops/bin/company.sh details S` |
 | Announcements | NSE's announcements feed | `CanSlimMain announcements` (every 15 minutes, `ops/bin/announcements.sh`) |
 
 With a single session ingested and no trades, expect one candle in the daily
@@ -340,7 +340,9 @@ They come from the company's public page, which `evening.sh` no longer reads: `o
 the next PAGES of them (600 each weekday from 09:00, by `com.stockanalyzer.sweep`, enough to come round the whole market once a week; a hand run takes any number, default
 100), one every 20 seconds because screener.in refuses a faster pace, in a rotation over every stock the database holds. Never-read companies come first (those you have traded ahead of the rest),
 then the oldest copies, and a company just read goes to the back of the line, so none is read twice before all the
-others have been, over as many runs as it takes. `profiles --symbol RELIANCE` reads one now. Until a company has been
+others have been, over as many runs as it takes. **Fetch company details**, at the top of Company Details, shows the
+command that reads the company picked now (`ops/bin/company.sh details RELIANCE`, which runs `CanSlimMain profiles
+--symbol RELIANCE`): Grafana cannot run it, so paste it into Terminal on the Mac and refresh the page. Until a company has been
 read its panels are empty, and **Read on** says how old each copy is, since nothing refreshes them on a schedule.
 
 *Announcements and concalls.* After the shareholding, Company Details lists the company's five latest filings as its
@@ -351,8 +353,10 @@ recordings.
 
 Under them is screener.in's AI summary of the latest call, its headings and the points under each, as written. Those
 are read on request only: the screener.in account may open ten summaries in thirty days, and the same allowance serves
-your own reading on the site. `CanSlimMain summary --symbol INFY` reads the latest call's (`--call 2026-07` another
-listed call; one already held is not read again unless `--again`) and says how many of the ten are used. It needs the
+your own reading on the site. **Fetch concall summary**, under the summary and beside that warning, shows the command
+for the company picked, to paste into Terminal on the Mac: `ops/bin/company.sh summary INFY` (which runs `CanSlimMain
+summary --symbol INFY`) reads the latest call's (`--call 2026-07` another listed call; one already held is not read
+again unless `--again`) and says how many of the ten are used. It needs the
 signed-in session: sign in at screener.in in a browser, copy the `sessionid` cookie, and put
 `SCREENER_SESSION_ID=...` in `~/.stock-analyzer.env`; when it expires the command says so (exit status 3).
 

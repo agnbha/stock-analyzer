@@ -52,7 +52,9 @@ and asks once more, and stops at a second one in a row; the company it was refus
 hundred pages take about half an hour. `SCREENER_SWEEP_STOP_BY=15:20` (set in the plist) cuts the page count to what fits
 before that time and makes a run that starts after it do nothing, so a late start (a machine that was asleep at 09:00)
 never overlaps the 15:35 evening batch, whose scan reads company pages at its own, faster pace. Only one sweep runs at a
-time. `CanSlimMain profiles --symbol S` still reads one named company straight away.
+time. `ops/bin/company.sh details S` still reads one named company straight away (`CanSlimMain profiles --symbol S`,
+with `~/.stock-analyzer.env` loaded as the jobs load it), and `ops/bin/company.sh summary S` its latest concall summary,
+one of the ten screener.in allows in thirty days; Company Details shows both commands for the company picked.
 
 ## Why the evening order is what it is
 
