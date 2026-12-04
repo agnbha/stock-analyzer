@@ -448,6 +448,17 @@ lowest low, the last close and the week's volume. The averages stay the 50- and
 200-day ones, as they stood at the week's last session, and a buy or sell signal
 marks the week it fell in.
 
+**Results and announcements**, under the buttons: what the company told the market, on the same days as the candles
+(both charts' axes are the same width, so a day on one is straight above the same day on the other), to read a swing
+against the news that came with it. A quarter's **revenue** (left axis) and **net profit** (right axis), screener.in's
+figures as on Company Details, stand on the day its results were filed: the first results filing after the quarter, among
+NSE's feed and the latest filings screener.in lists for the company (a notice of the meeting, a trading-window closure, a
+call transcript or a newspaper copy does not count). A quarter with no such filing held is drawn **pale, at the latest day
+the rules allow**: 45 days after the quarter ends, 60 after March (the year's results), so the market may have heard
+weeks earlier; NSE's feed fills in the true day for every result from the day it was first read. The lines are NSE's
+announcements, green and red as on the Announcements page and grey for the rest (before NSE's feed was first read, the
+filings screener.in lists, unmarked), and a purple one per quarter naming it and its figures. Hover a line to read it.
+
 The chart boxes the **bases**: a translucent yellow rectangle from the bar of a base's high (its pivot) to the day the base
 ended, between the pivot and the lowest low inside it, so its height is the depth the scan reports. A box is drawn for the
 base the stock is in now (to the latest bar) and for each base a breakout cleared (to the breakout day), so a stock that
