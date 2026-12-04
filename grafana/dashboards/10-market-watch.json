@@ -527,7 +527,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 70
+                "value": 75
               }
             ]
           },
@@ -551,7 +551,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 70
+                "value": 80
               }
             ]
           },
@@ -563,7 +563,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 70
+                "value": 80
               }
             ]
           },
@@ -591,7 +591,7 @@
               },
               {
                 "id": "custom.width",
-                "value": 130
+                "value": 140
               }
             ]
           },
@@ -604,10 +604,6 @@
               {
                 "id": "displayName",
                 "value": "Above"
-              },
-              {
-                "id": "custom.width",
-                "value": 65
               }
             ]
           },
@@ -620,10 +616,6 @@
               {
                 "id": "displayName",
                 "value": "Below"
-              },
-              {
-                "id": "custom.width",
-                "value": 65
               }
             ]
           },
