@@ -64,8 +64,10 @@ class GrafanaDashboardQueryTest {
                 checked++;
                 // Template variables are substituted by Grafana before the query
                 // runs. Substitute all of them, or a query referencing an unknown
-                // one still parses and silently proves nothing.
-                String executable = sql
+                // one still parses and silently proves nothing. A box with a custom
+                // All value is left on All, the way the page opens, and gets that
+                // value exactly as written: Grafana does not format it.
+                String executable = allPicked(root, sql)
                         // Multi-value variables are interpolated by Grafana with a
                         // format suffix; the SQL form yields a quoted list.
                         .replace("${session:sqlstring}", "'2026-08-27','2026-08-28'")
@@ -81,9 +83,6 @@ class GrafanaDashboardQueryTest {
                         // Market Watch: two indices picked (a repeated chart gets one).
                         .replace("${index:sqlstring}", "'NIFTY 50','SENSEX'")
                         .replace("${sector:sqlstring}", "'Chemicals','Unclassified'")
-                        .replace("${symbol:sqlstring}", "'__all'")
-                        .replace("${category:sqlstring}", "'__all'")
-                        .replace("${impact:sqlstring}", "'__all'")
                         // Liquidity and Float: the amount and the share picked.
                         .replace("$min_value_cr", "8")
                         .replace("$max_float_pct", "25")
@@ -391,6 +390,42 @@ class GrafanaDashboardQueryTest {
             assertFalse(content.contains("\"datasource\": null"),
                     file.getFileName() + " has a panel with no datasource");
         }
+    }
+
+    /**
+     * Grafana puts a box's custom All value into the query exactly as written: no :sqlstring quotes, no escaping. One
+     * that stands in a SQL list must therefore carry its own quotes, or "All" becomes a bare word SQLite reads as a
+     * column, and every panel on the page fails with "no such column".
+     */
+    @Test
+    @DisplayName("a custom All value used in SQL is a quoted string, since Grafana puts it in as written")
+    void customAllValuesAreQuoted() throws Exception {
+        int checked = 0;
+        for (Path file : dashboardFiles()) {
+            JsonNode root = JsonMapper.INSTANCE.readTree(Files.readString(file));
+            for (JsonNode variable : root.path("templating").path("list")) {
+                String all = variable.path("allValue").asText("");
+                if (!variable.path("includeAll").asBoolean() || all.isEmpty()) {
+                    continue;
+                }
+                checked++;
+                assertTrue(all.matches("'[^']*'"), file.getFileName() + ": variable '" + variable.path("name").asText()
+                        + "' has the All value " + all + ", which goes into the SQL unquoted; write it as '" + all + "'");
+            }
+        }
+        assertTrue(checked >= 3, "expected Announcements' three boxes with a custom All, found " + checked);
+    }
+
+    /** Each box in the dashboard that has a custom All value, put into the SQL the way Grafana does with All picked. */
+    private static String allPicked(JsonNode root, String sql) {
+        for (JsonNode variable : root.path("templating").path("list")) {
+            String all = variable.path("allValue").asText("");
+            if (variable.path("includeAll").asBoolean() && !all.isEmpty()) {
+                String name = Pattern.quote(variable.path("name").asText());
+                sql = sql.replaceAll("\\$\\{" + name + "(:[a-z]+)?\\}", Matcher.quoteReplacement(all));
+            }
+        }
+        return sql;
     }
 
     @Test

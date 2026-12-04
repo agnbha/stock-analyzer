@@ -39,7 +39,8 @@ class AnnouncementsDashboardTest {
     private static final Path DASHBOARDS = Path.of("grafana", "dashboards");
     private static final ZoneId IST = ZoneId.of("Asia/Kolkata");
     private static final LocalDate DAY = LocalDate.of(2026, 12, 2);
-    private static final String ALL = "'__all'";
+    /** All picked in a box: Grafana puts in the box's own All value as written (see {@link #picked}). */
+    private static final String ALL = "<All>";
     private static final String ALL_SECTORS = "'Chemicals','Financial Services','Unclassified'";
 
     @TempDir
@@ -139,7 +140,10 @@ class AnnouncementsDashboardTest {
         dashboard("12-announcements.json").path("templating").path("list")
                 .forEach(v -> variables.put(v.path("name").asText(), v));
         assertEquals(List.of("sector", "symbol", "category", "impact"), new ArrayList<>(variables.keySet()));
-        assertEquals("__all", variables.get("symbol").path("allValue").asText(), "All is one word, not 2,000 names");
+        for (String box : List.of("symbol", "category", "impact")) {
+            assertEquals("'__all'", variables.get(box).path("allValue").asText(),
+                    box + ": All is one word, not 2,000 names, and quoted, since Grafana puts it in as written");
+        }
         assertEquals("Unclassified", select(variables.get("sector").path("query").asText()).getLast());
         assertEquals(List.of("ACME"), select(variables.get("symbol").path("query").asText()
                 .replace("${sector:sqlstring}", "'Chemicals'")));
@@ -176,8 +180,9 @@ class AnnouncementsDashboardTest {
         long from = DAY.minusDays(7).atStartOfDay(IST).toEpochSecond();
         String sql = found.path("targets").get(0).path("rawQueryText").asText()
                 .replace("$__from/1000", String.valueOf(from)).replace("$__to/1000", String.valueOf(to))
-                .replace("${sector:sqlstring}", sectors).replace("${symbol:sqlstring}", symbols)
-                .replace("${category:sqlstring}", categories).replace("${impact:sqlstring}", impact);
+                .replace("${sector:sqlstring}", sectors).replace("${symbol:sqlstring}", picked("symbol", symbols))
+                .replace("${category:sqlstring}", picked("category", categories))
+                .replace("${impact:sqlstring}", picked("impact", impact));
         assertTrue(!sql.contains("$"), sql);
         return database.read(connection -> {
             List<Map<String, Object>> rows = new ArrayList<>();
@@ -193,6 +198,18 @@ class AnnouncementsDashboardTest {
             }
             return rows;
         });
+    }
+
+    /**
+     * What Grafana puts in for a box: the values picked, quoted by :sqlstring, or with All picked the box's allValue
+     * exactly as the dashboard writes it, since Grafana applies no format to a custom All value.
+     */
+    private static String picked(String box, String values) throws IOException {
+        if (!ALL.equals(values)) {
+            return values;
+        }
+        return StreamSupport.stream(dashboard("12-announcements.json").path("templating").path("list").spliterator(), false)
+                .filter(v -> v.path("name").asText().equals(box)).findFirst().orElseThrow().path("allValue").asText();
     }
 
     private List<String> select(String sql) {
