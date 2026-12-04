@@ -61,7 +61,7 @@ class ScreenerSweepScheduleTest {
 
         assertTrue(pages >= 1, "pages: " + pages);
         LocalTime done = LocalTime.of(9, 0).plus(Duration.ofSeconds(pages * 20L));
-        assertTrue(done.isBefore(stopBy), "400 pages from 09:00 should end by " + done + ", before the stop-by " + stopBy);
+        assertTrue(done.isBefore(stopBy), pages + " pages from 09:00 should end by " + done + ", before the stop-by " + stopBy);
 
         Map<?, ?> eveningAt = (Map<?, ?>) ((List<?>) plist(EVENING).get("StartCalendarInterval")).get(0);
         LocalTime evening = LocalTime.of((Integer) eveningAt.get("Hour"), (Integer) eveningAt.get("Minute"));

@@ -5,12 +5,13 @@
   <key>Label</key>
   <string>com.stockanalyzer.sweep</string>
 
-  <!-- 400 company pages a weekday, one every 20 seconds: about 2 h 15 min. The second argument is the page count. -->
+  <!-- 600 company pages a weekday, one every 20 seconds: about 3 h 20 min, so 09:00 to about 12:20. 600 a weekday is 3,000 a
+       week, more than the 2,600-odd NSE stocks, so the rotation comes round once a week. The second argument is the page count. -->
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>
     <string>/Users/agnibhanath/projects/stock-analyzer/ops/bin/screener-sweep.sh</string>
-    <string>400</string>
+    <string>600</string>
   </array>
 
   <key>WorkingDirectory</key>

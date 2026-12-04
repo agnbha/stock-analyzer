@@ -337,7 +337,7 @@ face value, and the 52-week range), revenue and net profit for the last eight qu
 and three years, who holds the shares over the same quarters (promoters, FII, DII, public), and what the company does.
 
 They come from the company's public page, which `evening.sh` no longer reads: `ops/bin/screener-sweep.sh [PAGES]` reads
-the next PAGES of them (400 each weekday from 09:00, by `com.stockanalyzer.sweep`; a hand run takes any number, default
+the next PAGES of them (600 each weekday from 09:00, by `com.stockanalyzer.sweep`, enough to come round the whole market once a week; a hand run takes any number, default
 100), one every 20 seconds because screener.in refuses a faster pace, in a rotation over every stock the database holds. Never-read companies come first (those you have traded ahead of the rest),
 then the oldest copies, and a company just read goes to the back of the line, so none is read twice before all the
 others have been, over as many runs as it takes. `profiles --symbol RELIANCE` reads one now. Until a company has been

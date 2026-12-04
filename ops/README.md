@@ -9,7 +9,7 @@ shift the hours in the plists to match a 09:15–15:30 session.
 | When | Job | What it runs | Why then |
 |---|---|---|---|
 | **08:58** Mon–Fri | `market-day.sh` | `MarketDayDaemon` | Starts before the open, makes sure the previous session is stored, and watches the day's purchases for their sell targets. Exits on its own after the close — this is a daily launch, not a service to keep alive. |
-| **09:00** Mon–Fri | `screener-sweep.sh 400` | `CanSlimMain profiles --sweep --max-pages 400` | Alongside the daemon, two minutes after it starts. Reads 400 screener.in company pages for the Company Details, one every 20 seconds (about 2 h 15 min), in a rotation over every stock; no broker login, so it takes nothing from the daemon's request budget. Stops by 15:20 whatever happens, so it never runs into the evening batch. See *Filling in company details* below. |
+| **09:00** Mon–Fri | `screener-sweep.sh 600` | `CanSlimMain profiles --sweep --max-pages 600` | Alongside the daemon, two minutes after it starts. Reads 600 screener.in company pages for the Company Details, one every 20 seconds (about 3 h 20 min, so until about 12:20), in a rotation over every stock; no broker login, so it takes nothing from the daemon's request budget. Stops by 15:20 whatever happens, so it never runs into the evening batch. See *Filling in company details* below. |
 | 09:15–15:30 | — | the daemon scans every 3 minutes, and every 10 seconds for a symbol you have traded today | Nothing manual. Poll → re-run the top-3 detector on the partial day → detect events → score → check purchases against their sell targets → redraw. Every symbol is scanned every 3 minutes (`monitor.poll.interval.seconds`); a symbol with a fill today, a buy or a sell, is scanned every 10 seconds (`monitor.active.poll.interval.seconds`) so a position is watched closely and its sell targets are announced within seconds. Every minute (`trades.live.import.interval.minutes`, 0 = off) it pulls the day's fills from the broker, so your buys and sells show on Candles and Calls while you trade, and a symbol moves to the faster scan within a minute of its first fill. The daemon logs how many traded symbols the day's request budget (`ingest.rate.limit.per.day`) has room for at that speed. |
 | ~15:32 | — | the daemon reconciles, clears its staging, and exits | Re-fetches the authoritative tape, writes the canonical rows through the same path the nightly job uses, and drops the staged rows it superseded. After this the day is consolidated. |
 | **15:35** Mon–Fri | `evening.sh` | ingest → log watchlist shortlist → evaluate → import fills → sync chart notes → capture → broker balance → day P&L → CAN SLIM scan → Market Watch | Right after the close. The daemon has reconciled the session and exited by about 15:33 (the script waits for it if not), and the day's fills are all in the broker's order list, which serves only the current day. |
@@ -21,7 +21,7 @@ shift the hours in the plists to match a 09:15–15:30 session.
 ## Filling in company details
 
 The evening batch does not read screener.in pages for the Company Details (it once did, a few a night). The sweep does,
-every weekday from 09:00 (`com.stockanalyzer.sweep.plist`, which runs `ops/bin/screener-sweep.sh 400`) alongside the
+every weekday from 09:00 (`com.stockanalyzer.sweep.plist`, which runs `ops/bin/screener-sweep.sh 600`) alongside the
 market-day daemon. It needs no broker login, so it takes nothing from the daemon's request budget. Run the script by hand
 to read more: `ops/bin/screener-sweep.sh [PAGES]` (default 100).
 
@@ -31,9 +31,10 @@ goes to the back of the line, so none is asked about twice before all the others
 that takes; run it again and it carries on. (The CAN SLIM scan is a separate reader: it reads, for its own C and A scores,
 the company pages of the stocks whose RS rating is 80 or more, up to 60 a night, most of them reused from earlier nights.)
 
-**How many.** At 400 a weekday that is about 2,000 a week, so the 2,600-odd NSE stocks come round in a little over a week
-and each copy is at most about a week and a half old once the first pass is done. With the scan's pages the day's total is
-about 400 to 460. Change the count in the plist (and reload it) to read more or fewer.
+**How many.** At 600 a weekday that is 3,000 a week, more than the 2,600-odd NSE stocks, so the rotation comes round once
+a week and each copy is at most a week old once the first pass is done. The 600 take about 3 h 20 min, so a 09:00 start
+ends around 12:20, well ahead of the 15:20 stop-by. With the scan's pages the day's total is about 600 to 660. Change the
+count in the plist (and reload it) to read more or fewer.
 
 **Pace.** screener.in answers a burst of about seven quick reads with HTTP 429 and then admits about one every ten seconds.
 The sweep reads one page every 20 seconds (`SCREENER_SWEEP_INTERVAL_MS`, never below 12000), waits 60 seconds after a 429
