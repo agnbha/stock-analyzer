@@ -95,7 +95,7 @@ class CanSlimNewsChartTest {
                         // September's results, on NSE's feed
                         {"n1", "ACME", "Outcome of Board Meeting", at(2026, 11, 4, 15),
                                 "Acme Ltd has informed the Exchange that the Board approved the financial results.", 0},
-                        {"n2", "ACME", "Bagging/Receiving of orders/contracts", at(2026, 11, 10, 12), "An order won.", 1},
+                        {"n2", "ACME", "Bagging/Receiving of orders/contracts", at(2026, 11, 10, 12), "An order won from M&M <large>.", 1},
                         {"n3", "ACME", "Action(s) taken or orders passed", at(2026, 11, 12, 18), "A tax demand.", -1},
                         {"n4", "OTHER", "Financial Result Updates", at(2026, 11, 1, 9), "Other's results.", 0}};
                 for (Object[] row : filings) {
@@ -157,43 +157,137 @@ class CanSlimNewsChartTest {
     }
 
     @Test
-    @DisplayName("lines for the announcements, by their mark, and one per quarter saying which it is; on this chart only")
-    void announcementLines() throws IOException {
-        Map<String, JsonNode> layers = new LinkedHashMap<>();
-        for (JsonNode layer : dashboard().path("annotations").path("list")) {
-            if (layer.has("filter")) {
-                layers.put(layer.path("name").asText(), layer);
-            }
-        }
-        assertEquals(List.of("Quarterly results", "Announcements: good news", "Announcements: bad news", "Announcements"),
+    @DisplayName("everything in a window of days is listed together on one bar, coloured by its worst news; on this chart only")
+    void announcementWindows() throws IOException {
+        Map<String, JsonNode> layers = layers();
+        assertEquals(List.of("News: bad", "News: good", "Quarterly results", "Announcements"),
                 new ArrayList<>(layers.keySet()));
         for (JsonNode layer : layers.values()) {
             assertEquals(List.of(CHART), StreamSupport.stream(layer.path("filter").path("ids").spliterator(), false)
                     .map(JsonNode::asInt).toList(), "drawn on the new chart, not across the candles");
             assertFalse(layer.path("filter").path("exclude").asBoolean());
             assertEquals(layer.path("target").path("queryText").asText(), layer.path("target").path("rawQueryText").asText());
-            assertEquals("time", layer.path("target").path("timeColumns").get(0).asText());
+            assertEquals(List.of("time", "timeEnd"), StreamSupport.stream(layer.path("target").path("timeColumns")
+                    .spliterator(), false).map(JsonNode::asText).toList(), "a window, from time to timeEnd");
             assertTrue(layer.path("enable").asBoolean());
         }
 
-        assertEquals(List.of("Bagging/Receiving of orders/contracts: An order won."),
-                texts(layers.get("Announcements: good news")));
-        assertEquals(List.of("Action(s) taken or orders passed: A tax demand."), texts(layers.get("Announcements: bad news")));
-        List<String> grey = texts(layers.get("Announcements"));
-        assertEquals(5, grey.size(), grey.toString());
-        assertTrue(grey.contains("Announcement under Regulation 30 (LODR)-Credit Rating: Rating reaffirmed."),
-                "screener.in's filings from before NSE's feed was read");
-        assertTrue(grey.stream().noneMatch(t -> t.contains("Other's results")), "only the stock charted");
-        assertTrue(grey.getLast().startsWith("Outcome of Board Meeting: "), grey.toString());
+        // A year shown: windows of six days, from midnight in India.
+        List<Map<String, Object>> bad = run(sql(layers, "News: bad"), "ACME", FROM, TO);
+        assertEquals(1, bad.size(), bad.toString());
+        assertEquals(LocalDate.of(2026, 11, 9).atStartOfDay(IST).toEpochSecond(), ((Number) bad.getFirst().get("time")).longValue());
+        assertEquals(LocalDate.of(2026, 11, 15).atStartOfDay(IST).toEpochSecond(),
+                ((Number) bad.getFirst().get("timeEnd")).longValue());
+        assertEquals(List.of("2 items", "10 Nov 12:00 Bagging/Receiving of orders/contracts: An order won from M&M <large>.",
+                "12 Nov 18:00 Action(s) taken or orders passed: A tax demand."), lines(bad.getFirst()),
+                "the good news and the bad in one window, in order: red, since one of them is bad");
+        String html = (String) bad.getFirst().get("text");
+        assertTrue(html.contains("M&amp;M &lt;large&gt;"), "NSE's line is text, never markup: " + html);
+        assertTrue(html.indexOf("color: #3aa76d;") < html.indexOf("color: #e02f44;"), "a green dot, then a red one");
 
-        List<String> quarters = texts(layers.get("Quarterly results"));
+        assertEquals(List.of(), run(sql(layers, "News: good"), "ACME", FROM, TO), "the only good news shares a red window");
+
+        List<List<String>> results = run(sql(layers, "Quarterly results"), "ACME", FROM, TO).stream().map(this::lines).toList();
         assertEquals(List.of(
-                "Dec 2025 quarter: revenue 100 crore, net profit 10 crore. The day it was reported is not known: drawn at "
-                        + "the latest the rules allow, 45 days after the quarter.",
-                "Mar 2026 quarter: revenue 120 crore, net profit 12 crore. The day it was reported is not known: drawn at "
-                        + "the latest the rules allow, 60 days after the quarter.",
-                "Jun 2026 quarter: revenue 130 crore, net profit -4 crore. Reported this day.",
-                "Sep 2026 quarter: revenue 150 crore, net profit 18 crore. Reported this day."), quarters);
+                List.of("1 item", "14 Feb Results, Dec 2025 quarter: revenue 100 crore, net profit 10 crore. The day it was "
+                        + "reported is not known: shown at the latest the rules allow, 45 days after the quarter."),
+                List.of("1 item", "30 May Results, Mar 2026 quarter: revenue 120 crore, net profit 12 crore. The day it was "
+                        + "reported is not known: shown at the latest the rules allow, 60 days after the quarter."),
+                List.of("2 items", "6 Aug Results, Jun 2026 quarter: revenue 130 crore, net profit -4 crore. Reported this day.",
+                        "6 Aug 16:00 Unaudited Financial Results For The Quarter Ended 30Th June, 2026: Acme Q1 results: revenue up."),
+                List.of("2 items", "4 Nov Results, Sep 2026 quarter: revenue 150 crore, net profit 18 crore. Reported this day.",
+                        "4 Nov 15:00 Outcome of Board Meeting: Acme Ltd has informed the Exchange that the Board approved the "
+                                + "financial results.")), results);
+
+        List<List<String>> other = run(sql(layers, "Announcements"), "ACME", FROM, TO).stream().map(this::lines).toList();
+        assertEquals(List.of(
+                List.of("1 item", "1 Jul 12:00 Announcement under Regulation 30 (LODR)-Credit Rating: Rating reaffirmed."),
+                List.of("1 item", "12 Aug 10:00 Announcement under Regulation 30 (LODR)-Earnings Call Transcript: Transcript "
+                        + "of the call on the financial results."),
+                List.of("1 item", "20 Oct 11:00 Board Meeting Intimation for To Consider And Approve The Financial Results For "
+                        + "The Quarter Ended 30Th September, 2026: Board meets on 4 Nov to approve results.")), other,
+                "screener.in's filings from before NSE's feed was read, unmarked; never another company's");
+    }
+
+    @Test
+    @DisplayName("a window is a day on a short range, and lists at most 15, saying how many more")
+    void shortRangeAndBusyWindows() throws IOException {
+        Map<String, JsonNode> layers = layers();
+        database.inTransaction(connection -> {
+            try (PreparedStatement n = connection.prepareStatement("INSERT INTO nse_announcement (id, symbol, company, "
+                    + "category, announced_at, text, file_url, marker, marker_reason, fetched_at) "
+                    + "VALUES (?, 'BUSY', 'Busy Ltd', 'Updates', ?, 'Routine.', NULL, 0, NULL, 0)")) {
+                for (int i = 0; i < 17; i++) {
+                    n.setString(1, "busy" + i);
+                    n.setLong(2, at(2026, 11, 25, 9) + i * 60L);
+                    n.executeUpdate();
+                }
+            }
+        });
+        List<Map<String, Object>> week = run(sql(layers, "Announcements"), "BUSY", LocalDate.of(2026, 11, 23),
+                LocalDate.of(2026, 11, 29));
+        assertEquals(1, week.size());
+        assertEquals(86400, ((Number) week.getFirst().get("timeEnd")).longValue() - ((Number) week.getFirst().get("time")).longValue(),
+                "a day: on a week, a day is wide enough to point at");
+        List<String> lines = lines(week.getFirst());
+        assertEquals("17 items", lines.getFirst());
+        assertEquals(17, lines.size(), "the count, 15 of them and a line for the rest");
+        assertEquals("25 Nov 09:14 Updates: Routine.", lines.get(15));
+        assertEquals("... and 2 more on the Announcements page", lines.getLast());
+    }
+
+    private Map<String, JsonNode> layers() throws IOException {
+        Map<String, JsonNode> layers = new LinkedHashMap<>();
+        for (JsonNode layer : dashboard().path("annotations").path("list")) {
+            if (layer.has("filter")) {
+                layers.put(layer.path("name").asText(), layer);
+            }
+        }
+        return layers;
+    }
+
+    private static String sql(Map<String, JsonNode> layers, String name) {
+        return layers.get(name).path("target").path("rawQueryText").asText();
+    }
+
+    /** A window's tooltip as its lines of text: what the reader sees, with the markup and the dots taken out. */
+    private List<String> lines(Map<String, Object> window) {
+        String html = (String) window.get("text");
+        List<String> lines = new ArrayList<>();
+        for (String block : html.split("</div>")) {
+            String text = block.replaceAll("<[^>]+>", "").replace("&#9679;", "").replace("&amp;", "&")
+                    .replace("&lt;", "<").replace("&gt;", ">").trim();
+            if (!text.isEmpty()) {
+                lines.add(text);
+            }
+        }
+        return lines;
+    }
+
+    @Test
+    @DisplayName("the buy signals and the strong charts the rules do not flag stand side by side, the same height")
+    void listsSideBySide() throws IOException {
+        JsonNode buys = panel(10).path("gridPos");
+        JsonNode strong = panel(12).path("gridPos");
+        assertEquals(List.of(0, 12, 12, 12), List.of(buys.path("x").asInt(), buys.path("w").asInt(),
+                strong.path("x").asInt(), strong.path("w").asInt()));
+        assertEquals(buys.path("y").asInt(), strong.path("y").asInt());
+        assertEquals(buys.path("h").asInt(), strong.path("h").asInt());
+        assertEquals(buys.path("y").asInt() + buys.path("h").asInt(), panel(11).path("gridPos").path("y").asInt(),
+                "the sell signals straight under them");
+        List<JsonNode> panels = new ArrayList<>();
+        dashboard().path("panels").forEach(panels::add);
+        for (int a = 0; a < panels.size(); a++) {
+            for (int b = a + 1; b < panels.size(); b++) {
+                JsonNode p = panels.get(a).path("gridPos");
+                JsonNode q = panels.get(b).path("gridPos");
+                assertTrue(p.path("x").asInt() + p.path("w").asInt() <= q.path("x").asInt()
+                        || q.path("x").asInt() + q.path("w").asInt() <= p.path("x").asInt()
+                        || p.path("y").asInt() + p.path("h").asInt() <= q.path("y").asInt()
+                        || q.path("y").asInt() + q.path("h").asInt() <= p.path("y").asInt(),
+                        "panels " + panels.get(a).path("id") + " and " + panels.get(b).path("id") + " overlap");
+            }
+        }
     }
 
     @Test
@@ -224,15 +318,14 @@ class CanSlimNewsChartTest {
         }
     }
 
-    private List<String> texts(JsonNode layer) {
-        return run(layer.path("target").path("rawQueryText").asText(), "ACME").stream()
-                .map(row -> (String) row.get("text")).toList();
+    private List<Map<String, Object>> run(String sql, String symbol) {
+        return run(sql, symbol, FROM, TO);
     }
 
-    private List<Map<String, Object>> run(String sql, String symbol) {
+    private List<Map<String, Object>> run(String sql, String symbol, LocalDate from, LocalDate to) {
         String executable = sql.replace("$symbol", symbol)
-                .replace("$__from/1000", String.valueOf(FROM.atStartOfDay(IST).toEpochSecond()))
-                .replace("$__to/1000", String.valueOf(TO.atTime(23, 59).atZone(IST).toEpochSecond()));
+                .replace("$__from/1000", String.valueOf(from.atStartOfDay(IST).toEpochSecond()))
+                .replace("$__to/1000", String.valueOf(to.atTime(23, 59).atZone(IST).toEpochSecond()));
         assertFalse(executable.contains("$"), executable);
         return database.read(connection -> {
             List<Map<String, Object>> rows = new ArrayList<>();
