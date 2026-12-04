@@ -193,7 +193,7 @@ class LastDataRefreshTest {
     void institutional() throws IOException {
         execute("INSERT INTO market_series (series, observed_on, value, fetched_at) VALUES ('US10Y', '2026-11-16', 5.1, 9000)");
         execute("INSERT INTO market_series (series, observed_on, value, fetched_at) VALUES ('FPI_EQUITY', '2026-11-18', 10, 4000)");
-        execute("INSERT INTO market_series (series, observed_on, value, fetched_at) VALUES ('DII_CASH_NET', '2026-11-18', -5, 4500)");
+        execute("INSERT INTO market_series (series, observed_on, value, fetched_at) VALUES ('IDX_FUT_FII_LONG', '2026-11-18', 5, 4500)");
 
         assertEquals(4_500_000L, refreshedAt("09-institutional.json"));
         assertEquals(9_000_000L, refreshedAt("08-markets.json"), "the flows read later would not move it");

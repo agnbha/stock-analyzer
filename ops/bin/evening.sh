@@ -71,11 +71,10 @@ run_step "record broker balance" com.stockanalyzer.TradeJournalMain trades balan
 run_step "day P&L" com.stockanalyzer.TradeJournalMain pnl --period day --date "$SESSION_DATE"
 # Bonds and commodities: the US Treasury 10- and 2-year yields (the Treasury's file), Brent and WTI (the open oil-prices
 # dataset) and MCX crude oil, gold and silver (Groww's daily candles of their nearest futures), for the Bonds and
-# Commodities page; and for the Institutional Investment page NSDL's FPI figures, NSE's FII and DII cash-market figures
-# and its participant-wise open interest. Both are linked from CAN SLIM's header. A dozen or so small requests a night;
-# the first run reads two years of NSDL months and a year of NSE's daily files, a few minutes. NSE keeps the FII/DII
-# figures up only until the next day's, so a missed day is not read later. They come out in the evening, after this batch
-# has run: flows.sh (19:30 and 22:00) reads them the same evening, and this step then finds the day already held.
+# Commodities page; and for the Institutional Investment page NSDL's FPI figures and NSE's participant-wise open interest
+# file. Both are linked from CAN SLIM's header. A dozen or so small requests a night; the first run reads two years of
+# NSDL months and a year of NSE's daily files, a few minutes. NSE's file comes out in the evening, after this batch has
+# run: flows.sh (19:30 and 22:00) reads it the same evening, and this step then finds the day already held.
 run_step "read bonds, commodities and institutional flows" com.stockanalyzer.CanSlimMain markets
 # The Company Details page (what the company does, valuation, quarterly results, shareholding, filings and earnings
 # calls) is not read here: its screener.in pages are read by a daily sweep (com.stockanalyzer.sweep, 09:00), a slow rotation over every

@@ -507,11 +507,6 @@ public final class AppConfig {
         return get("markets.nsdl.fpi.url", "https://www.fpi.nsdl.co.in/web/Reports/Archive.aspx");
     }
 
-    /** NSE's provisional FII and DII cash-market figures, the JSON its FII/DII page loads. */
-    public String marketsNseFiiDiiUrl() {
-        return get("markets.nse.fiidii.url", "https://www.nseindia.com/api/fiidiiTradeReact");
-    }
-
     /** NSE's participant-wise open interest file, with %s for the date written ddMMyyyy. */
     public String marketsNseParticipantOiUrl() {
         return get("markets.nse.participant.oi.url",
