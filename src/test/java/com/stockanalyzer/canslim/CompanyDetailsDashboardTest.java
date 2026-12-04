@@ -376,8 +376,8 @@ class CompanyDetailsDashboardTest {
         long example = id("EXAMPLE");
         List<Map<String, Object>> none = panel(16, "EXAMPLE");
         assertEquals(1, none.size());
-        assertTrue(((String) none.getFirst().get("Summary")).contains("CanSlimMain summary --symbol EXAMPLE"),
-                none.toString());
+        assertTrue(((String) none.getFirst().get("Summary")).endsWith("read on request: Fetch concall summary, below."),
+                "points at the button that shows the command: " + none);
 
         com.stockanalyzer.store.jdbc.SqliteConcallSummaryRepository summaries =
                 new com.stockanalyzer.store.jdbc.SqliteConcallSummaryRepository(database);
