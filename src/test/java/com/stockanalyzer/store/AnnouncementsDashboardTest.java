@@ -3,9 +3,15 @@ package com.stockanalyzer.store;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.stockanalyzer.announcements.Announcement;
 import com.stockanalyzer.announcements.AnnouncementMarker;
+import com.stockanalyzer.canslim.CanSlimScore;
+import com.stockanalyzer.canslim.CanSlimSignal;
 import com.stockanalyzer.canslim.CompanyProfile;
+import com.stockanalyzer.canslim.MarketAssessment;
+import com.stockanalyzer.canslim.MarketState;
+import com.stockanalyzer.canslim.PriceAction;
 import com.stockanalyzer.store.AnnouncementRepository.Marked;
 import com.stockanalyzer.store.jdbc.SqliteAnnouncementRepository;
+import com.stockanalyzer.store.jdbc.SqliteCanSlimRepository;
 import com.stockanalyzer.store.jdbc.SqliteCompanyProfileRepository;
 import com.stockanalyzer.store.jdbc.SqliteInstrumentRepository;
 import com.stockanalyzer.util.JsonMapper;
@@ -28,6 +34,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.StreamSupport;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -42,6 +50,8 @@ class AnnouncementsDashboardTest {
     /** All picked in a box: Grafana puts in the box's own All value as written (see {@link #picked}). */
     private static final String ALL = "<All>";
     private static final String ALL_SECTORS = "'Chemicals','Financial Services','Unclassified'";
+    /** The Symbol box's choice, first after All, for every stock on CAN SLIM's lists. */
+    private static final String CAN_SLIM = "'CAN SLIM symbols'";
 
     @TempDir
     Path directory;
@@ -147,14 +157,88 @@ class AnnouncementsDashboardTest {
                     box + ": All is one word, not 2,000 names, and quoted, since Grafana puts it in as written");
         }
         assertEquals("Unclassified", select(variables.get("sector").path("query").asText()).getLast());
-        assertEquals(List.of("ACME"), select(variables.get("symbol").path("query").asText()
-                .replace("${sector:sqlstring}", "'Chemicals'")));
-        assertEquals(List.of("ACME", "BOLT", "CRANE", "DELTA", "EMBER"), select(variables.get("symbol").path("query").asText()
-                .replace("${sector:sqlstring}", ALL_SECTORS)),
+        assertEquals(List.of("CAN SLIM symbols", "ACME"), select(variables.get("symbol").path("query").asText()
+                .replace("${sector:sqlstring}", "'Chemicals'")), "CAN SLIM's choice whatever the sectors, ahead of the names");
+        assertEquals(List.of("CAN SLIM symbols", "ACME", "BOLT", "CRANE", "DELTA", "EMBER"),
+                select(variables.get("symbol").path("query").asText().replace("${sector:sqlstring}", ALL_SECTORS)),
                 "every stock held, filed or not, and a company that filed without being held: Grafana drops a symbol a "
                         + "link brings that is not among the box's choices and shows All instead");
         assertEquals(4, select(variables.get("category").path("query").asText()).size());
         assertEquals("Positive : 1,Negative : -1,Neither : 0", variables.get("impact").path("query").asText());
+    }
+
+    @Test
+    @DisplayName("CAN SLIM symbols: the stocks on CAN SLIM's three lists after its last scan, in the sectors picked, with any picked beside it")
+    void canSlimSymbols() throws IOException {
+        Map<Long, CanSlimScore> scores = new LinkedHashMap<>();
+        score(scores, "ACME", CanSlimSignal.WATCH_SETUP, 91, -2.0);
+        score(scores, "BOLT", CanSlimSignal.NONE, 60, -2.0);            // weak: on no list
+        score(scores, "BREAKER", CanSlimSignal.BUY_BREAKOUT, 95, 2.0);
+        score(scores, "INZONE", CanSlimSignal.BUY_ZONE, 93, 3.0);
+        score(scores, "RUNAWAY", CanSlimSignal.EXTENDED, 90, 9.0);
+        score(scores, "WAITER", CanSlimSignal.AVOID_MARKET, 88, -1.0);
+        score(scores, "STRONG", CanSlimSignal.NONE, 86, -3.0);          // a strong chart the buy rules do not flag
+        score(scores, "STOPPED", CanSlimSignal.SELL_STOP_LOSS, 40, null);
+        score(scores, "BROKEN", CanSlimSignal.SELL_TREND_BREAK, 50, null);
+        score(scores, "SPENT", CanSlimSignal.SELL_CLIMAX, 97, null);
+        score(scores, "FARAWAY", CanSlimSignal.NONE, 92, -12.0);        // its pivot too far off: on no list
+        score(scores, "WEAKLING", CanSlimSignal.NONE, 70, -2.0);        // RS under 80: on no list
+        MarketAssessment market = new MarketAssessment("IDX", DAY, MarketState.CONFIRMED_UPTREND, 100.0, 95.0, null, 0,
+                "test");
+        new SqliteCanSlimRepository(database).saveRun(1_794_000_000L, "q", scores.size(), market, scores);
+        AnnouncementMarker marker = new AnnouncementMarker();
+        List<Marked> filings = new ArrayList<>();
+        int id = 100;
+        for (String symbol : List.of("BREAKER", "INZONE", "RUNAWAY", "WAITER", "STRONG", "STOPPED", "BROKEN", "SPENT",
+                "FARAWAY", "WEAKLING")) {
+            Announcement a = filing(String.valueOf(id++), symbol, DAY, 8, "Press Release", symbol + " Ltd said a thing.", null);
+            filings.add(new Marked(a, marker.mark(a.category(), a.text())));
+        }
+        new SqliteAnnouncementRepository(database).save(filings, 2);
+
+        Set<String> lists = canSlimLists();
+        assertEquals(new TreeSet<>(List.of("ACME", "BREAKER", "INZONE", "RUNAWAY", "WAITER", "STRONG", "STOPPED", "BROKEN",
+                "SPENT")), lists, "the CAN SLIM page's own three queries");
+        assertEquals(lists, new TreeSet<>(column(rows(4, ALL_SECTORS, CAN_SLIM, ALL, ALL), "Symbol")),
+                "the same stocks as the CAN SLIM page lists, read by its own queries, so the two cannot drift apart");
+        Set<String> withBolt = new TreeSet<>(lists);
+        withBolt.add("BOLT");
+        assertEquals(withBolt, new TreeSet<>(column(rows(4, ALL_SECTORS, CAN_SLIM + ",'BOLT'", ALL, ALL), "Symbol")),
+                "a symbol picked beside it is added");
+        assertEquals(List.of("ACME"), column(rows(4, "'Chemicals'", CAN_SLIM, ALL, ALL), "Symbol"),
+                "the Sector box still narrows it");
+        assertEquals(lists.size(), ((Number) rows(2, ALL_SECTORS, CAN_SLIM, ALL, ALL).getFirst().get("Announcements"))
+                .intValue(), "the counts are of the same filings");
+        assertEquals(lists.size(), rows(3, ALL_SECTORS, CAN_SLIM, ALL, ALL).stream()
+                .mapToInt(r -> ((Number) r.get("Positive")).intValue() + ((Number) r.get("Negative")).intValue()
+                        + ((Number) r.get("Neither")).intValue()).sum(), "and so are the bars");
+    }
+
+    /** One scored stock, as the scan saves it: a base {@code pctFromPivot} under or over its pivot, or none. */
+    private void score(Map<Long, CanSlimScore> scores, String symbol, CanSlimSignal signal, int rs, Double pctFromPivot) {
+        long id = new SqliteInstrumentRepository(database).findOrCreate(symbol, "NSE", "CASH");
+        PriceAction.Base base = pctFromPivot == null ? null
+                : new PriceAction.Base(DAY.minusDays(60), 200.0, 40, 12.0, 30.0, pctFromPivot);
+        PriceAction action = new PriceAction(DAY, 300, 196.0, 196.0, null, null, null, 1.2, null, 196.0, 1.0, 1.5, null,
+                null, null, base, null, null, null, false);
+        CanSlimScore.Letters letters = new CanSlimScore.Letters(true, true, true, true, rs >= 80, true, true);
+        scores.put(id, new CanSlimScore(symbol, CanSlimScore.Source.MARKET, letters, 30.0, 25.0, 22.0, 9.0, 0.5, rs,
+                action, null, signal, "reason for " + symbol, Map.of()));
+    }
+
+    /** Every symbol on the CAN SLIM page's buy, strong-chart and ended-rally lists, by those panels' own queries. */
+    private Set<String> canSlimLists() throws IOException {
+        Set<String> listed = new TreeSet<>();
+        int panels = 0;
+        for (JsonNode panel : dashboard("06-canslim.json").path("panels")) {
+            if (List.of(10, 11, 12).contains(panel.path("id").asInt())) {
+                panels++;
+                listed.addAll(select(panel.path("targets").get(0).path("queryText").asText()
+                        .replace("${sector:sqlstring}", ALL_SECTORS)));
+            }
+        }
+        assertEquals(3, panels);
+        return listed;
     }
 
     @Test
