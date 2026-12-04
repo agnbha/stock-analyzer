@@ -2,31 +2,52 @@ package com.stockanalyzer.store;
 
 import com.stockanalyzer.announcements.Announcement;
 import com.stockanalyzer.announcements.AnnouncementMarker.Marker;
+import com.stockanalyzer.announcements.NseListedCompaniesClient.Listing;
 
-import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 
-/** NSE's corporate announcements, each with its green or red mark, and when each day's list was last read. */
+/**
+ * The corporate announcements of NSE-listed companies from NSE's feed, each with its green or red mark; a log of the
+ * feed's reads; and NSE's lists of listed companies, which give each filing its symbol.
+ */
 public interface AnnouncementRepository {
 
-    /** When each day's list was last read, epoch seconds, by day. */
-    Map<LocalDate, Long> daysRead();
+    /** Stores the announcements not held yet, as fetched at {@code nowEpoch}; returns how many were new. */
+    int save(List<Marked> announcements, long nowEpoch);
+
+    /** When the feed was last read, epoch seconds; null before the first read. */
+    Long lastReadAt();
 
     /**
-     * Stores a day's list as read at {@code nowEpoch}: each announcement replaces what was held for it, except that a
-     * summary NSE gave before is kept if it gives none now.
+     * Logs a read of the feed (reads older than 30 days are let go).
      *
-     * @param day the day asked for, in the exchange's time zone
+     * @param oldestAt the oldest item's time, null for an empty feed
+     * @param newestAt the newest item's time, null for an empty feed
      */
-    void saveDay(LocalDate day, List<Marked> announcements, long nowEpoch);
+    void recordRead(long readAt, int inFeed, int kept, int added, Long oldestAt, Long newestAt);
 
     /**
-     * Marks every announcement held again, from its subject and its summary (or its one line when it has none); for
-     * when the rules change. Returns how many marks changed.
+     * Marks every announcement held again, from its subject and NSE's line; for when the rules change. Returns how many
+     * marks changed.
      */
     int remark(BiFunction<String, String, Marker> marker);
+
+    /** NSE's lists of listed companies as last read; empty before the first read. */
+    List<Listing> listings();
+
+    /** When the lists held were read, epoch seconds; 0 when none are held. */
+    long listingsFetchedAt();
+
+    /** Replaces the lists held with those just read. */
+    void replaceListings(List<Listing> listings, long nowEpoch);
+
+    /**
+     * Gives each announcement held without a symbol the symbol {@code symbolOf} finds for its company, where it finds
+     * one; returns how many were given one.
+     */
+    int matchSymbols(Function<String, String> symbolOf);
 
     /** An announcement with its mark. */
     record Marked(Announcement announcement, Marker marker) {

@@ -152,7 +152,7 @@ What each tab needs:
 | Market Watch | the indices' members and own bars, every stock's bars two years back, the breadth | `CanSlimMain marketwatch` (or `evening.sh`) |
 | Liquidity and Float | the daily bars; the companies' screener.in pages for the shareholding | `CanSlimMain scan --market` (or `evening.sh`), `ops/bin/screener-sweep.sh` |
 | Company Details | the companies' screener.in pages | `ops/bin/screener-sweep.sh`, `CanSlimMain profiles --symbol S` |
-| Announcements | NSE's corporate announcements | `CanSlimMain announcements` (hourly, `ops/bin/announcements.sh`) |
+| Announcements | NSE's announcements feed | `CanSlimMain announcements` (every 15 minutes, `ops/bin/announcements.sh`) |
 
 With a single session ingested and no trades, expect one candle in the daily
 panel, one bar in the weekly panel, and two empty tabs.
@@ -456,13 +456,10 @@ from the bars alone, with no broker or screener session. The rules are the scan'
 The **Sector** box at the top narrows the page to the sectors picked (several at once; **All** by default): the signal
 counts, the three lists and the symbols to pick from. The sectors are the NSE's 22, the ones NSDL reports FPI investment
 by, so the Institutional Investment page's sector flows line up with them, and every list shows each stock's sector. A
-company's sector is NSE's: the classification NSE's quote page gives every NSE-listed stock (macro sector, sector,
-industry and basic industry), which `CanSlimMain industries` reads in the monthly run (`ops/bin/monthly.sh`), a request
-every 1.5 s, about an hour for the ~2,600 listings, asking again only what was read 25 days ago or more, and stopping
-after three refusals in a row to leave the rest for the next run. A company NSE has none for (one listed on BSE only)
-takes the industry on its screener.in page (the last level of its classification, looked up in
-`src/main/resources/sector-industries.csv`), and one with neither is **Unclassified**. The Symbol links and the Daily
-and Weekly buttons keep the sectors picked.
+company's sector comes from the industry on its screener.in page (the last level of its classification, looked up in
+`src/main/resources/sector-industries.csv`), so a company whose page has not been read yet, or whose industry the list
+does not have, is **Unclassified** until the daily sweep reads it. The Symbol links and the Daily and Weekly buttons keep
+the sectors picked.
 
 **Volume colors**: the volume bars under Stock Trend's and CAN SLIM's candles are colored by how each day's volume
 compares with the stock's own; the candles keep their colors.
@@ -507,18 +504,20 @@ still trading, so the MCX history starts when the oldest of them was listed, a f
 **Institutional Investment** — also opened from CAN SLIM's header (on the same range), for what the big institutions
 are doing with Indian shares: foreign portfolio investors (FPIs; NSE calls them FIIs) and domestic institutions (DIIs:
 mutual funds, insurers, banks, pension funds). Buttons across the top open NSE's FII/DII page and NSDL's latest and
-archived FPI reports. Under them, each flow's net buying in rupees crore on its latest day, and summed over the last
-five days, the month and the year (green buying, red selling); then FII and DII cash-market buying side by side a day
-at a time; FPI equity a month, on the exchanges and through the primary market (IPOs, placements) stacked; FPI equity a
-day with its 20-day sum; FPI debt a month; and, from the index futures each group holds at a day's end, the share
-held long (above 50, net long) for FIIs, DIIs, proprietary traders and clients. `CanSlimMain markets` reads them in the
-same step as the yields and prices: NSDL's daily FPI figures from its archive a month at a time (two years back the
-first time; a reporting day covers the trading day before it); NSE's provisional FII and DII figures, which NSE keeps
-up only until the next day's, so that chart starts on the first run and a weekday the run misses stays empty (NSE posts
-them in the evening, so `flows.sh` reads them again at 19:30 and 22:00, and a day's figures are on the page that evening); and
+archived FPI reports. Under them, each FPI flow's net buying in rupees crore on its latest day, and summed over the last
+five days, the month and the year (green buying, red selling); FPI equity a day with its 20-day sum; FPI equity a month,
+on the exchanges and through the primary market (IPOs, placements) stacked; FPI debt a month; and, from the index
+futures each group holds at a day's end, the share held long (above 50, net long) for FIIs, DIIs, proprietary traders
+and clients. `CanSlimMain markets` reads them in the same step as the yields and prices: NSDL's daily FPI figures from
+its archive a month at a time (two years back the first time; a reporting day covers the trading day before it); and
 NSE's participant-wise open interest file for each trading day (a year back the first time,
-`markets.participant.oi.history.days`). NSDL's site refuses the default names HTTP libraries send, so these requests,
-like the other market reads, carry the app's own name.
+`markets.participant.oi.history.days`), which NSE posts in the evening, so `flows.sh` reads it again at 19:30 and 22:00
+and a day's positions are on the page that evening. NSDL's site refuses the default names HTTP libraries send, so these
+requests, like the other market reads, carry the app's own name.
+
+NSE's provisional FII and DII cash-market figures are not read: NSE shows them only on its website, whose terms forbid
+automated collection (the button at the top opens NSE's page). The days read before December 2026 stay in
+`market_series` (`FII_CASH_*`, `DII_CASH_*`) but no panel shows them.
 
 At the bottom, the same flows **by sector**, the NSE's 22 that the CAN SLIM page filters by. First NSDL's fortnightly
 report of FPI investment by sector: what FPIs bought less sold of each sector's shares in the latest fortnight, the one
@@ -533,27 +532,31 @@ roughly what changed hands at today's prices. Only companies whose page has been
 (FPIs and others) will not match NSDL's figures.
 
 **Announcements** — opened from CAN SLIM's header (on its own week) and Company Details' (on the company picked), for
-what companies have told the exchange: every equity announcement on NSE's Corporate Filings page, newest first, with
-NSE's own summary of the document filed, a link to the document, and a green or red mark. Boxes at the top narrow it by
+what companies have told the exchange: the announcements of NSE-listed companies (main board and SME), newest first,
+with NSE's line on each filing, a link to the document, and a green or red mark. Boxes at the top narrow it by
 **sector** (the 22, as on CAN SLIM), **symbol** (the companies that have filed, in the sectors picked), **subject**
 (NSE's, such as *Bagging/Receiving of orders/contracts*) and **impact**. Above the list, the counts for the range picked
 and a bar a day, stacked green, red and grey.
 
-- **Summary**: NSE has written its own summary of most filings' documents since late November 2026, four or five
-  sentences; for earlier filings, and for those with no document (price and volume clarifications), the page shows
-  NSE's one line instead. No model runs here, and nothing is paid for.
+- **Summary**: NSE's line on the filing, which for most says in a sentence or two what the document is about. No model
+  runs here, and nothing is paid for.
 - **Impact**: green for news that improves how the company looks (an order won, a rating upgraded, a plant commissioned,
   a buyback, a dividend), red for news that hurts (a regulator's action, a penalty or tax demand, a default, an
   insolvency, a director's resignation, a rating cut), blank for the routine (newspaper copies, meeting notices, analyst
   calls, allotments) and the unclear. Rules, not a model (`AnnouncementMarker`): NSE's subject settles it where it can,
-  and otherwise the summary's words are weighed, good signs against bad. *Why marked* names what decided each one;
+  and otherwise the line's words are weighed, good signs against bad. *Why marked* names what decided each one;
   `CanSlimMain announcements --remark` marks everything held again after the rules change.
 - **Filing** opens the document on NSE's site: a PDF, now and then a ZIP of NSE's machine-readable filing.
 
-`ops/bin/announcements.sh` reads it every hour, all week (companies file in the evenings and at weekends too): today's
-list again, and every day of the last three months (`nse.announcements.days`) not read since 06:00 the day after, a
-request a day, one every three seconds, so a run missed while the machine slept is made up by the next and the first run
-reads the whole archive in about five minutes. Three failed days in a row end a run, leaving the rest for the next.
+The filings come from NSE's announcements feed (`nsearchives.nseindia.com/content/RSS/Online_announcements.xml`), one of
+the RSS feeds NSE publishes for reading by machine; nothing is read from NSE's website itself, whose terms forbid
+automated collection. The feed holds only the latest filings, so `ops/bin/announcements.sh` reads it every 15 minutes,
+all week (companies file in the evenings and at weekends too), and at 23:58, keeping what it has not seen: the page
+starts on the day it was set up, with no archive before. The feed names companies, not symbols; NSE's lists of listed
+companies (`EQUITY_L.csv`, `SME_EQUITY_L.csv`, archive files read again twice a day) give the symbol, and a filing whose
+company is not on them yet (one listed that morning) gets its symbol when they are next read. Funds' daily NAV notices,
+most of the feed, are left out; a trust's or a debt-only issuer's filings are kept but not shown. Each read is logged in
+`nse_announcement_read`, with the oldest and newest item the feed held, which shows whether reads come often enough.
 
 **Market Watch** — opened from CAN SLIM's and Stock Trend's headers (on the same range), for the state of the market
 as a whole and which way its leadership is turning.

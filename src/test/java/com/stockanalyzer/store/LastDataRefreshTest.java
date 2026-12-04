@@ -193,7 +193,7 @@ class LastDataRefreshTest {
     void institutional() throws IOException {
         execute("INSERT INTO market_series (series, observed_on, value, fetched_at) VALUES ('US10Y', '2026-11-16', 5.1, 9000)");
         execute("INSERT INTO market_series (series, observed_on, value, fetched_at) VALUES ('FPI_EQUITY', '2026-11-18', 10, 4000)");
-        execute("INSERT INTO market_series (series, observed_on, value, fetched_at) VALUES ('DII_CASH_NET', '2026-11-18', -5, 4500)");
+        execute("INSERT INTO market_series (series, observed_on, value, fetched_at) VALUES ('IDX_FUT_FII_LONG', '2026-11-18', 5, 4500)");
 
         assertEquals(4_500_000L, refreshedAt("09-institutional.json"));
         assertEquals(9_000_000L, refreshedAt("08-markets.json"), "the flows read later would not move it");
@@ -214,14 +214,14 @@ class LastDataRefreshTest {
     }
 
     @Test
-    @DisplayName("Announcements reports when NSE's list was last read, and nothing of the other sources")
+    @DisplayName("Announcements reports when NSE's feed was last read, and nothing of the other sources")
     void announcements() throws IOException {
         liveCandle(9_000);
         execute("INSERT INTO company_profile (instrument_id, fetched_at) VALUES (?, 8000)", instrument);
-        execute("INSERT INTO nse_announcement_day (day, read_at, announcements) VALUES ('2026-12-01', 6000, 300)");
-        execute("INSERT INTO nse_announcement_day (day, read_at, announcements) VALUES ('2026-12-02', 7000, 0)");
+        execute("INSERT INTO nse_announcement_read (read_at, in_feed, kept, added) VALUES (6000, 220, 15, 15)");
+        execute("INSERT INTO nse_announcement_read (read_at, in_feed, kept, added) VALUES (7000, 220, 15, 0)");
 
-        assertEquals(7_000_000L, refreshedAt("12-announcements.json"), "a day read with nothing filed counts too");
+        assertEquals(7_000_000L, refreshedAt("12-announcements.json"), "a read with nothing new counts too");
     }
 
     @Test

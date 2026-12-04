@@ -282,7 +282,7 @@ public final class GrowwInstrumentCatalog implements MarketCatalog {
     }
 
     /** One CSV record: commas inside double quotes belong to the field, and "" is a literal quote. */
-    static List<String> splitCsv(String line) {
+    public static List<String> splitCsv(String line) {
         List<String> fields = new ArrayList<>();
         StringBuilder field = new StringBuilder();
         boolean quoted = false;

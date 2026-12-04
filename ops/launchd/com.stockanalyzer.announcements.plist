@@ -14,12 +14,36 @@
   <key>WorkingDirectory</key>
   <string>/Users/agnibhanath/projects/stock-analyzer</string>
 
-  <!-- Every hour, every day: companies file in the evenings and at weekends too. Each run reads today again and makes up
-       any day a missed run left unread, so an hour lost while the machine slept costs nothing. -->
-  <key>StartInterval</key>
-  <integer>3600</integer>
+  <!-- Every 15 minutes, every day: companies file in the evenings and at weekends too, and the feed holds only the latest
+       filings. Once more at 23:58, in case the feed starts afresh at midnight. A slot missed while the machine slept runs
+       when it wakes. -->
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict>
+      <key>Minute</key>
+      <integer>0</integer>
+    </dict>
+    <dict>
+      <key>Minute</key>
+      <integer>15</integer>
+    </dict>
+    <dict>
+      <key>Minute</key>
+      <integer>30</integer>
+    </dict>
+    <dict>
+      <key>Minute</key>
+      <integer>45</integer>
+    </dict>
+    <dict>
+      <key>Hour</key>
+      <integer>23</integer>
+      <key>Minute</key>
+      <integer>58</integer>
+    </dict>
+  </array>
 
-  <!-- Loading it (at login, or when installed) reads at once: the first run fetches the three months' archive. -->
+  <!-- Loading it (at login, or when installed) reads at once. -->
   <key>RunAtLoad</key>
   <true/>
 

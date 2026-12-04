@@ -13,13 +13,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** The series the two pages read, and how far back each is read again. */
 class MarketSourcesTest {
 
-    private final MarketSources sources = new MarketSources(null, null, null, null, null, null, null);
+    private final MarketSources sources = new MarketSources(null, null, null, null, null, null);
 
     @Test
     @DisplayName("the institutional series, named as the page's queries read them")
     void institutionalSeries() {
         assertEquals(List.of("FPI_EQUITY", "FPI_EQUITY_EXCHANGE", "FPI_EQUITY_PRIMARY", "FPI_DEBT", "FPI_TOTAL",
-                "FII_CASH_BUY", "FII_CASH_SELL", "FII_CASH_NET", "DII_CASH_BUY", "DII_CASH_SELL", "DII_CASH_NET",
                 "IDX_FUT_CLIENT_LONG", "IDX_FUT_CLIENT_SHORT", "IDX_FUT_DII_LONG", "IDX_FUT_DII_SHORT",
                 "IDX_FUT_FII_LONG", "IDX_FUT_FII_SHORT", "IDX_FUT_PRO_LONG", "IDX_FUT_PRO_SHORT"),
                 MarketSources.INSTITUTIONAL);
@@ -50,7 +49,6 @@ class MarketSourcesTest {
         assertEquals(MarketSeriesService.REREAD_DAYS, sources.rereadDays("BRENT"));
         assertEquals(0, sources.rereadDays("MCX_GOLD"));
         assertEquals(7, sources.rereadDays("FPI_EQUITY"), "a month a request, so a week back costs nothing");
-        assertEquals(0, sources.rereadDays("DII_CASH_NET"), "only ever the latest day");
         assertEquals(0, sources.rereadDays("IDX_FUT_FII_LONG"), "a file a day, final once out");
     }
 

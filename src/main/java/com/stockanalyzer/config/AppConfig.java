@@ -477,49 +477,24 @@ public final class AppConfig {
         return Integer.parseInt(get("markets.history.days", "760"));
     }
 
-    /** NSE's quote data, which its quote pages load: each stock's industry classification, four levels deep. */
-    public String nseQuoteUrl() {
-        return get("nse.quote.url", "https://www.nseindia.in/api/NextApi/apiClient/GetQuoteApi");
+    /** NSE's RSS feed of corporate announcements, the latest filings of every kind of issuer. */
+    public String nseAnnouncementsFeedUrl() {
+        return get("nse.announcements.feed.url", "https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml");
     }
 
-    /** Between two requests for NSE's quote data. */
-    public int nseQuotePauseMillis() {
-        return Integer.parseInt(get("nse.quote.pause.millis", "1500"));
+    /** NSE's list of the companies listed on its main board, symbol and name. */
+    public String nseListedMainBoardUrl() {
+        return get("nse.listed.main.url", "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv");
     }
 
-    /** After NSE refuses a request, before it is asked again. */
-    public int nseQuoteBackoffSeconds() {
-        return Integer.parseInt(get("nse.quote.backoff.seconds", "60"));
+    /** NSE's list of the companies listed on its SME platform, symbol and name. */
+    public String nseListedSmeUrl() {
+        return get("nse.listed.sme.url", "https://nsearchives.nseindia.com/emerge/corporates/content/SME_EQUITY_L.csv");
     }
 
-    /** Refusals in a row after which a run of NSE industries stops, leaving the rest for the next run. */
-    public int nseQuoteMaxRefusedInARow() {
-        return Integer.parseInt(get("nse.quote.max.refused.in.a.row", "3"));
-    }
-
-    /** A stock's NSE industry classification is asked for again once it is this many days old. */
-    public int industriesMaxAgeDays() {
-        return Integer.parseInt(get("industries.max.age.days", "25"));
-    }
-
-    /** NSE's equity announcements, the data its Corporate Filings page loads, a day at a time. */
-    public String nseAnnouncementsUrl() {
-        return get("nse.announcements.url", "https://www.nseindia.in/api/corporate-announcements");
-    }
-
-    /** How many days of announcements to keep up to date, today included. */
-    public int nseAnnouncementsDays() {
-        return Integer.parseInt(get("nse.announcements.days", "92"));
-    }
-
-    /** Between two days' requests for NSE's announcements. */
-    public int nseAnnouncementsPauseMillis() {
-        return Integer.parseInt(get("nse.announcements.pause.millis", "3000"));
-    }
-
-    /** Failed days in a row after which a run of NSE announcements stops, leaving the rest for the next run. */
-    public int nseAnnouncementsMaxFailuresInARow() {
-        return Integer.parseInt(get("nse.announcements.max.failures.in.a.row", "3"));
+    /** NSE's lists of listed companies are read again once those held are this many hours old. */
+    public int nseListedMaxAgeHours() {
+        return Integer.parseInt(get("nse.listed.max.age.hours", "12"));
     }
 
     /** NSDL's list of the fortnightly sector-wise FPI reports, the page whose drop-down names each report's file. */
@@ -530,11 +505,6 @@ public final class AppConfig {
     /** NSDL's archive of daily FPI investment, the Archive.aspx form. */
     public String marketsNsdlFpiUrl() {
         return get("markets.nsdl.fpi.url", "https://www.fpi.nsdl.co.in/web/Reports/Archive.aspx");
-    }
-
-    /** NSE's provisional FII and DII cash-market figures, the JSON its FII/DII page loads. */
-    public String marketsNseFiiDiiUrl() {
-        return get("markets.nse.fiidii.url", "https://www.nseindia.com/api/fiidiiTradeReact");
     }
 
     /** NSE's participant-wise open interest file, with %s for the date written ddMMyyyy. */

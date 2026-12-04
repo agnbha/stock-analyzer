@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 1st of the month, 10:00 IST. The books for the month just ended, and NSE's industry classification of every stock.
+# 1st of the month, 10:00 IST. The books for the month just ended.
 
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
@@ -15,9 +15,6 @@ run_step "reason frequency" com.stockanalyzer.TradeJournalMain trades reasons --
 run_step "export statement" com.stockanalyzer.TradeJournalMain statement \
     --from "$LAST_MONTH-01" --to "$(date -v1d -v-1m -v+1m -v-1d '+%F' 2>/dev/null || date -d "$LAST_MONTH-01 +1 month -1 day" '+%F')" \
     --out "$STATEMENT"
-
-# Last, as it takes about 75 minutes at NSE's pace: each NSE-listed stock's industry, asked again once a month.
-run_step "NSE industries" com.stockanalyzer.CanSlimMain industries
 
 log "reminder: record the account balance so the equity curve stays honest -"
 log "  java --enable-native-access=ALL-UNNAMED -cp \$JAR com.stockanalyzer.TradeJournalMain trades balance --cash <amount>"

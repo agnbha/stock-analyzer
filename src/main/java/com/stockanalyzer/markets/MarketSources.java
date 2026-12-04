@@ -1,8 +1,6 @@
 package com.stockanalyzer.markets;
 
 import com.stockanalyzer.markets.NsdlFpiClient.Measure;
-import com.stockanalyzer.markets.NseFiiDiiClient.Category;
-import com.stockanalyzer.markets.NseFiiDiiClient.Figure;
 import com.stockanalyzer.markets.NseParticipantOiClient.Participant;
 import com.stockanalyzer.markets.NseParticipantOiClient.Side;
 import com.stockanalyzer.sector.SectorCatalog;
@@ -20,9 +18,10 @@ import java.util.function.BiFunction;
  * app's own Groww login.
  *
  * <p>Institutional Investment: NSDL's daily record of foreign portfolio investment (FPI) by reporting day; NSE's
- * provisional cash-market buying and selling by foreign (FII) and domestic (DII) institutions; NSE's end-of-day
- * index-futures positions of FIIs, DIIs, proprietary traders and clients; and NSDL's fortnightly FPI investment in each
- * of the 22 sectors. Amounts are in rupees crore, positions in contracts.
+ * end-of-day index-futures positions of FIIs, DIIs, proprietary traders and clients, from the file NSE publishes each
+ * evening; and NSDL's fortnightly FPI investment in each of the 22 sectors. Amounts are in rupees crore, positions in
+ * contracts. NSE's provisional FII and DII cash-market figures are not read: NSE shows them only on its website, whose
+ * terms forbid automated collection.
  */
 public final class MarketSources implements BiFunction<String, LocalDate, List<Observation>> {
 
@@ -41,8 +40,6 @@ public final class MarketSources implements BiFunction<String, LocalDate, List<O
 
     /** NSDL's FPI net investment, one series a {@link Measure}: FPI_EQUITY, FPI_EQUITY_EXCHANGE, ... */
     private static final String FPI = "FPI_";
-    /** NSE's cash-market figures: FII_CASH_BUY, FII_CASH_SELL, FII_CASH_NET, and the same for DII. */
-    private static final String CASH = "_CASH_";
     /** NSE's index-futures open interest in contracts: IDX_FUT_FII_LONG, IDX_FUT_FII_SHORT, and the same for DII, PRO and
      * CLIENT. */
     private static final String OI = "IDX_FUT_";
@@ -71,17 +68,15 @@ public final class MarketSources implements BiFunction<String, LocalDate, List<O
     private final OilPricesClient oil;
     private final McxFuturesClient mcx;
     private final NsdlFpiClient fpi;
-    private final NseFiiDiiClient fiiDii;
     private final NseParticipantOiClient openInterest;
     private final NsdlSectorFpiClient sectorFpi;
 
     public MarketSources(TreasuryYieldClient treasury, OilPricesClient oil, McxFuturesClient mcx, NsdlFpiClient fpi,
-                         NseFiiDiiClient fiiDii, NseParticipantOiClient openInterest, NsdlSectorFpiClient sectorFpi) {
+                         NseParticipantOiClient openInterest, NsdlSectorFpiClient sectorFpi) {
         this.treasury = treasury;
         this.oil = oil;
         this.mcx = mcx;
         this.fpi = fpi;
-        this.fiiDii = fiiDii;
         this.openInterest = openInterest;
         this.sectorFpi = sectorFpi;
     }
@@ -116,12 +111,8 @@ public final class MarketSources implements BiFunction<String, LocalDate, List<O
             if (series.startsWith(FPI)) {
                 return fpi.fetch(Measure.valueOf(series.substring(FPI.length())), from);
             }
-            if (series.startsWith(OI)) {
-                String[] parts = series.substring(OI.length()).split("_");
-                return openInterest.fetch(Participant.valueOf(parts[0]), Side.valueOf(parts[1]), from);
-            }
-            String[] parts = series.split(CASH);
-            return fiiDii.fetch(Category.valueOf(parts[0]), Figure.valueOf(parts[1]), from);
+            String[] parts = series.substring(OI.length()).split("_");
+            return openInterest.fetch(Participant.valueOf(parts[0]), Side.valueOf(parts[1]), from);
         }
         throw new MarketDataException("no source for a series called " + series, null);
     }
@@ -130,13 +121,12 @@ public final class MarketSources implements BiFunction<String, LocalDate, List<O
      * How far back before its newest reading a series is read again. The Treasury and the EIA can revise a recent
      * reading, and an oil price arrives a week late. An MCX close is final once the day is over, and reading further
      * back after a contract has expired would price those days off the next contract instead. NSDL's figures are read a
-     * month at a time, so a week back costs nothing more; NSE's cash figures are only ever the latest day, and its open
-     * interest files are final, so neither is read again. NSDL's sector reports are one page a fortnight, final once out,
+     * month at a time, so a week back costs nothing more; NSE's open interest files are final, so they are not read
+     * again. NSDL's sector reports are one page a fortnight, final once out,
      * and the run reads the listing each time, so only the pages after the newest reading held are fetched.
      */
     public int rereadDays(String series) {
-        if (series.startsWith("MCX_") || series.startsWith(OI) || series.contains(CASH)
-                || FPI_BY_SECTOR.contains(series)) {
+        if (series.startsWith("MCX_") || series.startsWith(OI) || FPI_BY_SECTOR.contains(series)) {
             return 0;
         }
         return series.startsWith(FPI) ? 7 : MarketSeriesService.REREAD_DAYS;
@@ -146,11 +136,6 @@ public final class MarketSources implements BiFunction<String, LocalDate, List<O
         List<String> series = new ArrayList<>();
         for (Measure measure : Measure.values()) {
             series.add(FPI + measure);
-        }
-        for (Category category : Category.values()) {
-            for (Figure figure : Figure.values()) {
-                series.add(category + CASH + figure);
-            }
         }
         for (Participant participant : Participant.values()) {
             for (Side side : Side.values()) {

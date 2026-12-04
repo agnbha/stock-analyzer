@@ -116,6 +116,7 @@ public final class SchemaMigrator {
         all.put(35, v35());
         all.put(36, v36());
         all.put(37, v37());
+        all.put(38, v38());
         return all;
     }
 
@@ -174,6 +175,58 @@ public final class SchemaMigrator {
                   day TEXT PRIMARY KEY,
                   read_at INTEGER NOT NULL,
                   announcements INTEGER NOT NULL
+                ) WITHOUT ROWID""");
+    }
+
+    /**
+     * v38: nothing read from NSE's website any more, only its download files and feeds, which NSE publishes for that.
+     * NSE's industry classification goes ({@code nse_industry}, never filled), and {@code v_instrument_sector} is
+     * screener.in's again, as in v34. The announcements come from NSE's RSS feed, which gives no number of NSE's for a
+     * filing, no summary and no symbol, so v37's empty tables are replaced: {@code nse_announcement} keyed by a digest of
+     * the item, with NSE's line and a symbol that may wait for the next read of NSE's lists of listed companies
+     * ({@code nse_listed_company}); and a log of the feed's reads ({@code nse_announcement_read}), with the oldest and
+     * newest item each read saw, which shows whether reads come often enough to miss nothing.
+     */
+    private List<String> v38() {
+        return List.of("DROP VIEW v_instrument_sector", """
+                CREATE VIEW v_instrument_sector AS
+                SELECT i.id AS instrument_id, i.symbol AS symbol, s.code AS sector_code,
+                       COALESCE(s.name, 'Unclassified') AS sector
+                FROM instrument i
+                LEFT JOIN company_profile p ON p.instrument_id = i.id
+                LEFT JOIN sector s ON s.code = p.sector_code""",
+                "DROP TABLE nse_industry",
+                "DROP TABLE nse_announcement",
+                "DROP TABLE nse_announcement_day", """
+                CREATE TABLE nse_announcement (
+                  id TEXT PRIMARY KEY,
+                  symbol TEXT,
+                  company TEXT NOT NULL,
+                  category TEXT NOT NULL,
+                  announced_at INTEGER NOT NULL,
+                  text TEXT,
+                  file_url TEXT,
+                  marker INTEGER NOT NULL,
+                  marker_reason TEXT,
+                  fetched_at INTEGER NOT NULL
+                ) WITHOUT ROWID""",
+                "CREATE INDEX nse_announcement_time ON nse_announcement(announced_at)",
+                "CREATE INDEX nse_announcement_symbol ON nse_announcement(symbol, announced_at)", """
+                CREATE TABLE nse_announcement_read (
+                  read_at INTEGER PRIMARY KEY,
+                  in_feed INTEGER NOT NULL,
+                  kept INTEGER NOT NULL,
+                  added INTEGER NOT NULL,
+                  oldest_at INTEGER,
+                  newest_at INTEGER
+                )""", """
+                CREATE TABLE nse_listed_company (
+                  symbol TEXT PRIMARY KEY,
+                  name TEXT NOT NULL,
+                  series TEXT,
+                  isin TEXT,
+                  board TEXT NOT NULL,
+                  fetched_at INTEGER NOT NULL
                 ) WITHOUT ROWID""");
     }
 

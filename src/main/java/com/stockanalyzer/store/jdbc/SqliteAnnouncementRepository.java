@@ -2,120 +2,209 @@ package com.stockanalyzer.store.jdbc;
 
 import com.stockanalyzer.announcements.Announcement;
 import com.stockanalyzer.announcements.AnnouncementMarker.Marker;
+import com.stockanalyzer.announcements.NseListedCompaniesClient.Listing;
 import com.stockanalyzer.store.AnnouncementRepository;
 import com.stockanalyzer.store.Database;
 
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
+import java.sql.Statement;
+import java.sql.Types;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 
 public final class SqliteAnnouncementRepository implements AnnouncementRepository {
 
+    /** How long the log of the feed's reads is kept. */
+    private static final long READS_KEPT_SECONDS = 30L * 86_400;
+
     private final Database database;
-    private final ZoneId zone;
 
-    /** @param zone the exchange's time zone: an announcement's day is its date there */
-    public SqliteAnnouncementRepository(Database database, ZoneId zone) {
+    public SqliteAnnouncementRepository(Database database) {
         this.database = database;
-        this.zone = zone;
     }
 
     @Override
-    public Map<LocalDate, Long> daysRead() {
-        return database.read(connection -> {
-            Map<LocalDate, Long> read = new HashMap<>();
-            try (PreparedStatement select = connection.prepareStatement("SELECT day, read_at FROM nse_announcement_day");
-                 ResultSet rs = select.executeQuery()) {
-                while (rs.next()) {
-                    read.put(LocalDate.parse(rs.getString(1)), rs.getLong(2));
-                }
-            }
-            return read;
-        });
-    }
-
-    @Override
-    public void saveDay(LocalDate day, List<Marked> announcements, long nowEpoch) {
-        database.inTransaction(connection -> {
-            try (PreparedStatement upsert = connection.prepareStatement("""
-                    INSERT INTO nse_announcement (seq_id, symbol, company, isin, category, announced_at, day, one_liner,
-                                                  summary, file_url, file_size, marker, marker_reason, fetched_at)
-                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-                    ON CONFLICT(seq_id) DO UPDATE SET
-                      symbol = excluded.symbol, company = excluded.company, isin = excluded.isin,
-                      category = excluded.category, announced_at = excluded.announced_at, day = excluded.day,
-                      one_liner = excluded.one_liner, summary = COALESCE(excluded.summary, nse_announcement.summary),
-                      file_url = COALESCE(excluded.file_url, nse_announcement.file_url),
-                      file_size = COALESCE(excluded.file_size, nse_announcement.file_size),
-                      marker = excluded.marker, marker_reason = excluded.marker_reason, fetched_at = excluded.fetched_at""")) {
+    public int save(List<Marked> announcements, long nowEpoch) {
+        return database.inTransaction(connection -> {
+            int added = 0;
+            try (PreparedStatement insert = connection.prepareStatement("""
+                    INSERT INTO nse_announcement (id, symbol, company, category, announced_at, text, file_url, marker,
+                                                  marker_reason, fetched_at)
+                    VALUES (?,?,?,?,?,?,?,?,?,?)
+                    ON CONFLICT(id) DO NOTHING""")) {
                 for (Marked marked : announcements) {
                     Announcement a = marked.announcement();
-                    upsert.setString(1, a.seqId());
-                    upsert.setString(2, a.symbol());
-                    upsert.setString(3, a.company());
-                    upsert.setString(4, a.isin());
-                    upsert.setString(5, a.category());
-                    upsert.setLong(6, a.announcedAt());
-                    upsert.setString(7, Instant.ofEpochSecond(a.announcedAt()).atZone(zone).toLocalDate().toString());
-                    upsert.setString(8, a.oneLiner());
-                    upsert.setString(9, a.summary());
-                    upsert.setString(10, a.fileUrl());
-                    upsert.setString(11, a.fileSize());
-                    upsert.setInt(12, marked.marker().value());
-                    upsert.setString(13, marked.marker().reason());
-                    upsert.setLong(14, nowEpoch);
-                    upsert.addBatch();
+                    insert.setString(1, a.id());
+                    insert.setString(2, a.symbol());
+                    insert.setString(3, a.company());
+                    insert.setString(4, a.category());
+                    insert.setLong(5, a.announcedAt());
+                    insert.setString(6, a.text());
+                    insert.setString(7, a.fileUrl());
+                    insert.setInt(8, marked.marker().value());
+                    insert.setString(9, marked.marker().reason());
+                    insert.setLong(10, nowEpoch);
+                    added += insert.executeUpdate();
                 }
-                upsert.executeBatch();
             }
-            try (PreparedStatement read = connection.prepareStatement(
-                    "INSERT OR REPLACE INTO nse_announcement_day (day, read_at, announcements) VALUES (?,?,?)")) {
-                read.setString(1, day.toString());
-                read.setLong(2, nowEpoch);
-                read.setInt(3, announcements.size());
-                read.executeUpdate();
+            return added;
+        });
+    }
+
+    @Override
+    public Long lastReadAt() {
+        return database.read(connection -> {
+            try (Statement statement = connection.createStatement();
+                 ResultSet rs = statement.executeQuery("SELECT MAX(read_at) FROM nse_announcement_read")) {
+                long value = rs.getLong(1);
+                return rs.wasNull() ? null : value;
             }
         });
+    }
+
+    @Override
+    public void recordRead(long readAt, int inFeed, int kept, int added, Long oldestAt, Long newestAt) {
+        database.inTransaction(connection -> {
+            try (PreparedStatement insert = connection.prepareStatement("""
+                    INSERT OR REPLACE INTO nse_announcement_read (read_at, in_feed, kept, added, oldest_at, newest_at)
+                    VALUES (?,?,?,?,?,?)""")) {
+                insert.setLong(1, readAt);
+                insert.setInt(2, inFeed);
+                insert.setInt(3, kept);
+                insert.setInt(4, added);
+                setLong(insert, 5, oldestAt);
+                setLong(insert, 6, newestAt);
+                insert.executeUpdate();
+            }
+            try (PreparedStatement prune = connection.prepareStatement(
+                    "DELETE FROM nse_announcement_read WHERE read_at < ?")) {
+                prune.setLong(1, readAt - READS_KEPT_SECONDS);
+                prune.executeUpdate();
+            }
+        });
+    }
+
+    private static void setLong(PreparedStatement statement, int index, Long value) throws java.sql.SQLException {
+        if (value == null) {
+            statement.setNull(index, Types.INTEGER);
+        } else {
+            statement.setLong(index, value);
+        }
     }
 
     @Override
     public int remark(BiFunction<String, String, Marker> marker) {
-        int[] changed = {0};
-        database.inTransaction(connection -> {
-            record Held(String seqId, String category, String text, int marker, String reason) {
+        return database.inTransaction(connection -> {
+            record Held(String id, String category, String text, int marker, String reason) {
             }
             List<Held> held = new ArrayList<>();
             try (PreparedStatement select = connection.prepareStatement(
-                    "SELECT seq_id, category, COALESCE(summary, one_liner), marker, marker_reason FROM nse_announcement");
+                    "SELECT id, category, text, marker, marker_reason FROM nse_announcement");
                  ResultSet rs = select.executeQuery()) {
                 while (rs.next()) {
                     held.add(new Held(rs.getString(1), rs.getString(2), rs.getString(3), rs.getInt(4), rs.getString(5)));
                 }
             }
+            int changed = 0;
             try (PreparedStatement update = connection.prepareStatement(
-                    "UPDATE nse_announcement SET marker = ?, marker_reason = ? WHERE seq_id = ?")) {
+                    "UPDATE nse_announcement SET marker = ?, marker_reason = ? WHERE id = ?")) {
                 for (Held h : held) {
                     Marker now = marker.apply(h.category(), h.text());
                     if (now.value() != h.marker() || !now.reason().equals(h.reason())) {
                         update.setInt(1, now.value());
                         update.setString(2, now.reason());
-                        update.setString(3, h.seqId());
+                        update.setString(3, h.id());
                         update.addBatch();
                         if (now.value() != h.marker()) {
-                            changed[0]++;
+                            changed++;
                         }
                     }
                 }
                 update.executeBatch();
             }
+            return changed;
         });
-        return changed[0];
+    }
+
+    @Override
+    public List<Listing> listings() {
+        return database.read(connection -> {
+            List<Listing> listings = new ArrayList<>();
+            try (Statement statement = connection.createStatement();
+                 ResultSet rs = statement.executeQuery(
+                         "SELECT symbol, name, series, isin, board FROM nse_listed_company ORDER BY symbol")) {
+                while (rs.next()) {
+                    listings.add(new Listing(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
+                            rs.getString(5)));
+                }
+            }
+            return listings;
+        });
+    }
+
+    @Override
+    public long listingsFetchedAt() {
+        return database.read(connection -> {
+            try (Statement statement = connection.createStatement();
+                 ResultSet rs = statement.executeQuery("SELECT COALESCE(MAX(fetched_at), 0) FROM nse_listed_company")) {
+                return rs.getLong(1);
+            }
+        });
+    }
+
+    @Override
+    public void replaceListings(List<Listing> listings, long nowEpoch) {
+        database.inTransaction(connection -> {
+            try (Statement statement = connection.createStatement()) {
+                statement.executeUpdate("DELETE FROM nse_listed_company");
+            }
+            try (PreparedStatement insert = connection.prepareStatement("""
+                    INSERT OR REPLACE INTO nse_listed_company (symbol, name, series, isin, board, fetched_at)
+                    VALUES (?,?,?,?,?,?)""")) {
+                for (Listing l : listings) {
+                    insert.setString(1, l.symbol());
+                    insert.setString(2, l.name());
+                    insert.setString(3, l.series());
+                    insert.setString(4, l.isin());
+                    insert.setString(5, l.board());
+                    insert.setLong(6, nowEpoch);
+                    insert.addBatch();
+                }
+                insert.executeBatch();
+            }
+        });
+    }
+
+    @Override
+    public int matchSymbols(Function<String, String> symbolOf) {
+        return database.inTransaction(connection -> {
+            record Held(String id, String company) {
+            }
+            List<Held> held = new ArrayList<>();
+            try (Statement statement = connection.createStatement();
+                 ResultSet rs = statement.executeQuery("SELECT id, company FROM nse_announcement WHERE symbol IS NULL")) {
+                while (rs.next()) {
+                    held.add(new Held(rs.getString(1), rs.getString(2)));
+                }
+            }
+            int matched = 0;
+            try (PreparedStatement update = connection.prepareStatement(
+                    "UPDATE nse_announcement SET symbol = ? WHERE id = ?")) {
+                for (Held h : held) {
+                    String symbol = symbolOf.apply(h.company());
+                    if (symbol != null) {
+                        update.setString(1, symbol);
+                        update.setString(2, h.id());
+                        update.addBatch();
+                        matched++;
+                    }
+                }
+                update.executeBatch();
+            }
+            return matched;
+        });
     }
 }

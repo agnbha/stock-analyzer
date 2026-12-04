@@ -74,51 +74,23 @@ class InstitutionalDashboardTest {
     @DisplayName("each flow's latest day and its date, then its sums over five days, the month and the year")
     void latestFlows() throws IOException {
         store("FII_CASH_NET", "2026-11-17=1000", "2026-11-18=-500.4");
-        store("DII_CASH_NET", "2026-11-18=1200.4");
         store("FPI_EQUITY", "2025-12-31=999", "2026-10-30=300", "2026-11-02=100", "2026-11-03=200",
                 "2026-11-04=-50", "2026-11-05=25", "2026-11-06=10", "2026-11-09=5");
+        store("FPI_DEBT", "2026-11-09=-40", "2026-11-10=60");
 
         List<Map<String, Object>> rows = rows(queries(2).getFirst());
 
-        assertEquals(List.of("FII/FPI in the cash market (NSE, provisional)", "DII in the cash market (NSE, provisional)",
-                "FPI equity, every route (NSDL)"), rows.stream().map(row -> row.get("Flow")).toList(),
-                "in the page's order; a flow with nothing stored has no row");
-        Map<String, Object> fii = rows.getFirst();
-        assertEquals("18 Nov 2026", fii.get("As of"));
-        assertEquals(-500.0, number(fii, "Latest day"));
-        assertEquals(500.0, number(fii, "Last 5 days"), "the two days held");
-        assertEquals(1200.0, number(rows.get(1), "Latest day"));
+        assertEquals(List.of("FPI equity, every route (NSDL)", "FPI debt (NSDL)"),
+                rows.stream().map(row -> row.get("Flow")).toList(),
+                "in the page's order; a flow with nothing stored has no row, and NSE's old cash figures are not shown");
+        assertEquals(20.0, number(rows.get(1), "Last 5 days"));
 
-        Map<String, Object> fpi = rows.get(2);
+        Map<String, Object> fpi = rows.getFirst();
         assertEquals("9 Nov 2026", fpi.get("As of"));
         assertEquals(5.0, number(fpi, "Latest day"));
         assertEquals(190.0, number(fpi, "Last 5 days"), "200 - 50 + 25 + 10 + 5");
         assertEquals(290.0, number(fpi, "Month to date"), "November's six days");
         assertEquals(590.0, number(fpi, "Year to date"), "October's 300 too, not last December's");
-    }
-
-    @Test
-    @DisplayName("FII and DII cash-market bars sit side by side, a day at a time")
-    void cashMarketBars() throws IOException {
-        store("FII_CASH_NET", "2026-11-17=1000", "2026-11-18=-500");
-        store("DII_CASH_NET", "2026-11-18=1200");
-
-        List<String> sql = queries(3);
-        List<Map<String, Object>> fii = rows(sql.get(0));
-        assertEquals(2, fii.size());
-        assertEquals(LocalDate.of(2026, 11, 17).toEpochDay() * 86_400, ((Number) fii.getFirst().get("time")).longValue());
-        assertEquals(-500.0, number(fii.getLast(), "FII/FPI"));
-        assertEquals(1200.0, number(rows(sql.get(1)).getFirst(), "DII"));
-
-        Map<String, Integer> alignment = new LinkedHashMap<>();
-        for (JsonNode override : panelNode(3).path("fieldConfig").path("overrides")) {
-            for (JsonNode property : override.path("properties")) {
-                if (property.path("id").asText().equals("custom.barAlignment")) {
-                    alignment.put(override.path("matcher").path("options").asText(), property.path("value").asInt());
-                }
-            }
-        }
-        assertEquals(Map.of("FII/FPI", -1, "DII", 1), alignment, "one bar each side of the day, not on top");
     }
 
     @Test

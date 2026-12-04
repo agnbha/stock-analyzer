@@ -1,7 +1,7 @@
 {
   "uid": "stockanalyzer-announcements",
   "title": "Announcements",
-  "description": "NSE's corporate announcements of the last three months, read every hour: NSE's own summary of each filing, a link to the document, and a green or red mark for good or bad news, filtered by sector, company, subject and impact. Linked from CAN SLIM and Company Details.",
+  "description": "Corporate announcements of NSE-listed companies from NSE's announcements feed, read every 15 minutes since the page began: NSE's line on each filing, a link to the document, and a green or red mark for good or bad news, filtered by sector, company, subject and impact. Linked from CAN SLIM and Company Details.",
   "tags": [
     "stock-analyzer",
     "screening",
@@ -83,7 +83,7 @@
             "$__all"
           ]
         },
-        "description": "The NSE's 22 sectors (each company's, from NSE's classification or its screener.in page); Unclassified: neither has one. Narrows the symbols to pick from too."
+        "description": "The NSE's 22 sectors (each company's, from its screener.in page); Unclassified: it has none yet. Narrows the symbols to pick from too."
       },
       {
         "name": "symbol",
@@ -93,8 +93,8 @@
           "type": "frser-sqlite-datasource",
           "uid": "stock-analyzer-sqlite"
         },
-        "query": "SELECT DISTINCT a.symbol FROM nse_announcement a\nWHERE COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n  WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') IN (${sector:sqlstring})\nORDER BY a.symbol",
-        "definition": "SELECT DISTINCT a.symbol FROM nse_announcement a\nWHERE COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n  WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') IN (${sector:sqlstring})\nORDER BY a.symbol",
+        "query": "SELECT DISTINCT a.symbol FROM nse_announcement a\nWHERE a.symbol IS NOT NULL\n  AND COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n  WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') IN (${sector:sqlstring})\nORDER BY a.symbol",
+        "definition": "SELECT DISTINCT a.symbol FROM nse_announcement a\nWHERE a.symbol IS NOT NULL\n  AND COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n  WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') IN (${sector:sqlstring})\nORDER BY a.symbol",
         "refresh": 1,
         "includeAll": true,
         "multi": true,
@@ -119,8 +119,8 @@
           "type": "frser-sqlite-datasource",
           "uid": "stock-analyzer-sqlite"
         },
-        "query": "SELECT DISTINCT category FROM nse_announcement ORDER BY category",
-        "definition": "SELECT DISTINCT category FROM nse_announcement ORDER BY category",
+        "query": "SELECT DISTINCT category FROM nse_announcement WHERE symbol IS NOT NULL ORDER BY category",
+        "definition": "SELECT DISTINCT category FROM nse_announcement WHERE symbol IS NOT NULL ORDER BY category",
         "refresh": 1,
         "includeAll": true,
         "multi": true,
@@ -192,10 +192,10 @@
         "w": 18,
         "h": 2
       },
-      "description": "NSE's own page of corporate filings, for anything older than the three months kept here or not yet read.",
+      "description": "NSE's own page of corporate filings, for anything filed before this page began or not yet read.",
       "options": {
         "mode": "html",
-        "content": "<div style=\"display: flex; flex-wrap: wrap; gap: 8px; align-items: center;\">\n<a href=\"https://www.nseindia.in/companies-listing/corporate-filings-announcements\" target=\"_blank\" title=\"NSE's corporate filings: every announcement, searchable by company and date\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">NSE corporate filings</a>\n</div>"
+        "content": "<div style=\"display: flex; flex-wrap: wrap; gap: 8px; align-items: center;\">\n<a href=\"https://www.nseindia.com/companies-listing/corporate-filings-announcements\" target=\"_blank\" title=\"NSE's corporate filings: every announcement, searchable by company and date\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">NSE corporate filings</a>\n</div>"
       }
     },
     {
@@ -209,7 +209,7 @@
         "w": 6,
         "h": 1
       },
-      "description": "When NSE's list was last read: every hour, by `CanSlimMain announcements` (ops/bin/announcements.sh).",
+      "description": "When NSE's announcements feed was last read: every 15 minutes, by `CanSlimMain announcements` (ops/bin/announcements.sh).",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
@@ -247,8 +247,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT MAX(read_at) * 1000 AS \"Last data refresh\" FROM nse_announcement_day",
-          "queryText": "SELECT MAX(read_at) * 1000 AS \"Last data refresh\" FROM nse_announcement_day"
+          "rawQueryText": "SELECT MAX(read_at) * 1000 AS \"Last data refresh\" FROM nse_announcement_read",
+          "queryText": "SELECT MAX(read_at) * 1000 AS \"Last data refresh\" FROM nse_announcement_read"
         }
       ]
     },
@@ -332,8 +332,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "WITH picked AS (\n  SELECT a.*,\n         COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n                   WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') AS sector\n  FROM nse_announcement a\n  WHERE a.announced_at BETWEEN $__from/1000 AND $__to/1000\n    AND ('__all' IN (${symbol:sqlstring}) OR a.symbol IN (${symbol:sqlstring}))\n    AND ('__all' IN (${category:sqlstring}) OR a.category IN (${category:sqlstring}))\n    AND ('__all' IN (${impact:sqlstring}) OR CAST(a.marker AS TEXT) IN (${impact:sqlstring}))\n)\nSELECT COUNT(*) AS \"Announcements\", COALESCE(SUM(marker = 1), 0) AS \"Positive\",\n       COALESCE(SUM(marker = -1), 0) AS \"Negative\"\nFROM picked\nWHERE sector IN (${sector:sqlstring})",
-          "queryText": "WITH picked AS (\n  SELECT a.*,\n         COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n                   WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') AS sector\n  FROM nse_announcement a\n  WHERE a.announced_at BETWEEN $__from/1000 AND $__to/1000\n    AND ('__all' IN (${symbol:sqlstring}) OR a.symbol IN (${symbol:sqlstring}))\n    AND ('__all' IN (${category:sqlstring}) OR a.category IN (${category:sqlstring}))\n    AND ('__all' IN (${impact:sqlstring}) OR CAST(a.marker AS TEXT) IN (${impact:sqlstring}))\n)\nSELECT COUNT(*) AS \"Announcements\", COALESCE(SUM(marker = 1), 0) AS \"Positive\",\n       COALESCE(SUM(marker = -1), 0) AS \"Negative\"\nFROM picked\nWHERE sector IN (${sector:sqlstring})"
+          "rawQueryText": "WITH picked AS (\n  SELECT a.*,\n         COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n                   WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') AS sector\n  FROM nse_announcement a\n  WHERE a.symbol IS NOT NULL\n    AND a.announced_at BETWEEN $__from/1000 AND $__to/1000\n    AND ('__all' IN (${symbol:sqlstring}) OR a.symbol IN (${symbol:sqlstring}))\n    AND ('__all' IN (${category:sqlstring}) OR a.category IN (${category:sqlstring}))\n    AND ('__all' IN (${impact:sqlstring}) OR CAST(a.marker AS TEXT) IN (${impact:sqlstring}))\n)\nSELECT COUNT(*) AS \"Announcements\", COALESCE(SUM(marker = 1), 0) AS \"Positive\",\n       COALESCE(SUM(marker = -1), 0) AS \"Negative\"\nFROM picked\nWHERE sector IN (${sector:sqlstring})",
+          "queryText": "WITH picked AS (\n  SELECT a.*,\n         COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n                   WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') AS sector\n  FROM nse_announcement a\n  WHERE a.symbol IS NOT NULL\n    AND a.announced_at BETWEEN $__from/1000 AND $__to/1000\n    AND ('__all' IN (${symbol:sqlstring}) OR a.symbol IN (${symbol:sqlstring}))\n    AND ('__all' IN (${category:sqlstring}) OR a.category IN (${category:sqlstring}))\n    AND ('__all' IN (${impact:sqlstring}) OR CAST(a.marker AS TEXT) IN (${impact:sqlstring}))\n)\nSELECT COUNT(*) AS \"Announcements\", COALESCE(SUM(marker = 1), 0) AS \"Positive\",\n       COALESCE(SUM(marker = -1), 0) AS \"Negative\"\nFROM picked\nWHERE sector IN (${sector:sqlstring})"
         }
       ]
     },
@@ -435,8 +435,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "WITH picked AS (\n  SELECT a.*,\n         COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n                   WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') AS sector\n  FROM nse_announcement a\n  WHERE a.announced_at BETWEEN $__from/1000 AND $__to/1000\n    AND ('__all' IN (${symbol:sqlstring}) OR a.symbol IN (${symbol:sqlstring}))\n    AND ('__all' IN (${category:sqlstring}) OR a.category IN (${category:sqlstring}))\n    AND ('__all' IN (${impact:sqlstring}) OR CAST(a.marker AS TEXT) IN (${impact:sqlstring}))\n)\nSELECT (announced_at + 19800) / 86400 * 86400 - 19800 AS time,\n       SUM(marker = 1) AS \"Positive\", SUM(marker = -1) AS \"Negative\", SUM(marker = 0) AS \"Neither\"\nFROM picked\nWHERE sector IN (${sector:sqlstring})\nGROUP BY 1\nORDER BY 1",
-          "queryText": "WITH picked AS (\n  SELECT a.*,\n         COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n                   WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') AS sector\n  FROM nse_announcement a\n  WHERE a.announced_at BETWEEN $__from/1000 AND $__to/1000\n    AND ('__all' IN (${symbol:sqlstring}) OR a.symbol IN (${symbol:sqlstring}))\n    AND ('__all' IN (${category:sqlstring}) OR a.category IN (${category:sqlstring}))\n    AND ('__all' IN (${impact:sqlstring}) OR CAST(a.marker AS TEXT) IN (${impact:sqlstring}))\n)\nSELECT (announced_at + 19800) / 86400 * 86400 - 19800 AS time,\n       SUM(marker = 1) AS \"Positive\", SUM(marker = -1) AS \"Negative\", SUM(marker = 0) AS \"Neither\"\nFROM picked\nWHERE sector IN (${sector:sqlstring})\nGROUP BY 1\nORDER BY 1",
+          "rawQueryText": "WITH picked AS (\n  SELECT a.*,\n         COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n                   WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') AS sector\n  FROM nse_announcement a\n  WHERE a.symbol IS NOT NULL\n    AND a.announced_at BETWEEN $__from/1000 AND $__to/1000\n    AND ('__all' IN (${symbol:sqlstring}) OR a.symbol IN (${symbol:sqlstring}))\n    AND ('__all' IN (${category:sqlstring}) OR a.category IN (${category:sqlstring}))\n    AND ('__all' IN (${impact:sqlstring}) OR CAST(a.marker AS TEXT) IN (${impact:sqlstring}))\n)\nSELECT (announced_at + 19800) / 86400 * 86400 - 19800 AS time,\n       SUM(marker = 1) AS \"Positive\", SUM(marker = -1) AS \"Negative\", SUM(marker = 0) AS \"Neither\"\nFROM picked\nWHERE sector IN (${sector:sqlstring})\nGROUP BY 1\nORDER BY 1",
+          "queryText": "WITH picked AS (\n  SELECT a.*,\n         COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n                   WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') AS sector\n  FROM nse_announcement a\n  WHERE a.symbol IS NOT NULL\n    AND a.announced_at BETWEEN $__from/1000 AND $__to/1000\n    AND ('__all' IN (${symbol:sqlstring}) OR a.symbol IN (${symbol:sqlstring}))\n    AND ('__all' IN (${category:sqlstring}) OR a.category IN (${category:sqlstring}))\n    AND ('__all' IN (${impact:sqlstring}) OR CAST(a.marker AS TEXT) IN (${impact:sqlstring}))\n)\nSELECT (announced_at + 19800) / 86400 * 86400 - 19800 AS time,\n       SUM(marker = 1) AS \"Positive\", SUM(marker = -1) AS \"Negative\", SUM(marker = 0) AS \"Neither\"\nFROM picked\nWHERE sector IN (${sector:sqlstring})\nGROUP BY 1\nORDER BY 1",
           "timeColumns": [
             "time"
           ]
@@ -457,7 +457,7 @@
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
       },
-      "description": "Every announcement that matches the boxes at the top, newest first (up to 2,000; narrow the range or the boxes for more).\n\n- **Summary** is NSE's own summary of the document filed, which NSE has written for most filings since late November 2026; for earlier ones, and for those with no document (price and volume clarifications), it is NSE's one line on the filing.\n- **Impact**: green for news that improves how the company looks (an order won, a rating upgraded, a plant commissioned, a buyback), red for news that hurts (a penalty or tax demand, a default, an insolvency, a director's resignation, a rating cut); blank for the routine (newspaper copies, meeting notices, analyst calls, allotments) and the unclear. Worked out by rules from NSE's subject and the summary's words, not by a model; **Why marked** says what decided it.\n- **Filing** opens the document on NSE's site (a PDF, now and then a ZIP of NSE's machine-readable filing).\n- Click a symbol for its Company Details.\n\nRead every hour from NSE's Corporate Filings page; three months are kept.",
+      "description": "Every announcement that matches the boxes at the top, newest first (up to 2,000; narrow the range or the boxes for more).\n\n- **Summary** is NSE's line on the filing, which for most says in a sentence or two what the document is about; open the document for the rest.\n- **Impact**: green for news that improves how the company looks (an order won, a rating upgraded, a plant commissioned, a buyback), red for news that hurts (a penalty or tax demand, a default, an insolvency, a director's resignation, a rating cut); blank for the routine (newspaper copies, meeting notices, analyst calls, allotments) and the unclear. Worked out by rules from NSE's subject and its line's words, not by a model; **Why marked** says what decided it.\n- **Filing** opens the document on NSE's site (a PDF, now and then a ZIP of NSE's machine-readable filing).\n- Click a symbol for its Company Details.\n\nRead every 15 minutes from NSE's announcements feed, which holds only the latest filings, so the page starts on the day it was set up; funds' NAV notices are left out.",
       "options": {
         "showHeader": true,
         "cellHeight": "sm",
@@ -679,8 +679,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "WITH picked AS (\n  SELECT a.*,\n         COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n                   WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') AS sector\n  FROM nse_announcement a\n  WHERE a.announced_at BETWEEN $__from/1000 AND $__to/1000\n    AND ('__all' IN (${symbol:sqlstring}) OR a.symbol IN (${symbol:sqlstring}))\n    AND ('__all' IN (${category:sqlstring}) OR a.category IN (${category:sqlstring}))\n    AND ('__all' IN (${impact:sqlstring}) OR CAST(a.marker AS TEXT) IN (${impact:sqlstring}))\n)\nSELECT announced_at * 1000 AS \"When\",\n       symbol AS \"Symbol\",\n       COALESCE(company, '') AS \"Company\",\n       sector AS \"Sector\",\n       category AS \"Subject\",\n       marker AS \"Impact\",\n       COALESCE(summary, one_liner, '') AS \"Summary\",\n       CASE WHEN file_url IS NULL THEN '' WHEN lower(file_url) LIKE '%.pdf' THEN 'PDF' ELSE 'File' END AS \"Filing\",\n       COALESCE(file_url, '') AS \"url\",\n       COALESCE(marker_reason, '') AS \"Why marked\"\nFROM picked\nWHERE sector IN (${sector:sqlstring})\nORDER BY announced_at DESC\nLIMIT 2000",
-          "queryText": "WITH picked AS (\n  SELECT a.*,\n         COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n                   WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') AS sector\n  FROM nse_announcement a\n  WHERE a.announced_at BETWEEN $__from/1000 AND $__to/1000\n    AND ('__all' IN (${symbol:sqlstring}) OR a.symbol IN (${symbol:sqlstring}))\n    AND ('__all' IN (${category:sqlstring}) OR a.category IN (${category:sqlstring}))\n    AND ('__all' IN (${impact:sqlstring}) OR CAST(a.marker AS TEXT) IN (${impact:sqlstring}))\n)\nSELECT announced_at * 1000 AS \"When\",\n       symbol AS \"Symbol\",\n       COALESCE(company, '') AS \"Company\",\n       sector AS \"Sector\",\n       category AS \"Subject\",\n       marker AS \"Impact\",\n       COALESCE(summary, one_liner, '') AS \"Summary\",\n       CASE WHEN file_url IS NULL THEN '' WHEN lower(file_url) LIKE '%.pdf' THEN 'PDF' ELSE 'File' END AS \"Filing\",\n       COALESCE(file_url, '') AS \"url\",\n       COALESCE(marker_reason, '') AS \"Why marked\"\nFROM picked\nWHERE sector IN (${sector:sqlstring})\nORDER BY announced_at DESC\nLIMIT 2000"
+          "rawQueryText": "WITH picked AS (\n  SELECT a.*,\n         COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n                   WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') AS sector\n  FROM nse_announcement a\n  WHERE a.symbol IS NOT NULL\n    AND a.announced_at BETWEEN $__from/1000 AND $__to/1000\n    AND ('__all' IN (${symbol:sqlstring}) OR a.symbol IN (${symbol:sqlstring}))\n    AND ('__all' IN (${category:sqlstring}) OR a.category IN (${category:sqlstring}))\n    AND ('__all' IN (${impact:sqlstring}) OR CAST(a.marker AS TEXT) IN (${impact:sqlstring}))\n)\nSELECT announced_at * 1000 AS \"When\",\n       symbol AS \"Symbol\",\n       COALESCE(company, '') AS \"Company\",\n       sector AS \"Sector\",\n       category AS \"Subject\",\n       marker AS \"Impact\",\n       COALESCE(text, '') AS \"Summary\",\n       CASE WHEN file_url IS NULL THEN '' WHEN lower(file_url) LIKE '%.pdf' THEN 'PDF' ELSE 'File' END AS \"Filing\",\n       COALESCE(file_url, '') AS \"url\",\n       COALESCE(marker_reason, '') AS \"Why marked\"\nFROM picked\nWHERE sector IN (${sector:sqlstring})\nORDER BY announced_at DESC\nLIMIT 2000",
+          "queryText": "WITH picked AS (\n  SELECT a.*,\n         COALESCE((SELECT v.sector FROM instrument i JOIN v_instrument_sector v ON v.instrument_id = i.id\n                   WHERE i.symbol = a.symbol AND i.exchange = 'NSE' AND i.segment = 'CASH'), 'Unclassified') AS sector\n  FROM nse_announcement a\n  WHERE a.symbol IS NOT NULL\n    AND a.announced_at BETWEEN $__from/1000 AND $__to/1000\n    AND ('__all' IN (${symbol:sqlstring}) OR a.symbol IN (${symbol:sqlstring}))\n    AND ('__all' IN (${category:sqlstring}) OR a.category IN (${category:sqlstring}))\n    AND ('__all' IN (${impact:sqlstring}) OR CAST(a.marker AS TEXT) IN (${impact:sqlstring}))\n)\nSELECT announced_at * 1000 AS \"When\",\n       symbol AS \"Symbol\",\n       COALESCE(company, '') AS \"Company\",\n       sector AS \"Sector\",\n       category AS \"Subject\",\n       marker AS \"Impact\",\n       COALESCE(text, '') AS \"Summary\",\n       CASE WHEN file_url IS NULL THEN '' WHEN lower(file_url) LIKE '%.pdf' THEN 'PDF' ELSE 'File' END AS \"Filing\",\n       COALESCE(file_url, '') AS \"url\",\n       COALESCE(marker_reason, '') AS \"Why marked\"\nFROM picked\nWHERE sector IN (${sector:sqlstring})\nORDER BY announced_at DESC\nLIMIT 2000"
         }
       ]
     }

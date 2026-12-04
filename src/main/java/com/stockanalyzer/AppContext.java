@@ -544,15 +544,12 @@ public final class AppContext implements AutoCloseable {
     /**
      * Reads the US Treasury yields (from the Treasury), Brent and WTI (the EIA's, via an open dataset), and MCX's crude
      * oil, gold and silver (Groww's candles of their futures; the login happens only when those are read); and the
-     * institutions' flows: NSDL's FPI figures (daily, and fortnightly by sector), NSE's FII and DII cash-market figures
-     * and its participant-wise open interest.
+     * institutions' flows: NSDL's FPI figures (daily, and fortnightly by sector) and NSE's participant-wise open
+     * interest file.
      */
     public com.stockanalyzer.markets.MarketSeriesService marketSeriesService() {
         GrowwInstrumentCatalog catalog = instrumentCatalog();
         java.time.Clock utc = java.time.Clock.systemUTC();
-        // NSE's address for the FII/DII figures answers from its other domain.
-        HttpClient redirecting = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
-                .followRedirects(HttpClient.Redirect.NORMAL).build();
         com.stockanalyzer.markets.MarketSources sources = new com.stockanalyzer.markets.MarketSources(
                 new com.stockanalyzer.markets.TreasuryYieldClient(httpClient, config.marketsTreasuryBaseUrl()),
                 new com.stockanalyzer.markets.OilPricesClient(httpClient, config.marketsOilPricesUrl()),
@@ -560,7 +557,6 @@ public final class AppContext implements AutoCloseable {
                         new LazyCandleDataClient(memoize(this::wideRangeCandleDataClient)), utc, clock.zone()),
                 new com.stockanalyzer.markets.NsdlFpiClient(httpClient, config.marketsNsdlFpiUrl(), utc, clock.zone(),
                         Duration.ofSeconds(1)),
-                new com.stockanalyzer.markets.NseFiiDiiClient(redirecting, config.marketsNseFiiDiiUrl()),
                 new com.stockanalyzer.markets.NseParticipantOiClient(httpClient, config.marketsNseParticipantOiUrl(),
                         utc, clock.zone(), config.marketsParticipantOiHistoryDays(), Duration.ofMillis(400)),
                 new com.stockanalyzer.markets.NsdlSectorFpiClient(httpClient, config.marketsNsdlSectorFpiUrl(),
@@ -569,63 +565,24 @@ public final class AppContext implements AutoCloseable {
                 new com.stockanalyzer.store.jdbc.SqliteMarketSeriesRepository(database), java.time.Clock.systemUTC());
     }
 
-    /** Keeps NSE's corporate announcements of the last few months, for the Announcements page. */
+    /**
+     * Reads NSE's announcements feed for the Announcements page, with NSE's lists of listed companies to tell each
+     * filing's symbol. Both are files NSE publishes for download, on its archive host.
+     */
     public com.stockanalyzer.announcements.AnnouncementPoller announcementPoller() {
-        // NSE has moved its site between domains before; follow it if it does again.
-        HttpClient redirecting = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
-                .followRedirects(HttpClient.Redirect.NORMAL).build();
-        com.stockanalyzer.announcements.NseAnnouncementClient nse = new com.stockanalyzer.announcements
-                .NseAnnouncementClient(redirecting, config.nseAnnouncementsUrl(), clock.zone());
-        return new com.stockanalyzer.announcements.AnnouncementPoller(nse::day, announcementRepository(),
-                new com.stockanalyzer.announcements.AnnouncementMarker(), java.time.Clock.systemUTC(), clock.zone(),
-                new com.stockanalyzer.announcements.AnnouncementPoller.Pace(
-                        Duration.ofMillis(config.nseAnnouncementsPauseMillis()),
-                        config.nseAnnouncementsMaxFailuresInARow()),
-                millis -> {
-                    try {
-                        Thread.sleep(millis);
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                        throw new IllegalStateException("Interrupted between requests to NSE", e);
-                    }
-                });
+        com.stockanalyzer.announcements.NseAnnouncementFeed feed = new com.stockanalyzer.announcements
+                .NseAnnouncementFeed(httpClient, config.nseAnnouncementsFeedUrl(), clock.zone());
+        com.stockanalyzer.announcements.NseListedCompaniesClient lists = new com.stockanalyzer.announcements
+                .NseListedCompaniesClient(httpClient, config.nseListedMainBoardUrl(), config.nseListedSmeUrl());
+        return new com.stockanalyzer.announcements.AnnouncementPoller(feed::read, lists::all, announcementRepository(),
+                new com.stockanalyzer.announcements.AnnouncementMarker(), java.time.Clock.systemUTC(),
+                Duration.ofHours(config.nseListedMaxAgeHours()));
     }
 
     public com.stockanalyzer.store.AnnouncementRepository announcementRepository() {
-        return new com.stockanalyzer.store.jdbc.SqliteAnnouncementRepository(database, clock.zone());
+        return new com.stockanalyzer.store.jdbc.SqliteAnnouncementRepository(database);
     }
 
-    /**
-     * Asks NSE for the industry classification of every NSE-listed stock that is due, for the sector filters and flows;
-     * the listings are the whole-market scan's (Groww's instrument list), which carry each stock's NSE series.
-     */
-    public com.stockanalyzer.sector.IndustryRefresh industryRefresh() {
-        GrowwInstrumentCatalog catalog = instrumentCatalog();
-        // NSE has moved its site between domains before; follow it if it does again.
-        HttpClient redirecting = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
-                .followRedirects(HttpClient.Redirect.NORMAL).build();
-        com.stockanalyzer.sector.NseQuoteClient nse =
-                new com.stockanalyzer.sector.NseQuoteClient(redirecting, config.nseQuoteUrl());
-        return new com.stockanalyzer.sector.IndustryRefresh(catalog::listings, nse::classification,
-                instrumentRepository(), new com.stockanalyzer.store.jdbc.SqliteIndustryRepository(database),
-                com.stockanalyzer.sector.SectorCatalog.standard(), java.time.Clock.systemUTC(),
-                new com.stockanalyzer.sector.IndustryRefresh.Pace(Duration.ofMillis(config.nseQuotePauseMillis()),
-                        Duration.ofSeconds(config.nseQuoteBackoffSeconds()), config.nseQuoteMaxRefusedInARow()),
-                millis -> {
-                    try {
-                        Thread.sleep(millis);
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                        throw new IllegalStateException("Interrupted between requests to NSE", e);
-                    }
-                });
-    }
-
-    /**
-     * Keeps the index members and daily bars the Market Watch page counts net new highs from: NSE's lists of members
-     * (or the settings' list, for the SENSEX), and the bars through the wide-range client, which logs in to Groww only
-     * when a stock's bars are read.
-     */
     /**
      * Counts the whole market's advances and declines while the session is on, from Groww's last prices, for the
      * market-day daemon. The last-price calls have a limiter of their own: Groww meters live data apart from candles.
@@ -641,6 +598,11 @@ public final class AppContext implements AutoCloseable {
                 config.marketWatchLiveKeepSessions());
     }
 
+    /**
+     * Keeps the index members and daily bars the Market Watch page counts net new highs from: NSE's lists of members
+     * (or the settings' list, for the SENSEX), and the bars through the wide-range client, which logs in to Groww only
+     * when a stock's bars are read.
+     */
     public com.stockanalyzer.marketwatch.MarketWatchService marketWatchService() {
         com.stockanalyzer.marketwatch.NseIndexListClient nse =
                 new com.stockanalyzer.marketwatch.NseIndexListClient(httpClient, config.marketWatchNseListUrl());
