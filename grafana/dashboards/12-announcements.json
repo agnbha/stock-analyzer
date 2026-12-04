@@ -109,7 +109,7 @@
           ]
         },
         "description": "The companies to show: those that have filed an announcement, in the sectors picked.",
-        "allValue": "__all"
+        "allValue": "'__all'"
       },
       {
         "name": "category",
@@ -135,7 +135,7 @@
           ]
         },
         "description": "NSE's subject for the filing, such as Bagging/Receiving of orders/contracts or Press Release.",
-        "allValue": "__all"
+        "allValue": "'__all'"
       },
       {
         "name": "impact",
@@ -144,7 +144,7 @@
         "query": "Positive : 1,Negative : -1,Neither : 0",
         "includeAll": true,
         "multi": true,
-        "allValue": "__all",
+        "allValue": "'__all'",
         "current": {
           "selected": true,
           "text": [
