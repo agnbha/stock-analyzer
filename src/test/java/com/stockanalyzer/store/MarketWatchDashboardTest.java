@@ -20,7 +20,9 @@ import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.Statement;
 import java.time.DayOfWeek;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -43,6 +45,7 @@ class MarketWatchDashboardTest {
 
     private static final Path DASHBOARDS = Path.of("grafana", "dashboards");
     private static final MarketClock CLOCK = MarketClock.nse();
+    private static final ZoneId IST = ZoneId.of("Asia/Kolkata");
 
     @TempDir
     Path directory;
@@ -79,6 +82,19 @@ class MarketWatchDashboardTest {
     private void store(String symbol, List<DailyBar> bars) {
         long id = instruments.findOrCreate(symbol, "NSE", "CASH");
         dailyBars.upsert(id, bars, bar -> CLOCK.sessionOpenEpoch(bar.date()));
+    }
+
+    /**
+     * Where the daily charts draw a session: from the start of its own day, so nothing of it reaches into the next day
+     * (drawn from 09:15, the last session's bar ran past midnight and read as today's).
+     */
+    private static long dayStart(LocalDate day) {
+        return day.atStartOfDay(IST).toEpochSecond();
+    }
+
+    /** The session a daily chart's time stands for. */
+    private static LocalDate dayOf(Object time) {
+        return Instant.ofEpochSecond(((Number) time).longValue()).atZone(IST).toLocalDate();
     }
 
     private static DailyBar bar(LocalDate day, double high, double low) {
@@ -121,14 +137,9 @@ class MarketWatchDashboardTest {
         });
     }
 
-    /**
-     * The day as drawn: its bias background if it has one, and its net new highs - checking that the bar is green above
-     * zero, red below and absent at zero.
-     */
+    /** The day as drawn: its bias background if it has one, and its net new highs, the one bar series. */
     private static String drawn(Map<String, Object> row) {
         int net = ((Number) row.get("Net new highs")).intValue();
-        assertEquals(net > 0 ? Integer.valueOf(net) : null, intOrNull(row.get("More new highs")), "the green bar");
-        assertEquals(net < 0 ? Integer.valueOf(net) : null, intOrNull(row.get("More new lows")), "the red bar");
         boolean positive = ((Number) row.get("Positive bias")).intValue() == 1;
         boolean negative = ((Number) row.get("Negative bias")).intValue() == 1;
         assertTrue(!(positive && negative), "one background a day");
@@ -185,7 +196,7 @@ class MarketWatchDashboardTest {
         assertEquals(List.of("1", "1", "Positive bias 1", "Positive bias 1", "0", "-1", "-1", "Negative bias -1", "1"),
                 last.stream().map(MarketWatchDashboardTest::drawn).toList(),
                 "a high that only equals the year's best is not a new one");
-        assertEquals(CLOCK.sessionOpenEpoch(days.get(280)), ((Number) last.getFirst().get("time")).longValue());
+        assertEquals(dayStart(days.get(280)), ((Number) last.getFirst().get("time")).longValue());
         assertEquals(List.of(1, 1, 1, 1, 0, -1, -1, -1, 1), last.stream()
                 .map(row -> ((Number) row.get("Net new highs")).intValue()).toList());
         assertEquals(100.0, ((Number) last.getLast().get("Net new highs, % of stocks counted")).doubleValue());
@@ -193,7 +204,7 @@ class MarketWatchDashboardTest {
                 "the last 10 sessions: 0, four up, 0, three down, one up");
         assertTrue(rows.stream().allMatch(row -> ((Number) row.get("Stocks with a year of bars")).intValue() == 1),
                 "the stock listed within the year is not counted");
-        LocalDate firstCounted = LocalDate.ofEpochDay(((Number) rows.getFirst().get("time")).longValue() / 86_400);
+        LocalDate firstCounted = dayOf(rows.getFirst().get("time"));
         assertTrue(!firstCounted.isBefore(days.getFirst().plusDays(364)), "no day without a year behind it");
     }
 
@@ -229,7 +240,7 @@ class MarketWatchDashboardTest {
 
         List<Map<String, Object>> rows = rows(sql(10, "", days.getFirst()));
 
-        assertEquals(List.of(CLOCK.sessionOpenEpoch(days.get(1)), CLOCK.sessionOpenEpoch(days.get(2))),
+        assertEquals(List.of(dayStart(days.get(1)), dayStart(days.get(2))),
                 rows.stream().map(row -> ((Number) row.get("time")).longValue()).toList(),
                 "the first session has no previous close to compare");
         assertEquals(List.of(Arrays.asList(1, 1, 0, 0, 50.0, 2), Arrays.asList(1, 0, 1, 1, 50.0, 2)),
@@ -238,12 +249,11 @@ class MarketWatchDashboardTest {
                         intOrNull(row.get("Unchanged")), ((Number) row.get("Above, % of stocks")).doubleValue(),
                         intOrNull(row.get("Stocks counted")))).toList(),
                 "every stock held counts, in an index or not; one with a single bar has nothing to compare yet");
-        JsonNode below = StreamSupport.stream(dashboard("10-market-watch.json").path("panels").spliterator(), false)
-                .filter(p -> p.path("id").asInt() == 10).findFirst().orElseThrow()
-                .path("fieldConfig").path("overrides").get(1);
-        assertEquals("Below the previous close", below.path("matcher").path("options").asText());
-        assertEquals("negative-Y", below.path("properties").get(1).path("value").asText(),
-                "declines drawn down from zero, still read as a count");
+        JsonNode chart = StreamSupport.stream(dashboard("10-market-watch.json").path("panels").spliterator(), false)
+                .filter(p -> p.path("id").asInt() == 10).findFirst().orElseThrow();
+        assertEquals(List.of("Net (above less below)"), barSeries(chart), "the net is the bars; the counts on hover");
+        assertEquals(List.of("red", "green"), signColours(chart, "Net (above less below)"),
+                "red below zero, green from it");
     }
 
     private void reading(LocalDate day, int hour, int minute, int above, int below, int unchanged) {
@@ -285,7 +295,7 @@ class MarketWatchDashboardTest {
         reading(days.get(2), 11, 0, 5, 1, 0);
 
         List<Map<String, Object>> rows = rows(sql(10, "", days.getFirst()));
-        assertEquals(List.of(CLOCK.sessionOpenEpoch(days.get(1))),
+        assertEquals(List.of(dayStart(days.get(1))),
                 rows.stream().map(row -> ((Number) row.get("time")).longValue()).toList(),
                 "the third session is under way: its readings are the minute chart's, not this one's");
 
@@ -356,7 +366,7 @@ class MarketWatchDashboardTest {
 
         List<Map<String, Object>> rows = rows(sql(3, "", last));
 
-        assertEquals(CLOCK.sessionOpenEpoch(last), ((Number) rows.getLast().get("time")).longValue());
+        assertEquals(dayStart(last), ((Number) rows.getLast().get("time")).longValue());
         assertEquals("1", drawn(rows.getLast()), "the 200 high is 380 days before the last day");
     }
 
@@ -405,7 +415,7 @@ class MarketWatchDashboardTest {
         counted();
 
         List<String> got = rows(sql(3, "", from)).stream()
-                .map(row -> LocalDate.ofEpochDay(((Number) row.get("time")).longValue() / 86_400) + " " + drawn(row)
+                .map(row -> dayOf(row.get("time")) + " " + drawn(row)
                         + " highs " + row.get("New 52-week highs") + " lows " + row.get("New 52-week lows")
                         + " of " + row.get("Stocks with a year of bars") + " average " + row.get("10-day average"))
                 .toList();
@@ -579,16 +589,120 @@ class MarketWatchDashboardTest {
         JsonNode chart = StreamSupport.stream(dashboard("10-market-watch.json").path("panels").spliterator(), false)
                 .filter(p -> p.path("id").asInt() == 3).findFirst().orElseThrow();
         JsonNode hover = StreamSupport.stream(chart.path("fieldConfig").path("overrides").spliterator(), false)
-                .filter(o -> "Net new highs".matches(o.path("matcher").path("options").asText())).findFirst()
+                .filter(o -> "New 52-week highs".matches(o.path("matcher").path("options").asText())).findFirst()
                 .orElseThrow();
         Map<String, String> set = new LinkedHashMap<>();
         hover.path("properties").forEach(x -> set.put(x.path("id").asText(), x.path("value").toString()));
         assertEquals("{\"legend\":true,\"tooltip\":false,\"viz\":false}", set.get("custom.hideFrom"),
-                "the day's net new highs: on hover, not in the legend");
+                "the day's new highs: on hover, not in the legend");
         assertEquals("{\"mode\":\"fixed\",\"fixedColor\":\"transparent\"}", set.get("color"), "drawn in no colour");
         assertEquals("0", set.get("custom.lineWidth"));
         assertEquals("0", set.get("custom.fillOpacity"));
         assertEquals("\"hidden\"", set.get("custom.axisPlacement"), "a scale of its own: the bars keep theirs");
+    }
+
+    @Test
+    @DisplayName("each daily chart has one bar series, coloured by sign: with two, Grafana adds an empty point a session "
+            + "after the last, which hovers as today with the last session's figures")
+    void oneBarSeriesPerChart() throws IOException {
+        Map<Integer, String> bars = Map.of(3, "Net new highs", 10, "Net (above less below)");
+        for (JsonNode panel : dashboard("10-market-watch.json").path("panels")) {
+            if (!panel.path("type").asText().equals("timeseries")) {
+                continue;
+            }
+            int id = panel.path("id").asInt();
+            List<String> drawn = barSeries(panel);
+            assertTrue(drawn.size() <= 1, "panel " + id + ": " + drawn);
+            if (bars.containsKey(id)) {
+                assertEquals(List.of(bars.get(id)), drawn);
+                assertEquals(List.of("red", "green"), signColours(panel, bars.get(id)), "panel " + id);
+            }
+        }
+        for (int id : List.of(3, 7, 8, 10)) {
+            JsonNode panel = StreamSupport.stream(dashboard("10-market-watch.json").path("panels").spliterator(), false)
+                    .filter(p -> p.path("id").asInt() == id).findFirst().orElseThrow();
+            assertTrue(panel.path("targets").get(0).path("rawQueryText").asText()
+                    .matches("(?s).*CAST\\(strftime\\('%s', session_date\\) AS INTEGER\\) - 19800 AS (time|ts),.*"),
+                    "panel " + id + ": a session drawn from the start of its day");
+            assertTrue(StreamSupport.stream(panel.path("fieldConfig").path("overrides").spliterator(), false)
+                    .anyMatch(o -> o.path("matcher").path("options").asText().equals("time")
+                            && o.path("properties").get(0).path("value").asText().equals("time:D MMM YYYY")),
+                    "panel " + id + ": the hover names the day, not a time of it");
+        }
+    }
+
+    @Test
+    @DisplayName("the layout: the market's state first, then the averages table and chart side by side")
+    void layout() throws IOException {
+        Map<Integer, JsonNode> at = new LinkedHashMap<>();
+        dashboard("10-market-watch.json").path("panels").forEach(p -> at.put(p.path("id").asInt(), p.path("gridPos")));
+        assertEquals(List.of(1, 90, 7, 5, 8, 2, 3, 10, 11, 21, 4), new ArrayList<>(at.keySet()));
+        assertEquals(List.of(0, 2, 24), List.of(at.get(7).path("x").asInt(), at.get(7).path("y").asInt(),
+                at.get(7).path("w").asInt()));
+        int below = at.get(7).path("y").asInt() + at.get(7).path("h").asInt();
+        assertEquals(List.of(0, below, 12, below), List.of(at.get(5).path("x").asInt(), at.get(5).path("y").asInt(),
+                at.get(8).path("x").asInt(), at.get(8).path("y").asInt()), "side by side, under the state");
+        assertEquals(at.get(5).path("h").asInt(), at.get(8).path("h").asInt());
+        assertEquals(24, at.get(5).path("w").asInt() + at.get(8).path("w").asInt());
+    }
+
+    /** The fields a chart draws as bars: its default style unless an override says otherwise, and not hidden. */
+    private static List<String> barSeries(JsonNode panel) {
+        String style = panel.path("fieldConfig").path("defaults").path("custom").path("drawStyle").asText("line");
+        List<String> drawn = new ArrayList<>();
+        for (String field : fieldsOf(panel)) {
+            String own = style;
+            boolean hidden = false;
+            for (JsonNode override : panel.path("fieldConfig").path("overrides")) {
+                String options = override.path("matcher").path("options").asText();
+                boolean matches = override.path("matcher").path("id").asText().equals("byRegexp")
+                        ? field.matches(options) : field.equals(options);
+                if (!matches) {
+                    continue;
+                }
+                for (JsonNode property : override.path("properties")) {
+                    if (property.path("id").asText().equals("custom.drawStyle")) {
+                        own = property.path("value").asText();
+                    }
+                    if (property.path("id").asText().equals("custom.hideFrom")) {
+                        hidden = property.path("value").path("viz").asBoolean();
+                    }
+                }
+            }
+            if (own.equals("bars") && !hidden) {
+                drawn.add(field);
+            }
+        }
+        return drawn;
+    }
+
+    /** The number columns a panel's query names, read from its SELECT list's quoted aliases. */
+    private static List<String> fieldsOf(JsonNode panel) {
+        String sql = panel.path("targets").get(0).path("rawQueryText").asText();
+        String last = sql.substring(sql.lastIndexOf("SELECT "));
+        List<String> names = new ArrayList<>();
+        java.util.regex.Matcher alias = java.util.regex.Pattern.compile("AS \"([^\"]+)\"").matcher(last);
+        while (alias.find()) {
+            names.add(alias.group(1));
+        }
+        return names;
+    }
+
+    /** The colours of a field's thresholds, lowest first, as an override sets them. */
+    private static List<String> signColours(JsonNode panel, String field) {
+        for (JsonNode override : panel.path("fieldConfig").path("overrides")) {
+            if (!override.path("matcher").path("options").asText().equals(field)) {
+                continue;
+            }
+            for (JsonNode property : override.path("properties")) {
+                if (property.path("id").asText().equals("thresholds")) {
+                    List<String> colours = new ArrayList<>();
+                    property.path("value").path("steps").forEach(step -> colours.add(step.path("color").asText()));
+                    return colours;
+                }
+            }
+        }
+        return List.of();
     }
 
     // ----- the whole market's breadth -----
@@ -672,7 +786,7 @@ class MarketWatchDashboardTest {
     }
 
     @Test
-    @DisplayName("the slide's grid: the 10 and 20-day averages against the 50 and 200-day, all nine cells")
+    @DisplayName("the slide's grid: each session's state, and on hover where it sits, for all nine cells; the grid in the (i)")
     void theMarketStateGrid() throws IOException {
         Object[][] cases = {
                 // 10, 20, 50, 200 + or not, and the state the grid gives it
@@ -689,24 +803,42 @@ class MarketWatchDashboardTest {
         LocalDate day = LocalDate.of(2026, 3, 2);
         for (Object[] c : cases) {
             session(day.toString(), (boolean) c[0], (boolean) c[1], (boolean) c[2], (boolean) c[3]);
-            expected.add((String) c[4]);
+            expected.add(c[4] + " | 10, 20-day: " + pair((boolean) c[0], (boolean) c[1]) + " | 50, 200-day: "
+                    + pair((boolean) c[2], (boolean) c[3]));
             day = day.plusDays(1);
         }
 
         List<Map<String, Object>> states = rows(sql(7, "''", day));
-        assertEquals(expected, states.stream().map(row -> row.get("Market state")).toList());
+        List<Object> shown = new ArrayList<>(states.stream().map(row -> row.get("Market state")).toList());
+        assertEquals(null, shown.removeLast(), "the last session ends with its own day, not at now");
+        assertEquals(dayStart(day), ((Number) states.getLast().get("time")).longValue(),
+                "the day after the last session (each is drawn from the start of its day)");
+        assertEquals(expected, shown);
 
-        List<Map<String, Object>> grid = rows(sql(6, "''", day));
-        assertEquals(List.of("Single 10, 20 +/-", "Both 10, 20 +", "Both 10, 20 -"),
-                grid.stream().map(row -> row.get("10 and 20-day \u2193  50 and 200-day \u2192")).toList());
+        JsonNode timeline = StreamSupport.stream(dashboard("10-market-watch.json").path("panels").spliterator(), false)
+                .filter(p -> p.path("id").asInt() == 7).findFirst().orElseThrow();
+        List<List<String>> grid = new ArrayList<>();
+        for (String line : timeline.path("description").asText().split("\n")) {
+            if (line.startsWith("| **")) {
+                grid.add(Arrays.stream(line.replaceAll("<[^>]+>", "").replace("**", "").split("\\|"))
+                        .map(String::trim).filter(cell -> !cell.isEmpty()).toList());
+            }
+        }
         assertEquals(List.of(
-                List.of("Worsening or weak but strengthening", "Improving or strong but weakening",
+                List.of("One of each", "Worsening or weak but strengthening", "Improving or strong but weakening",
                         "Worsening or weak but strengthening"),
-                List.of("Improving or strong but weakening", "Strong or overbought", "Improving or strong but weakening"),
-                List.of("Worsening or weak but strengthening", "Worsening or weak but strengthening",
-                        "Weak or oversold  \u25c0 now")),
-                grid.stream().map(row -> List.of(row.get("Single 50, 200 +/-"), row.get("Both 50, 200 +"),
-                        row.get("Both 50, 200 -"))).toList(), "the latest session, all four -, is marked");
+                List.of("Both +", "Improving or strong but weakening", "Strong or overbought",
+                        "Improving or strong but weakening"),
+                List.of("Both -", "Worsening or weak but strengthening", "Worsening or weak but strengthening",
+                        "Weak or oversold")), grid, "the (i) holds the grid the latest-session table used to");
+        assertTrue(StreamSupport.stream(dashboard("10-market-watch.json").path("panels").spliterator(), false)
+                .noneMatch(p -> p.path("id").asInt() == 6), "no table of its own for the latest session");
+    }
+
+    /** Two averages as the hover names them, with the share above each (60% for a +, 40% for a -, as stored here). */
+    private static String pair(boolean first, boolean second) {
+        String both = first && second ? "both +" : !first && !second ? "both -" : "one of each";
+        return both + " (" + (first ? 60 : 40) + "%, " + (second ? 60 : 40) + "% above)";
     }
 
     @Test
@@ -718,8 +850,9 @@ class MarketWatchDashboardTest {
         breadth("2026-03-03", 50, 60, 40, 100, 110);
         breadth("2026-03-03", 200, 30, 20, 50, 110);
 
-        assertEquals(List.of("Strong or overbought"),
-                rows(sql(7, "''", LocalDate.of(2026, 3, 2))).stream().map(row -> row.get("Market state")).toList());
+        assertEquals(Arrays.asList("Strong or overbought", null), rows(sql(7, "''", LocalDate.of(2026, 3, 2))).stream()
+                .map(row -> row.get("Market state") == null ? null : row.get("Market state").toString().split(" \\| ")[0])
+                .toList(), "the 3rd is not counted: the 2nd is the last, ended with its day");
         List<Map<String, Object>> chart = rows(sql(8, "''", LocalDate.of(2026, 3, 2)));
         assertEquals(Arrays.asList(60.0, null), chart.stream().map(row -> row.get("Above 200-day")).toList(),
                 "50 of 110 stocks is not enough to draw");
