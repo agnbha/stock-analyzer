@@ -493,18 +493,39 @@ class MarketWatchDashboardTest {
     }
 
     @Test
-    @DisplayName("the list: the members that made a new high or low on the latest session, against the year before")
+    @DisplayName("the list: every stock in the whole market that made a new high or low on the latest session, against the year before")
     void latestHighsAndLows() throws IOException {
         List<LocalDate> days = scripted(true);
+        List<DailyBar> sliding = new ArrayList<>();
+        for (int i = 0; i < days.size(); i++) {
+            sliding.add(bar(days.get(i), 400 - i, 390 - i));
+        }
+        store("SLIDE", sliding);
+        members.replace("NIFTY BROAD", 1, List.of("ONE", "NEWLY"), "NSE", "test", 1);
+        counted();
 
         List<Map<String, Object>> rows = rows(sql(4, "'NIFTY TEST'", days.getFirst()));
 
-        assertEquals(1, rows.size(), "NEWLY has no year behind it; OUTSIDE is not a member");
-        Map<String, Object> one = rows.getFirst();
-        assertEquals(Arrays.asList("ONE", "High", 106.0, 105.0, null, null, "NIFTY TEST", days.get(288).toString()),
-                Arrays.asList(one.get("Symbol"), one.get("New 52-week"), one.get("Day's high"),
-                        one.get("Previous 52-week high"), one.get("Day's low"), one.get("Previous 52-week low"),
-                        one.get("In"), one.get("Session")));
+        assertEquals(List.of("ONE", "OUTSIDE", "SLIDE"), rows.stream().map(row -> row.get("Symbol")).toList(),
+                "highs first; OUTSIDE and SLIDE are in no index and listed all the same, whatever the indices picked; "
+                        + "NEWLY has no year behind it");
+        List<List<Object>> shown = rows.stream().map(row -> Arrays.asList(row.get("New 52-week"), row.get("Day's high"),
+                row.get("Previous 52-week high"), row.get("Day's low"), row.get("Previous 52-week low"), row.get("In"),
+                row.get("Session"))).toList();
+        String last = days.get(288).toString();
+        assertEquals(List.of(
+                Arrays.asList("High", 106.0, 105.0, null, null, "NIFTY TEST, NIFTY BROAD", last),
+                Arrays.asList("High", 388.0, 387.0, null, null, "", last),
+                Arrays.asList("Low", null, null, 102.0, 103.0, "", last)), shown,
+                "the indices a stock is in, in the settings' order; blank for one in none");
+
+        Map<String, Object> market = rows(sql(2, "'NIFTY TEST'", days.getFirst())).getFirst();
+        assertEquals("Whole Market", market.get("Index"));
+        assertEquals(List.of(((Number) market.get("New 52-week highs")).intValue(),
+                        ((Number) market.get("New 52-week lows")).intValue()),
+                List.of((int) rows.stream().filter(row -> row.get("New 52-week").toString().startsWith("High")).count(),
+                        (int) rows.stream().filter(row -> row.get("New 52-week").toString().endsWith("ow")).count()),
+                "the list adds up to the Whole Market row above it");
     }
 
     @Test
