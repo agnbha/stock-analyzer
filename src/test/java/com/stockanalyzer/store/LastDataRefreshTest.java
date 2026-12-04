@@ -214,14 +214,14 @@ class LastDataRefreshTest {
     }
 
     @Test
-    @DisplayName("Announcements reports when NSE's list was last read, and nothing of the other sources")
+    @DisplayName("Announcements reports when NSE's feed was last read, and nothing of the other sources")
     void announcements() throws IOException {
         liveCandle(9_000);
         execute("INSERT INTO company_profile (instrument_id, fetched_at) VALUES (?, 8000)", instrument);
-        execute("INSERT INTO nse_announcement_day (day, read_at, announcements) VALUES ('2026-12-01', 6000, 300)");
-        execute("INSERT INTO nse_announcement_day (day, read_at, announcements) VALUES ('2026-12-02', 7000, 0)");
+        execute("INSERT INTO nse_announcement_read (read_at, in_feed, kept, added) VALUES (6000, 220, 15, 15)");
+        execute("INSERT INTO nse_announcement_read (read_at, in_feed, kept, added) VALUES (7000, 220, 15, 0)");
 
-        assertEquals(7_000_000L, refreshedAt("12-announcements.json"), "a day read with nothing filed counts too");
+        assertEquals(7_000_000L, refreshedAt("12-announcements.json"), "a read with nothing new counts too");
     }
 
     @Test

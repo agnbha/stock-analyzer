@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# Every hour, all week. NSE's corporate announcements, for the Announcements page.
+# Every 15 minutes, all week, and at 23:58. NSE's corporate announcements, for the Announcements page.
 #
-# Reads today's list again (filings come in all day, evenings and weekends too) and every day of the last
-# nse.announcements.days (92) that has not been read since 06:00 the day after it, a request a day, one every three
-# seconds: a run missed while the machine slept is made up by the next, and the first run reads the whole three months
-# (about five minutes). A run stops after three failures in a row and leaves the rest for the next. No broker login is
-# needed, and nothing else reads NSE's announcements, so it runs beside the other jobs.
+# Reads NSE's announcements feed (an RSS file NSE publishes for reading by machine, on its archive host) and keeps the
+# listed companies' filings not held yet. The feed holds only the latest filings, so reads come often, and once more just
+# before midnight in case it starts afresh each day. NSE's lists of listed companies, which give each filing its symbol,
+# are read again twice a day. One small request a run, no broker login, so it runs beside the other jobs.
 # Output: logs/announcements/announcements-YYYY-MM-DD.log, and .err.log for the Java logging, unless run from a terminal.
 
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"

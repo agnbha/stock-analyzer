@@ -1,6 +1,7 @@
 package com.stockanalyzer.announcements;
 
-import com.stockanalyzer.client.TokenBucketRateLimiter.Sleeper;
+import com.stockanalyzer.announcements.NseAnnouncementFeed.Item;
+import com.stockanalyzer.announcements.NseListedCompaniesClient.Listing;
 import com.stockanalyzer.markets.MarketDataException;
 import com.stockanalyzer.store.AnnouncementRepository;
 import com.stockanalyzer.store.AnnouncementRepository.Marked;
@@ -9,122 +10,161 @@ import org.slf4j.LoggerFactory;
 
 import java.time.Clock;
 import java.time.Duration;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.ZoneId;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
- * Keeps NSE's corporate announcements of the last few months, reading a day's list at a time. Run every hour: each run
- * reads today's list again (new filings come all day), and any earlier day that has not been read since it ended, so a
- * run missed (the machine asleep, NSE unreachable) is made up by the next, and the first run reads the whole archive.
- * A day counts as read once a read of it began after 06:00 the next morning, by when the evening's late filings are in;
- * yesterday is read again until then.
+ * Keeps the corporate announcements of NSE-listed companies from NSE's announcements feed, which holds only the latest
+ * filings: every read stores what it has not seen, so the page fills from the first read on, and reads must come often
+ * enough that nothing leaves the feed unread in between (every 15 minutes, by ops/bin/announcements.sh).
  *
- * <p>Today first, then back from yesterday, a request every {@link Pace#pause()}; a run stops after a few failures in a
- * row and leaves the days not read for the next.
+ * <p>The feed names issuers, not symbols. A filing is a listed company's when its name is on NSE's lists of listed
+ * companies (or NSE's line starts with a listed symbol); funds' NAV notices, most of the feed, are left out. A filing
+ * whose name is on neither list (a company listed that morning, before the lists are read again; a trust or a
+ * debt-only issuer) is kept without a symbol and matched when the lists are next read, every
+ * {@code listsMaxAge}.
  */
 public final class AnnouncementPoller {
 
     private static final Logger log = LoggerFactory.getLogger(AnnouncementPoller.class);
-    /** A day's list is complete once read after this hour of the next day. */
-    static final LocalTime SETTLED = LocalTime.of(6, 0);
+    /** The funds' daily notices, a few hundred a day, none of them a listed company's. */
+    static final String FUND_NAV = "declaration of nav";
 
     /**
-     * @param pause              between two requests
-     * @param maxFailuresInARow  failures in a row after which a run stops
+     * @param inFeed    items in the feed
+     * @param kept      of them, the ones kept (all but the funds' NAV notices)
+     * @param added     of those, the ones not held before
+     * @param unmatched of those kept, the ones whose company is not on NSE's lists
+     * @param listsRead whether NSE's lists of listed companies were read on this run
      */
-    public record Pace(Duration pause, int maxFailuresInARow) {
-    }
-
-    /**
-     * @param daysDue       the days that needed reading
-     * @param daysRead      the days read this run
-     * @param announcements the announcements in them
-     * @param failures      days that could not be read
-     * @param stopped       whether the run gave up after failures in a row
-     */
-    public record Result(int daysDue, int daysRead, int announcements, int failures, boolean stopped) {
+    public record Result(int inFeed, int kept, int added, int unmatched, boolean listsRead) {
     }
 
     @FunctionalInterface
-    public interface Source {
-        List<Announcement> day(LocalDate day);
+    public interface Feed {
+        List<Item> read();
     }
 
-    private final Source source;
+    @FunctionalInterface
+    public interface Lists {
+        List<Listing> read();
+    }
+
+    private final Feed feed;
+    private final Lists lists;
     private final AnnouncementRepository repository;
     private final AnnouncementMarker marker;
     private final Clock clock;
-    private final ZoneId zone;
-    private final Pace pace;
-    private final Sleeper sleeper;
+    private final Duration listsMaxAge;
 
-    public AnnouncementPoller(Source source, AnnouncementRepository repository, AnnouncementMarker marker, Clock clock,
-                              ZoneId zone, Pace pace, Sleeper sleeper) {
-        this.source = source;
+    public AnnouncementPoller(Feed feed, Lists lists, AnnouncementRepository repository, AnnouncementMarker marker,
+                              Clock clock, Duration listsMaxAge) {
+        this.feed = feed;
+        this.lists = lists;
         this.repository = repository;
         this.marker = marker;
         this.clock = clock;
-        this.zone = zone;
-        this.pace = pace;
-        this.sleeper = sleeper;
+        this.listsMaxAge = listsMaxAge;
     }
 
-    /** @param days how many days to keep up to date, today included */
-    public Result poll(int days) {
-        LocalDate today = LocalDate.now(clock.withZone(zone));
-        Map<LocalDate, Long> read = repository.daysRead();
-        List<LocalDate> due = new ArrayList<>();
-        for (int back = 0; back < days; back++) {
-            LocalDate day = today.minusDays(back);
-            long settledAt = day.plusDays(1).atTime(SETTLED).atZone(zone).toEpochSecond();
-            if (read.getOrDefault(day, Long.MIN_VALUE) < settledAt) {
-                due.add(day);
-            }
-        }
-        log.info("NSE announcements: {} of the last {} days to read", due.size(), days);
+    /** Reads the feed once and stores what is new; a feed that cannot be read throws {@link MarketDataException}. */
+    public Result poll() {
+        long now = clock.instant().getEpochSecond();
+        boolean listsRead = readListsIfDue(now);
+        Function<Item, String> symbolOf = symbols(repository.listings());
 
-        int daysRead = 0;
-        int announcements = 0;
-        int failures = 0;
-        int failuresInARow = 0;
-        boolean stopped = false;
-        for (int i = 0; i < due.size(); i++) {
-            LocalDate day = due.get(i);
-            if (i > 0) {
-                sleeper.sleepMillis(pace.pause().toMillis());
-            }
-            long startedAt = clock.instant().getEpochSecond();
-            List<Announcement> list;
-            try {
-                list = source.day(day);
-            } catch (MarketDataException e) {
-                failures++;
-                failuresInARow++;
-                log.warn("NSE announcements: {} not read ({} in a row): {}", day, failuresInARow, e.getMessage());
-                if (failuresInARow >= pace.maxFailuresInARow()) {
-                    stopped = true;
-                    log.warn("NSE announcements: stopping; {} days left for the next run", due.size() - i - 1);
-                    break;
-                }
+        List<Item> items = feed.read();
+        List<Marked> kept = new ArrayList<>();
+        int unmatched = 0;
+        for (Item item : items) {
+            if (item.category().toLowerCase(Locale.ROOT).equals(FUND_NAV)) {
                 continue;
             }
-            failuresInARow = 0;
-            List<Marked> marked = new ArrayList<>(list.size());
-            for (Announcement a : list) {
-                marked.add(new Marked(a, marker.mark(a.category(), a.summary() != null ? a.summary() : a.oneLiner())));
+            String symbol = symbolOf.apply(item);
+            if (symbol == null) {
+                unmatched++;
             }
-            // Stamped with when the read began: a filing made while it ran is in the next read.
-            repository.saveDay(day, marked, startedAt);
-            daysRead++;
-            announcements += list.size();
-            if (daysRead % 10 == 0) {
-                log.info("NSE announcements: {} of {} days read, {} announcements", daysRead, due.size(), announcements);
-            }
+            kept.add(new Marked(new Announcement(item.id(), symbol, item.company(), item.category(),
+                    item.announcedAt(), item.text(), item.fileUrl()), marker.mark(item.category(), item.text())));
         }
-        return new Result(due.size(), daysRead, announcements, failures, stopped);
+        int added = repository.save(kept, now);
+        Long oldest = items.stream().map(Item::announcedAt).min(Long::compare).orElse(null);
+        Long newest = items.stream().map(Item::announcedAt).max(Long::compare).orElse(null);
+        Long lastRead = repository.lastReadAt();
+        repository.recordRead(now, items.size(), kept.size(), added, oldest, newest);
+        log.info("NSE announcements feed: {} items from {} to {}; {} kept, {} new, {} not on NSE's lists",
+                items.size(), oldest == null ? "-" : Instant.ofEpochSecond(oldest),
+                newest == null ? "-" : Instant.ofEpochSecond(newest), kept.size(), added, unmatched);
+        if (lastRead != null && oldest != null && oldest > lastRead) {
+            // The feed now starts after the last read: anything filed in between and gone from it was not seen.
+            log.warn("NSE announcements feed: its oldest item ({}) is after the last read ({}); filings in between may "
+                    + "be missing", Instant.ofEpochSecond(oldest), Instant.ofEpochSecond(lastRead));
+        }
+        return new Result(items.size(), kept.size(), added, unmatched, listsRead);
+    }
+
+    /**
+     * Reads NSE's lists when those held are older than {@code listsMaxAge}, then gives a symbol to every filing held
+     * without one whose company the lists now name. A failed read keeps the lists held, unless there are none.
+     */
+    private boolean readListsIfDue(long now) {
+        long fetchedAt = repository.listingsFetchedAt();
+        if (fetchedAt > 0 && now - fetchedAt < listsMaxAge.toSeconds()) {
+            return false;
+        }
+        try {
+            List<Listing> listings = lists.read();
+            repository.replaceListings(listings, now);
+            Function<Item, String> symbolOf = symbols(listings);
+            int matched = repository.matchSymbols(company -> symbolOf.apply(
+                    new Item(null, company, null, "", 0, null, null)));
+            log.info("NSE's lists of listed companies: {} listings; {} filings held without a symbol now have one",
+                    listings.size(), matched);
+            return true;
+        } catch (MarketDataException e) {
+            if (fetchedAt == 0) {
+                throw e;
+            }
+            log.warn("NSE's lists of listed companies not read; keeping those of {}: {}",
+                    Instant.ofEpochSecond(fetchedAt), e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * A filing's symbol: the one NSE starts its line with when that is listed, else the one its company's name is
+     * listed under. A name some companies share across symbols (a DVR line beside the ordinary shares) takes the
+     * ordinary shares': no DVR in the symbol, then the shortest.
+     */
+    static Function<Item, String> symbols(List<Listing> listings) {
+        Set<String> listed = new HashSet<>();
+        Map<String, List<String>> byName = new HashMap<>();
+        for (Listing l : listings) {
+            listed.add(l.symbol());
+            byName.computeIfAbsent(name(l.name()), k -> new ArrayList<>()).add(l.symbol());
+        }
+        Map<String, String> chosen = byName.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey,
+                e -> e.getValue().stream().min(Comparator.<String, Boolean>comparing(s -> s.contains("DVR"))
+                        .thenComparingInt(String::length).thenComparing(Comparator.naturalOrder())).orElseThrow()));
+        return item -> {
+            if (item.symbolHint() != null && listed.contains(item.symbolHint())) {
+                return item.symbolHint();
+            }
+            return chosen.get(name(item.company()));
+        };
+    }
+
+    /** A company's name as compared: case and runs of spaces do not count. */
+    static String name(String company) {
+        return company == null ? "" : company.strip().replaceAll("\\s+", " ").toUpperCase(Locale.ROOT);
     }
 }

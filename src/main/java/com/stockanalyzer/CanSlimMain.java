@@ -49,12 +49,9 @@ import java.util.Locale;
  *                              marketwatch.history.days, so each day there has a year behind it for 52-week highs and
  *                              200 sessions for the averages; the indices' own bars and RSI; the market's breadth
  *   marketwatch --no-bars      the members and the breadth from the bars held, reading nothing from the broker
- *   industries                 NSE's industry classification of every NSE-listed stock asked for industries.max.age.days
- *                              ago or more (or never), one request every nse.quote.pause.millis: what the monthly run
- *                              does. [--max-age-days N] [--limit N]; exit 1 when NSE refused and the run stopped
- *   announcements              NSE's corporate announcements for the Announcements page: today's list, and every day of
- *                              the last nse.announcements.days not read since it settled; what ops/bin/announcements.sh
- *                              runs hourly. [--days N]; --remark marks every one held again after a change of the rules
+ *   announcements              NSE's announcements feed, read once: the filings of NSE-listed companies not held yet,
+ *                              for the Announcements page; what ops/bin/announcements.sh runs every 15 minutes. With
+ *                              --remark, marks every one held again after a change of the rules
  * </pre>
  *
  * Without a screener.in session the query is skipped (noted in the report), and
@@ -90,10 +87,6 @@ public final class CanSlimMain {
             marketWatch(parsed);
             return;
         }
-        if (command.equals("industries")) {
-            industries(parsed);
-            return;
-        }
         if (command.equals("announcements")) {
             announcements(parsed);
             return;
@@ -103,8 +96,7 @@ public final class CanSlimMain {
             System.err.println("Try: scan [--query \"...\"] [--no-screener] [--market] [--limit N] [--top N] [--all]"
                     + " | bases | profiles [--symbol S] [--max-pages N] [--max-other-pages N] | markets [--institutional]"
                     + " | summary --symbol S [--call YYYY-MM] [--again] | marketwatch [--no-bars]"
-                    + " | industries [--max-age-days N] [--limit N]"
-                    + " | announcements [--days N] [--remark]");
+                    + " | announcements [--remark]");
             System.exit(2);
         }
 
@@ -234,25 +226,7 @@ public final class CanSlimMain {
         }
     }
 
-    /** NSE's industry classification for the NSE-listed stocks that are due, at NSE's pace. */
-    private static void industries(Args parsed) {
-        AppConfig config = AppConfig.load();
-        try (AppContext context = new AppContext(config)) {
-            com.stockanalyzer.sector.IndustryRefresh.Result result = context.industryRefresh().refresh(
-                    parsed.integer("max-age-days", config.industriesMaxAgeDays()), parsed.integer("limit", 0));
-            System.out.printf("NSE industries: %d due, %d read (%d classified, %d with none), %d refused%s%n",
-                    result.due(), result.asked(), result.classified(), result.none(), result.refused(),
-                    result.stopped() ? "; stopped, " + (result.due() - result.asked()) + " left for the next run" : "");
-            if (!result.unmatched().isEmpty()) {
-                System.out.println("Sectors that match none of the 22: " + result.unmatched());
-            }
-            if (result.stopped()) {
-                System.exit(1);
-            }
-        }
-    }
-
-    /** NSE's corporate announcements: the days not yet read, or, with --remark, every mark worked out again. */
+    /** NSE's announcements feed, read once; or, with --remark, every mark held worked out again. */
     private static void announcements(Args parsed) {
         AppConfig config = AppConfig.load();
         try (AppContext context = new AppContext(config)) {
@@ -263,14 +237,17 @@ public final class CanSlimMain {
                 System.out.printf("NSE announcements: %d marks changed%n", changed);
                 return;
             }
-            com.stockanalyzer.announcements.AnnouncementPoller.Result result = context.announcementPoller()
-                    .poll(parsed.integer("days", config.nseAnnouncementsDays()));
-            System.out.printf("NSE announcements: %d days due, %d read (%d announcements), %d failed%s%n",
-                    result.daysDue(), result.daysRead(), result.announcements(), result.failures(),
-                    result.stopped() ? "; stopped, the rest left for the next run" : "");
-            if (result.stopped() || (result.daysDue() > 0 && result.daysRead() == 0)) {
+            com.stockanalyzer.announcements.AnnouncementPoller.Result result;
+            try {
+                result = context.announcementPoller().poll();
+            } catch (com.stockanalyzer.markets.MarketDataException e) {
+                System.err.println("NSE announcements: not read: " + e.getMessage());
                 System.exit(1);
+                return;
             }
+            System.out.printf("NSE announcements: %d in the feed, %d kept (%d new, %d not on NSE's lists)%s%n",
+                    result.inFeed(), result.kept(), result.added(), result.unmatched(),
+                    result.listsRead() ? "; NSE's lists of listed companies read" : "");
         }
     }
 

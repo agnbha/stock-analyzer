@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
  *
  * <p>Rules, not a model, so every mark can be explained: NSE's subject decides first where it settles the matter
  * ({@link #POSITIVE}, {@link #NEGATIVE}, {@link #ROUTINE}); for the rest (press releases, board outcomes, credit
- * ratings, general updates) the words of NSE's summary, or its one line, are weighed: more good signs than bad is green,
+ * ratings, general updates) the words of NSE's line on the filing are weighed: more good signs than bad is green,
  * more bad than good is red, and an even count is neither. The reason kept with each mark names what decided it.
  */
 public final class AnnouncementMarker {
@@ -48,7 +48,8 @@ public final class AnnouncementMarker {
 
     /** Subjects that are bad news unless the words say otherwise: the outcome of a dispute can go either way. */
     static final Set<String> NEGATIVE_UNLESS_SAID = lower(Set.of(
-            "Pendency of Litigation(s)/dispute(s) or the outcome impacting the Company"));
+            "Pendency of Litigation(s)/dispute(s) or the outcome impacting the Company",
+            "Pendency of any litigation(s) or dispute(s)"));
 
     private static final List<Cue> GOOD = cues(
             "upgrad(?:e|ed|es|ing)", "secur(?:ed|es) (?:an? |the |new )?(?:major |large )?(?:orders?|contracts?|mandates?)",
@@ -88,7 +89,7 @@ public final class AnnouncementMarker {
 
     /**
      * @param category NSE's subject for the filing
-     * @param text     NSE's summary of the document, or its one line when there is no summary; may be null
+     * @param text     NSE's line on the filing, which often says what the document does; may be null
      */
     public Marker mark(String category, String text) {
         String subject = category == null ? "" : category.strip().toLowerCase(Locale.ROOT);

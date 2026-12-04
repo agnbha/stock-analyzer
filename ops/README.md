@@ -14,7 +14,7 @@ shift the hours in the plists to match a 09:15–15:30 session.
 | ~15:32 | — | the daemon reconciles, clears its staging, and exits | Re-fetches the authoritative tape, writes the canonical rows through the same path the nightly job uses, and drops the staged rows it superseded. After this the day is consolidated. |
 | **15:35** Mon–Fri | `evening.sh` | ingest → log watchlist shortlist → evaluate → import fills → sync chart notes → capture → broker balance → day P&L → CAN SLIM scan → Market Watch | Right after the close. The daemon has reconciled the session and exited by about 15:33 (the script waits for it if not), and the day's fills are all in the broker's order list, which serves only the current day. |
 | **19:30, 22:00** Mon–Fri | `flows.sh` | `CanSlimMain markets --institutional` | NSE publishes the day's FII/DII figures and its open interest file in the evening, after the 15:35 batch has read what was out. Without this the Institutional Investment page is a trading day behind, and a missed batch would lose a day (NSE keeps only the latest day's FII/DII). Reads only the institutional series: no broker login, a dozen small requests. |
-| **Every hour**, all week | `announcements.sh` | `CanSlimMain announcements` | NSE's corporate announcements for the Announcements page. Companies file all day, evenings and weekends included, so it reads today's list every hour, and any day of the last three months not read since 06:00 the day after (the first run reads the whole archive, about five minutes; a run missed while the machine slept is made up by the next). One request a day of filings, every three seconds; no broker login. |
+| **Every 15 minutes**, all week, and 23:58 | `announcements.sh` | `CanSlimMain announcements` | NSE's corporate announcements for the Announcements page, from the RSS feed NSE publishes for reading by machine (nothing is read from NSE's website itself). The feed holds only the latest filings, so it is read often and the page fills from the day it was set up; NSE's lists of listed companies (archive files) give each filing its symbol and are read again twice a day. One small request a run; no broker login. |
 | **Sat 10:00** | `weekly.sh` | hot-windows, 14-day gap backfill, 52-week ranges, week P&L | The prior has to be current before Monday's open, because the daemon's baseline entry signal reads it. |
 | **1st, 10:00** | `monthly.sh` | month P&L, capture, reasons, statement export | The books for the month just closed. |
 
@@ -187,7 +187,7 @@ ops/bin/market-day.sh --dry-run    # alerts to console only
   | market-day daemon | `logs/market-day/` | `market-day-YYYY-MM-DD.log` is the live view, reprinted each tick; `market-day-YYYY-MM-DD.err.log` is the record of what happened — sell alerts fired, events detected, failures |
   | evening batch | `logs/evening/` | `evening-YYYY-MM-DD.log` has the steps and their reports; `evening-YYYY-MM-DD.err.log` the Java logging |
   | sweep | `logs/sweep/` | `sweep-YYYY-MM-DD.log` and `sweep-YYYY-MM-DD.err.log`, the same way |
-  | announcements | `logs/announcements/` | `announcements-YYYY-MM-DD.log` (each hour's run adds to the day's) and its `.err.log` |
+  | announcements | `logs/announcements/` | `announcements-YYYY-MM-DD.log` (each run adds to the day's) and its `.err.log` |
 
   Each script opens its own pair (`ops/bin/dated-logs.sh`) because launchd cannot put a date in a path, and run by hand
   from a terminal the evening batch and the sweep print to the screen instead. A run on the same day adds to that day's

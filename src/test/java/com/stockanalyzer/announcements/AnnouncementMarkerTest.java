@@ -69,6 +69,8 @@ class AnnouncementMarkerTest {
         String pending = "Pendency of Litigation(s)/dispute(s) or the outcome impacting the Company";
         assertEquals(-1, mark(pending, "A suit was filed against Golf Ltd."));
         assertEquals(1, mark(pending, "The tribunal ruled in favour of Golf Ltd and quashed the demand."));
+        assertEquals(-1, mark("Pendency of any litigation(s) or dispute(s)", "A suit was filed against Golf Ltd."),
+                "the feed's wording of the same subject");
     }
 
     @Test

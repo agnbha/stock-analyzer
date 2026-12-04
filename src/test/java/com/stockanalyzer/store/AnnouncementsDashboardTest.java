@@ -62,10 +62,11 @@ class AnnouncementsDashboardTest {
                 filing("2", "BOLT", DAY, 23, "Action(s) taken or orders passed",
                         "Bolt Ltd received a GST demand with a penalty.", "https://archives.example/2.zip"),
                 filing("3", "CRANE", DAY.minusDays(1), 12, "Spurt in Volume", null, null),
-                filing("4", "ACME", DAY.minusDays(30), 9, "Press Release", "Old news.", null))) {
-            filings.add(new Marked(a, marker.mark(a.category(), a.summary() != null ? a.summary() : a.oneLiner())));
+                filing("4", "ACME", DAY.minusDays(30), 9, "Press Release", "Old news.", null),
+                filing("5", null, DAY, 11, "Trust Update", "A trust on neither of NSE's lists.", null))) {
+            filings.add(new Marked(a, marker.mark(a.category(), a.text())));
         }
-        new SqliteAnnouncementRepository(database, IST).saveDay(DAY, filings, 1);
+        new SqliteAnnouncementRepository(database).save(filings, 1);
     }
 
     @AfterEach
@@ -78,15 +79,17 @@ class AnnouncementsDashboardTest {
                 null, null, null, null, null, null, null, null, List.of(), List.of(), List.of(), List.of());
     }
 
-    private static Announcement filing(String seqId, String symbol, LocalDate day, int hour, String category,
-                                       String summary, String url) {
-        return new Announcement(seqId, symbol, symbol + " Ltd", "INE000000000", category,
+    /** A filing; with no line of NSE's given, the kind it writes when it says no more than the subject. */
+    private static Announcement filing(String id, String symbol, LocalDate day, int hour, String category, String text,
+                                       String url) {
+        String company = symbol == null ? "Example Infra Trust" : symbol + " Ltd";
+        return new Announcement(id, symbol, company, category,
                 LocalDateTime.of(day, java.time.LocalTime.of(hour, 30)).atZone(IST).toEpochSecond(),
-                symbol + " Ltd has informed the Exchange about " + category, summary, url, null);
+                text != null ? text : company + " has informed the Exchange about " + category, url);
     }
 
     @Test
-    @DisplayName("the table: newest first, NSE's summary or its line, the mark, the sector, and the document's link")
+    @DisplayName("the table: newest first, NSE's line, the mark, the sector, the document's link; no filing without a symbol")
     void table() throws IOException {
         List<Map<String, Object>> rows = rows(4, ALL_SECTORS, ALL, ALL, ALL);
 
@@ -96,8 +99,7 @@ class AnnouncementsDashboardTest {
         assertEquals(List.of(-1, 1, 0), column(rows, "Impact").stream().map(v -> ((Number) v).intValue()).toList());
         assertEquals(List.of("Financial Services", "Chemicals", "Unclassified"), column(rows, "Sector"),
                 "a company with no instrument held is Unclassified, never blank");
-        assertEquals("CRANE Ltd has informed the Exchange about Spurt in Volume", rows.get(2).get("Summary"),
-                "no summary from NSE: its one line");
+        assertEquals("CRANE Ltd has informed the Exchange about Spurt in Volume", rows.get(2).get("Summary"));
         assertEquals(List.of("File", "PDF", ""), column(rows, "Filing"));
         assertEquals("https://archives.example/1.pdf", rows.get(1).get("url"));
         assertEquals(LocalDateTime.of(DAY, java.time.LocalTime.of(23, 30)).atZone(IST).toEpochSecond() * 1000,
