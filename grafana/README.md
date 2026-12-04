@@ -595,9 +595,11 @@ over five sessions. An average is **+** when more stocks are above it than below
 long term (50 and 200-day) are each both +, both - or one of each, and the grid of the two puts the market in one of four
 states: **strong or overbought** (all four +, dark green), **weak or oversold** (all four -, dark red), **improving or
 strong but weakening** (light green: the short term both + while the long term is not, or the long term both + with the
-short term mixed) and **worsening or weak but strengthening** (light red: the rest). The latest session is marked in
-the grid; under it, the state a session at a time, then the share above each average as lines. A session is drawn for an
-average once half the stocks with a bar that day have that many sessions behind them.
+short term mixed) and **worsening or weak but strengthening** (light red: the rest). The state comes first, a session
+at a time, with the grid in its (i); hover a session for where it sits in the grid (each pair of averages both +, both -
+or one of each, with the share of stocks above each). Under it, side by side, the latest session's shares as a table
+and the share above each average as lines. A session is drawn for an average once half the stocks with a bar that day
+have that many sessions behind them.
 
 *Then net new highs*: a session's new 52-week highs less its new 52-week lows. A new high is a day's high above every
 high of the 52 weeks (364 days) before it, a new low a low below every low of them; a stock counts only once a year of
@@ -611,8 +613,11 @@ members: the highs, lows, net new highs and their 10-day average, the bias, the 
 whole market is no index, so it has none). Under it, the whole market's net new highs as a chart (green bars more highs,
 red more lows, the 10-day average as a line; hover a day for the counts and net new highs as a share of the stocks
 counted), and the whole market's **advances and declines**: each session, how many stocks closed above their own
-previous close (green, up from zero) and how many below it (red, down), with the difference as a line (the same stocks,
-so SME listings are left out). Both charts run to the last session whose bars are in: `CanSlimMain marketwatch` counts
+previous close less how many closed below it (green bars more up, red more down; hover for the counts; the same stocks,
+so SME listings are left out). Each chart has a single bar series: with two, Grafana adds an empty point a session after
+the last, which hovers as today with the last session's figures. The daily charts draw a session from the start of its
+own day, so the last one ends before today, and the hover names the day. Both charts run to the last session whose bars
+are in: `CanSlimMain marketwatch` counts
 every session from the bars once, in the evening batch, into `market_session`, so the page reads a row a session
 instead of a year of every stock's bars (the whole market's row in the table comes from it too). Under them, **today a
 minute at a time**: while the session is on, the market-day daemon reads Groww's last price of every one of those
@@ -622,8 +627,9 @@ monitor reads) and counts how many are above and below their previous session's 
 counts as unchanged. The chart runs from 09:15 of the latest session read to now, or to 15:30 once it has closed (two
 hidden variables, `live_span` and `live_shift`, place it, as Grafana takes a panel's range only as a length back from
 now). The page refreshes every minute, so the chart takes each new reading as it comes. The last
-`marketwatch.live.keep.sessions` (10) sessions of readings are kept. Last, the members of the indices
-picked that made a new 52-week high or low on the latest session, each linking to CAN SLIM. The table's RSI column is
+`marketwatch.live.keep.sessions` (10) sessions of readings are kept. Last, every stock in the whole market that made a
+new 52-week high or low on the latest session (the same stocks as the Whole Market row, so its highs and lows add up to
+that row's), with the indices each belongs to, each linking to CAN SLIM; the Index box narrows only the table. The table's RSI column is
 each index's own 14-day RSI (Wilder's, as TradingView's, from its daily closes at the broker,
 `marketwatch.index.symbol.<NAME>`).
 The indices are `marketwatch.indices` (NIFTY 50, SENSEX, NIFTY 500, NIFTY MIDCAP 150 and NIFTY SMALLCAP 250).

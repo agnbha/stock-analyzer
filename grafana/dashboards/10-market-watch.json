@@ -115,7 +115,7 @@
             "$__all"
           ]
         },
-        "description": "The indices to show in the latest session's table and the list of new highs and lows, in the order marketwatch.indices lists them."
+        "description": "The indices to show in the latest session's table, in the order marketwatch.indices lists them. The list of new highs and lows is always the whole market."
       },
       {
         "name": "live_span",
@@ -236,10 +236,10 @@
       "transparent": true
     },
     {
-      "id": 5,
-      "type": "table",
-      "title": "The whole market: stocks above and below their averages",
-      "description": "Every listed NSE and BSE equity the nightly scan prices (each company once, the main boards; about 2,800), on the latest session: the share that closed above its own 10-, 20-, 50- and 200-day average (of its closes, that day's included) and the share below. A stock counts for an average once it has that many sessions of bars; a close equal to its average is neither. **Sign** is + when more are above than below. The change is in the share above, against five sessions before.",
+      "id": 7,
+      "type": "state-timeline",
+      "title": "The market's state, a session at a time",
+      "description": "Each session's state in the grid below, for every session the four averages can be counted for. Hover a session for where it sits: the 10- and 20-day averages and the 50- and 200-day ones, each **both +**, **both -** or **one of each**, with the share of stocks above each. A + is more stocks above the average than below it, that is above 50%. Each session runs to the next; the last ends with its own day.\n\n| 10, 20 ↓  50, 200 → | One of each | Both + | Both - |\n|---|---|---|---|\n| **One of each** | <span style=\"background-color: #FFA6B0; color: #000000; padding: 2px 6px; border-radius: 3px;\">Worsening or weak but strengthening</span> | <span style=\"background-color: #C8F2C2; color: #000000; padding: 2px 6px; border-radius: 3px;\">Improving or strong but weakening</span> | <span style=\"background-color: #FFA6B0; color: #000000; padding: 2px 6px; border-radius: 3px;\">Worsening or weak but strengthening</span> |\n| **Both +** | <span style=\"background-color: #C8F2C2; color: #000000; padding: 2px 6px; border-radius: 3px;\">Improving or strong but weakening</span> | <span style=\"background-color: #37872D; color: #ffffff; padding: 2px 6px; border-radius: 3px;\">Strong or overbought</span> | <span style=\"background-color: #C8F2C2; color: #000000; padding: 2px 6px; border-radius: 3px;\">Improving or strong but weakening</span> |\n| **Both -** | <span style=\"background-color: #FFA6B0; color: #000000; padding: 2px 6px; border-radius: 3px;\">Worsening or weak but strengthening</span> | <span style=\"background-color: #FFA6B0; color: #000000; padding: 2px 6px; border-radius: 3px;\">Worsening or weak but strengthening</span> | <span style=\"background-color: #C4162A; color: #ffffff; padding: 2px 6px; border-radius: 3px;\">Weak or oversold</span> |\n\n**Strong or overbought**: more stocks above than below all four averages. **Weak or oversold**: more below than above all four. **Improving or strong but weakening**: the 10- and 20-day both + with the 50- and 200-day not both + (improving), or the long term both + with the short term mixed (strong but weakening). **Worsening or weak but strengthening**: the rest.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
@@ -247,8 +247,130 @@
       "gridPos": {
         "x": 0,
         "y": 2,
-        "w": 10,
-        "h": 8
+        "w": 24,
+        "h": 4
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "never",
+        "alignValue": "left",
+        "rowHeight": 0.85,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "type": "regex",
+              "options": {
+                "pattern": "^Strong or overbought.*",
+                "result": {
+                  "color": "dark-green",
+                  "index": 0
+                }
+              }
+            },
+            {
+              "type": "regex",
+              "options": {
+                "pattern": "^Improving or strong but weakening.*",
+                "result": {
+                  "color": "super-light-green",
+                  "index": 1
+                }
+              }
+            },
+            {
+              "type": "regex",
+              "options": {
+                "pattern": "^Worsening or weak but strengthening.*",
+                "result": {
+                  "color": "super-light-red",
+                  "index": 2
+                }
+              }
+            },
+            {
+              "type": "regex",
+              "options": {
+                "pattern": "^Weak or oversold.*",
+                "result": {
+                  "color": "dark-red",
+                  "index": 3
+                }
+              }
+            }
+          ],
+          "custom": {
+            "lineWidth": 0,
+            "fillOpacity": 85
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:D MMM YYYY"
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "WITH breadth_days AS (\n  SELECT session_date,\n         MAX(CASE WHEN sma_days = 10 THEN above > below END) AS p10,\n         MAX(CASE WHEN sma_days = 20 THEN above > below END) AS p20,\n         MAX(CASE WHEN sma_days = 50 THEN above > below END) AS p50,\n         MAX(CASE WHEN sma_days = 200 THEN above > below END) AS p200,\n         MAX(CASE WHEN sma_days = 10 THEN 100.0 * above / counted END) AS a10,\n         MAX(CASE WHEN sma_days = 20 THEN 100.0 * above / counted END) AS a20,\n         MAX(CASE WHEN sma_days = 50 THEN 100.0 * above / counted END) AS a50,\n         MAX(CASE WHEN sma_days = 200 THEN 100.0 * above / counted END) AS a200,\n         SUM(counted * 2 >= stocks) AS covered\n  FROM market_breadth\n  GROUP BY session_date\n),\nstates AS (\n  SELECT session_date, a10, a20, a50, a200,\n         CASE WHEN p10 AND p20 THEN 'both+' WHEN NOT p10 AND NOT p20 THEN 'both-' ELSE 'single' END AS short_term,\n         CASE WHEN p50 AND p200 THEN 'both+' WHEN NOT p50 AND NOT p200 THEN 'both-' ELSE 'single' END AS long_term\n  FROM breadth_days\n  WHERE covered = 4\n)\nSELECT CAST(strftime('%s', session_date) AS INTEGER) - 19800 AS time,\n       CASE WHEN short_term = 'both+' AND long_term = 'both+' THEN 'Strong or overbought'\n            WHEN short_term = 'both-' AND long_term = 'both-' THEN 'Weak or oversold'\n            WHEN short_term = 'both+' OR long_term = 'both+' AND short_term = 'single'\n              THEN 'Improving or strong but weakening'\n            ELSE 'Worsening or weak but strengthening' END\n         || ' | 10, 20-day: ' || CASE short_term WHEN 'both+' THEN 'both +' WHEN 'both-' THEN 'both -' ELSE 'one of each' END\n         || ' (' || CAST(ROUND(a10) AS INTEGER) || '%, ' || CAST(ROUND(a20) AS INTEGER) || '% above) | 50, 200-day: '\n         || CASE long_term WHEN 'both+' THEN 'both +' WHEN 'both-' THEN 'both -' ELSE 'one of each' END\n         || ' (' || CAST(ROUND(a50) AS INTEGER) || '%, ' || CAST(ROUND(a200) AS INTEGER) || '% above)' AS \"Market state\"\nFROM states\nUNION ALL\nSELECT CAST(strftime('%s', MAX(session_date), '+1 day') AS INTEGER) - 19800, NULL\nFROM states\nHAVING COUNT(*) > 0\nORDER BY 1",
+          "queryText": "WITH breadth_days AS (\n  SELECT session_date,\n         MAX(CASE WHEN sma_days = 10 THEN above > below END) AS p10,\n         MAX(CASE WHEN sma_days = 20 THEN above > below END) AS p20,\n         MAX(CASE WHEN sma_days = 50 THEN above > below END) AS p50,\n         MAX(CASE WHEN sma_days = 200 THEN above > below END) AS p200,\n         MAX(CASE WHEN sma_days = 10 THEN 100.0 * above / counted END) AS a10,\n         MAX(CASE WHEN sma_days = 20 THEN 100.0 * above / counted END) AS a20,\n         MAX(CASE WHEN sma_days = 50 THEN 100.0 * above / counted END) AS a50,\n         MAX(CASE WHEN sma_days = 200 THEN 100.0 * above / counted END) AS a200,\n         SUM(counted * 2 >= stocks) AS covered\n  FROM market_breadth\n  GROUP BY session_date\n),\nstates AS (\n  SELECT session_date, a10, a20, a50, a200,\n         CASE WHEN p10 AND p20 THEN 'both+' WHEN NOT p10 AND NOT p20 THEN 'both-' ELSE 'single' END AS short_term,\n         CASE WHEN p50 AND p200 THEN 'both+' WHEN NOT p50 AND NOT p200 THEN 'both-' ELSE 'single' END AS long_term\n  FROM breadth_days\n  WHERE covered = 4\n)\nSELECT CAST(strftime('%s', session_date) AS INTEGER) - 19800 AS time,\n       CASE WHEN short_term = 'both+' AND long_term = 'both+' THEN 'Strong or overbought'\n            WHEN short_term = 'both-' AND long_term = 'both-' THEN 'Weak or oversold'\n            WHEN short_term = 'both+' OR long_term = 'both+' AND short_term = 'single'\n              THEN 'Improving or strong but weakening'\n            ELSE 'Worsening or weak but strengthening' END\n         || ' | 10, 20-day: ' || CASE short_term WHEN 'both+' THEN 'both +' WHEN 'both-' THEN 'both -' ELSE 'one of each' END\n         || ' (' || CAST(ROUND(a10) AS INTEGER) || '%, ' || CAST(ROUND(a20) AS INTEGER) || '% above) | 50, 200-day: '\n         || CASE long_term WHEN 'both+' THEN 'both +' WHEN 'both-' THEN 'both -' ELSE 'one of each' END\n         || ' (' || CAST(ROUND(a50) AS INTEGER) || '%, ' || CAST(ROUND(a200) AS INTEGER) || '% above)' AS \"Market state\"\nFROM states\nUNION ALL\nSELECT CAST(strftime('%s', MAX(session_date), '+1 day') AS INTEGER) - 19800, NULL\nFROM states\nHAVING COUNT(*) > 0\nORDER BY 1",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "The whole market: stocks above and below their averages",
+      "description": "Every listed NSE and BSE equity the nightly scan prices (each company once, the main boards; about 2,800), on the latest session: the share that closed above its own 10-, 20-, 50- and 200-day average (of its closes, that day's included) and the share below. A stock counts for an average once it has that many sessions of bars; a close equal to its average is neither. **Sign** is + when more are above than below. The change is in the share above, against five sessions before. **5-session change** is that change, in percentage points; **Above**, **Below** and **Counted** are the stocks above the average, below it, and counted for it.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 12,
+        "h": 9
       },
       "options": {
         "showHeader": true,
@@ -396,6 +518,118 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Average"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 75
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "As of"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "% above"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "% below"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sign"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 45
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "% above, change over 5 sessions"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "5-session change"
+              },
+              {
+                "id": "custom.width",
+                "value": 140
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stocks above"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Above"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stocks below"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Below"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stocks counted"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Counted"
+              }
+            ]
           }
         ]
       },
@@ -413,215 +647,6 @@
       ]
     },
     {
-      "id": 6,
-      "type": "table",
-      "title": "The market's state on the latest session",
-      "description": "Where the latest session sits in the grid: down the side, the 10- and 20-day averages; across the top, the 50- and 200-day ones; each both +, both -, or one of each. **Strong or overbought** (dark green): more stocks above than below all four averages. **Weak or oversold** (dark red): more below than above all four. **Improving or strong but weakening** (light green): the 10- and 20-day both + with the 50- and 200-day not both + (improving), or the long term both + with the short term mixed (strong but weakening). **Worsening or weak but strengthening** (light red): the rest - the short term both - while the long term is not, the long term both - with the short term mixed, or both mixed. A + is more stocks above the average than below it, that is above 50%.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "stock-analyzer-sqlite"
-      },
-      "gridPos": {
-        "x": 10,
-        "y": 2,
-        "w": 14,
-        "h": 8
-      },
-      "options": {
-        "showHeader": true,
-        "cellHeight": "md"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "align": "center",
-            "cellOptions": {
-              "type": "color-background",
-              "mode": "basic"
-            }
-          },
-          "mappings": [
-            {
-              "type": "regex",
-              "options": {
-                "pattern": "^Strong or overbought.*",
-                "result": {
-                  "color": "dark-green",
-                  "index": 0
-                }
-              }
-            },
-            {
-              "type": "regex",
-              "options": {
-                "pattern": "^Improving or strong but weakening.*",
-                "result": {
-                  "color": "super-light-green",
-                  "index": 1
-                }
-              }
-            },
-            {
-              "type": "regex",
-              "options": {
-                "pattern": "^Worsening or weak but strengthening.*",
-                "result": {
-                  "color": "super-light-red",
-                  "index": 2
-                }
-              }
-            },
-            {
-              "type": "regex",
-              "options": {
-                "pattern": "^Weak or oversold.*",
-                "result": {
-                  "color": "dark-red",
-                  "index": 3
-                }
-              }
-            }
-          ]
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "10 and 20-day ↓  50 and 200-day →"
-            },
-            "properties": [
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "auto"
-                }
-              },
-              {
-                "id": "custom.align",
-                "value": "left"
-              },
-              {
-                "id": "custom.width",
-                "value": 190
-              }
-            ]
-          }
-        ]
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "stock-analyzer-sqlite"
-          },
-          "refId": "A",
-          "queryType": "table",
-          "rawQueryText": "WITH breadth_days AS (\n  SELECT session_date, MIN(ts_epoch) AS ts,\n         MAX(CASE WHEN sma_days = 10 THEN above > below END) AS p10,\n         MAX(CASE WHEN sma_days = 20 THEN above > below END) AS p20,\n         MAX(CASE WHEN sma_days = 50 THEN above > below END) AS p50,\n         MAX(CASE WHEN sma_days = 200 THEN above > below END) AS p200,\n         SUM(counted * 2 >= stocks) AS covered\n  FROM market_breadth\n  GROUP BY session_date\n),\nstates AS (\n  SELECT session_date, ts, CASE WHEN p10 AND p20 THEN 'both+' WHEN NOT p10 AND NOT p20 THEN 'both-' ELSE 'single' END AS short_term,\n       CASE WHEN p50 AND p200 THEN 'both+' WHEN NOT p50 AND NOT p200 THEN 'both-' ELSE 'single' END AS long_term\n  FROM breadth_days\n  WHERE covered = 4\n),\ntoday AS (SELECT * FROM states ORDER BY session_date DESC LIMIT 1),\ngrid(position, short_term, label) AS (\n  VALUES (1, 'single', 'Single 10, 20 +/-'), (2, 'both+', 'Both 10, 20 +'), (3, 'both-', 'Both 10, 20 -')\n),\nterms(long_term) AS (VALUES ('single'), ('both+'), ('both-')),\ncells AS (\n  SELECT g.position, g.label, g.short_term, t.long_term,\n         CASE WHEN g.short_term = 'both+' AND t.long_term = 'both+' THEN 'Strong or overbought'\n              WHEN g.short_term = 'both-' AND t.long_term = 'both-' THEN 'Weak or oversold'\n              WHEN g.short_term = 'both+' OR t.long_term = 'both+' AND g.short_term = 'single'\n                THEN 'Improving or strong but weakening'\n              ELSE 'Worsening or weak but strengthening' END\n           || CASE WHEN g.short_term = d.short_term AND t.long_term = d.long_term THEN '  ◀ now' ELSE '' END AS cell\n  FROM grid g CROSS JOIN terms t CROSS JOIN today d\n)\nSELECT label AS \"10 and 20-day ↓  50 and 200-day →\",\n       MAX(CASE WHEN long_term = 'single' THEN cell END) AS \"Single 50, 200 +/-\",\n       MAX(CASE WHEN long_term = 'both+' THEN cell END) AS \"Both 50, 200 +\",\n       MAX(CASE WHEN long_term = 'both-' THEN cell END) AS \"Both 50, 200 -\"\nFROM cells\nGROUP BY position, label\nORDER BY position",
-          "queryText": "WITH breadth_days AS (\n  SELECT session_date, MIN(ts_epoch) AS ts,\n         MAX(CASE WHEN sma_days = 10 THEN above > below END) AS p10,\n         MAX(CASE WHEN sma_days = 20 THEN above > below END) AS p20,\n         MAX(CASE WHEN sma_days = 50 THEN above > below END) AS p50,\n         MAX(CASE WHEN sma_days = 200 THEN above > below END) AS p200,\n         SUM(counted * 2 >= stocks) AS covered\n  FROM market_breadth\n  GROUP BY session_date\n),\nstates AS (\n  SELECT session_date, ts, CASE WHEN p10 AND p20 THEN 'both+' WHEN NOT p10 AND NOT p20 THEN 'both-' ELSE 'single' END AS short_term,\n       CASE WHEN p50 AND p200 THEN 'both+' WHEN NOT p50 AND NOT p200 THEN 'both-' ELSE 'single' END AS long_term\n  FROM breadth_days\n  WHERE covered = 4\n),\ntoday AS (SELECT * FROM states ORDER BY session_date DESC LIMIT 1),\ngrid(position, short_term, label) AS (\n  VALUES (1, 'single', 'Single 10, 20 +/-'), (2, 'both+', 'Both 10, 20 +'), (3, 'both-', 'Both 10, 20 -')\n),\nterms(long_term) AS (VALUES ('single'), ('both+'), ('both-')),\ncells AS (\n  SELECT g.position, g.label, g.short_term, t.long_term,\n         CASE WHEN g.short_term = 'both+' AND t.long_term = 'both+' THEN 'Strong or overbought'\n              WHEN g.short_term = 'both-' AND t.long_term = 'both-' THEN 'Weak or oversold'\n              WHEN g.short_term = 'both+' OR t.long_term = 'both+' AND g.short_term = 'single'\n                THEN 'Improving or strong but weakening'\n              ELSE 'Worsening or weak but strengthening' END\n           || CASE WHEN g.short_term = d.short_term AND t.long_term = d.long_term THEN '  ◀ now' ELSE '' END AS cell\n  FROM grid g CROSS JOIN terms t CROSS JOIN today d\n)\nSELECT label AS \"10 and 20-day ↓  50 and 200-day →\",\n       MAX(CASE WHEN long_term = 'single' THEN cell END) AS \"Single 50, 200 +/-\",\n       MAX(CASE WHEN long_term = 'both+' THEN cell END) AS \"Both 50, 200 +\",\n       MAX(CASE WHEN long_term = 'both-' THEN cell END) AS \"Both 50, 200 -\"\nFROM cells\nGROUP BY position, label\nORDER BY position"
-        }
-      ]
-    },
-    {
-      "id": 7,
-      "type": "state-timeline",
-      "title": "The market's state, a session at a time",
-      "description": "The grid's state for every session the four averages can be counted for. **Strong or overbought** (dark green): more stocks above than below all four averages. **Weak or oversold** (dark red): more below than above all four. **Improving or strong but weakening** (light green): the 10- and 20-day both + with the 50- and 200-day not both + (improving), or the long term both + with the short term mixed (strong but weakening). **Worsening or weak but strengthening** (light red): the rest - the short term both - while the long term is not, the long term both - with the short term mixed, or both mixed. A + is more stocks above the average than below it, that is above 50%.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "stock-analyzer-sqlite"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 10,
-        "w": 24,
-        "h": 4
-      },
-      "options": {
-        "mergeValues": true,
-        "showValue": "never",
-        "alignValue": "left",
-        "rowHeight": 0.85,
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "single",
-          "sort": "none"
-        }
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [
-            {
-              "type": "regex",
-              "options": {
-                "pattern": "^Strong or overbought.*",
-                "result": {
-                  "color": "dark-green",
-                  "index": 0
-                }
-              }
-            },
-            {
-              "type": "regex",
-              "options": {
-                "pattern": "^Improving or strong but weakening.*",
-                "result": {
-                  "color": "super-light-green",
-                  "index": 1
-                }
-              }
-            },
-            {
-              "type": "regex",
-              "options": {
-                "pattern": "^Worsening or weak but strengthening.*",
-                "result": {
-                  "color": "super-light-red",
-                  "index": 2
-                }
-              }
-            },
-            {
-              "type": "regex",
-              "options": {
-                "pattern": "^Weak or oversold.*",
-                "result": {
-                  "color": "dark-red",
-                  "index": 3
-                }
-              }
-            }
-          ],
-          "custom": {
-            "lineWidth": 0,
-            "fillOpacity": 85
-          }
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "stock-analyzer-sqlite"
-          },
-          "refId": "A",
-          "queryType": "table",
-          "rawQueryText": "WITH breadth_days AS (\n  SELECT session_date, MIN(ts_epoch) AS ts,\n         MAX(CASE WHEN sma_days = 10 THEN above > below END) AS p10,\n         MAX(CASE WHEN sma_days = 20 THEN above > below END) AS p20,\n         MAX(CASE WHEN sma_days = 50 THEN above > below END) AS p50,\n         MAX(CASE WHEN sma_days = 200 THEN above > below END) AS p200,\n         SUM(counted * 2 >= stocks) AS covered\n  FROM market_breadth\n  GROUP BY session_date\n),\nstates AS (\n  SELECT session_date, ts, CASE WHEN p10 AND p20 THEN 'both+' WHEN NOT p10 AND NOT p20 THEN 'both-' ELSE 'single' END AS short_term,\n       CASE WHEN p50 AND p200 THEN 'both+' WHEN NOT p50 AND NOT p200 THEN 'both-' ELSE 'single' END AS long_term\n  FROM breadth_days\n  WHERE covered = 4\n)\nSELECT ts AS time, CASE WHEN short_term = 'both+' AND long_term = 'both+' THEN 'Strong or overbought'\n            WHEN short_term = 'both-' AND long_term = 'both-' THEN 'Weak or oversold'\n            WHEN short_term = 'both+' OR long_term = 'both+' AND short_term = 'single'\n              THEN 'Improving or strong but weakening'\n            ELSE 'Worsening or weak but strengthening' END AS \"Market state\"\nFROM states\nORDER BY session_date",
-          "queryText": "WITH breadth_days AS (\n  SELECT session_date, MIN(ts_epoch) AS ts,\n         MAX(CASE WHEN sma_days = 10 THEN above > below END) AS p10,\n         MAX(CASE WHEN sma_days = 20 THEN above > below END) AS p20,\n         MAX(CASE WHEN sma_days = 50 THEN above > below END) AS p50,\n         MAX(CASE WHEN sma_days = 200 THEN above > below END) AS p200,\n         SUM(counted * 2 >= stocks) AS covered\n  FROM market_breadth\n  GROUP BY session_date\n),\nstates AS (\n  SELECT session_date, ts, CASE WHEN p10 AND p20 THEN 'both+' WHEN NOT p10 AND NOT p20 THEN 'both-' ELSE 'single' END AS short_term,\n       CASE WHEN p50 AND p200 THEN 'both+' WHEN NOT p50 AND NOT p200 THEN 'both-' ELSE 'single' END AS long_term\n  FROM breadth_days\n  WHERE covered = 4\n)\nSELECT ts AS time, CASE WHEN short_term = 'both+' AND long_term = 'both+' THEN 'Strong or overbought'\n            WHEN short_term = 'both-' AND long_term = 'both-' THEN 'Weak or oversold'\n            WHEN short_term = 'both+' OR long_term = 'both+' AND short_term = 'single'\n              THEN 'Improving or strong but weakening'\n            ELSE 'Worsening or weak but strengthening' END AS \"Market state\"\nFROM states\nORDER BY session_date",
-          "timeColumns": [
-            "time"
-          ]
-        }
-      ]
-    },
-    {
       "id": 8,
       "type": "timeseries",
       "title": "The whole market: the share of stocks above their 10, 20, 50 and 200-day averages",
@@ -631,9 +656,9 @@
         "uid": "stock-analyzer-sqlite"
       },
       "gridPos": {
-        "x": 0,
-        "y": 14,
-        "w": 24,
+        "x": 12,
+        "y": 6,
+        "w": 12,
         "h": 9
       },
       "options": {
@@ -745,6 +770,18 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:D MMM YYYY"
+              }
+            ]
           }
         ]
       },
@@ -756,8 +793,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT MIN(ts_epoch) AS time,\n       MAX(CASE WHEN sma_days = 10 AND counted * 2 >= stocks THEN ROUND(100.0 * above / counted, 1) END) AS \"Above 10-day\",\n       MAX(CASE WHEN sma_days = 20 AND counted * 2 >= stocks THEN ROUND(100.0 * above / counted, 1) END) AS \"Above 20-day\",\n       MAX(CASE WHEN sma_days = 50 AND counted * 2 >= stocks THEN ROUND(100.0 * above / counted, 1) END) AS \"Above 50-day\",\n       MAX(CASE WHEN sma_days = 200 AND counted * 2 >= stocks THEN ROUND(100.0 * above / counted, 1) END) AS \"Above 200-day\"\nFROM market_breadth\nGROUP BY session_date\nORDER BY session_date",
-          "queryText": "SELECT MIN(ts_epoch) AS time,\n       MAX(CASE WHEN sma_days = 10 AND counted * 2 >= stocks THEN ROUND(100.0 * above / counted, 1) END) AS \"Above 10-day\",\n       MAX(CASE WHEN sma_days = 20 AND counted * 2 >= stocks THEN ROUND(100.0 * above / counted, 1) END) AS \"Above 20-day\",\n       MAX(CASE WHEN sma_days = 50 AND counted * 2 >= stocks THEN ROUND(100.0 * above / counted, 1) END) AS \"Above 50-day\",\n       MAX(CASE WHEN sma_days = 200 AND counted * 2 >= stocks THEN ROUND(100.0 * above / counted, 1) END) AS \"Above 200-day\"\nFROM market_breadth\nGROUP BY session_date\nORDER BY session_date",
+          "rawQueryText": "SELECT CAST(strftime('%s', session_date) AS INTEGER) - 19800 AS time,\n       MAX(CASE WHEN sma_days = 10 AND counted * 2 >= stocks THEN ROUND(100.0 * above / counted, 1) END) AS \"Above 10-day\",\n       MAX(CASE WHEN sma_days = 20 AND counted * 2 >= stocks THEN ROUND(100.0 * above / counted, 1) END) AS \"Above 20-day\",\n       MAX(CASE WHEN sma_days = 50 AND counted * 2 >= stocks THEN ROUND(100.0 * above / counted, 1) END) AS \"Above 50-day\",\n       MAX(CASE WHEN sma_days = 200 AND counted * 2 >= stocks THEN ROUND(100.0 * above / counted, 1) END) AS \"Above 200-day\"\nFROM market_breadth\nGROUP BY session_date\nORDER BY session_date",
+          "queryText": "SELECT CAST(strftime('%s', session_date) AS INTEGER) - 19800 AS time,\n       MAX(CASE WHEN sma_days = 10 AND counted * 2 >= stocks THEN ROUND(100.0 * above / counted, 1) END) AS \"Above 10-day\",\n       MAX(CASE WHEN sma_days = 20 AND counted * 2 >= stocks THEN ROUND(100.0 * above / counted, 1) END) AS \"Above 20-day\",\n       MAX(CASE WHEN sma_days = 50 AND counted * 2 >= stocks THEN ROUND(100.0 * above / counted, 1) END) AS \"Above 50-day\",\n       MAX(CASE WHEN sma_days = 200 AND counted * 2 >= stocks THEN ROUND(100.0 * above / counted, 1) END) AS \"Above 200-day\"\nFROM market_breadth\nGROUP BY session_date\nORDER BY session_date",
           "timeColumns": [
             "time"
           ]
@@ -775,7 +812,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 23,
+        "y": 15,
         "w": 24,
         "h": 7
       },
@@ -972,7 +1009,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 30,
+        "y": 22,
         "w": 24,
         "h": 9
       },
@@ -1023,45 +1060,39 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "More new highs"
+              "options": "Net new highs"
             },
             "properties": [
               {
                 "id": "color",
                 "value": {
-                  "mode": "fixed",
-                  "fixedColor": "green"
+                  "mode": "thresholds"
                 }
               },
               {
-                "id": "custom.hideFrom",
+                "id": "thresholds",
                 "value": {
-                  "legend": false,
-                  "tooltip": true,
-                  "viz": false
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "More new lows"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "red"
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 0
+                    }
+                  ]
                 }
               },
               {
-                "id": "custom.hideFrom",
+                "id": "custom.gradientMode",
+                "value": "scheme"
+              },
+              {
+                "id": "custom.thresholdsStyle",
                 "value": {
-                  "legend": false,
-                  "tooltip": true,
-                  "viz": false
+                  "mode": "off"
                 }
               }
             ]
@@ -1192,7 +1223,7 @@
           {
             "matcher": {
               "id": "byRegexp",
-              "options": "^(Net new highs|New 52-week highs|New 52-week lows|Stocks with a year of bars|Net new highs, % of stocks counted)$"
+              "options": "^(New 52-week highs|New 52-week lows|Stocks with a year of bars|Net new highs, % of stocks counted)$"
             },
             "properties": [
               {
@@ -1253,6 +1284,18 @@
                 "value": 1
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:D MMM YYYY"
+              }
+            ]
           }
         ]
       },
@@ -1264,8 +1307,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "WITH days AS (\n  SELECT session_date, ts_epoch AS ts, new_highs AS highs, new_lows AS lows, year_counted AS counted\n  FROM market_session\n  WHERE year_counted > 0\n    AND session_date >= date($__from/1000, 'unixepoch', '-36 days')\n),\nsides AS (\n  SELECT d.*, highs - lows AS net,\n         CASE WHEN highs > lows THEN 1 WHEN highs < lows THEN -1 ELSE 0 END AS side\n  FROM days d\n),\nruns AS (\n  SELECT s.*, SUM(starts) OVER (ORDER BY session_date) AS run\n  FROM (SELECT sides.*,\n               CASE WHEN side = LAG(side) OVER (ORDER BY session_date) THEN 0 ELSE 1 END AS starts\n        FROM sides) s\n),\nstreaks AS (\n  SELECT runs.*, ROW_NUMBER() OVER (PARTITION BY run ORDER BY session_date) AS day_of_run,\n         AVG(net) OVER ten AS average, COUNT(*) OVER ten AS averaged\n  FROM runs\n  WINDOW ten AS (ORDER BY session_date ROWS BETWEEN 9 PRECEDING AND CURRENT ROW)\n)\nSELECT ts AS time,\n       CASE WHEN net > 0 THEN net END AS \"More new highs\",\n       CASE WHEN net < 0 THEN net END AS \"More new lows\",\n       CASE WHEN averaged = 10 THEN ROUND(average, 1) END AS \"10-day average\",\n       CASE WHEN side = 1 AND day_of_run >= 3 THEN 1 ELSE 0 END AS \"Positive bias\",\n       CASE WHEN side = -1 AND day_of_run >= 3 THEN 1 ELSE 0 END AS \"Negative bias\",\n       net AS \"Net new highs\",\n       ROUND(100.0 * net / counted, 1) AS \"Net new highs, % of stocks counted\",\n       highs AS \"New 52-week highs\", lows AS \"New 52-week lows\",\n       counted AS \"Stocks with a year of bars\"\nFROM streaks\nORDER BY session_date",
-          "queryText": "WITH days AS (\n  SELECT session_date, ts_epoch AS ts, new_highs AS highs, new_lows AS lows, year_counted AS counted\n  FROM market_session\n  WHERE year_counted > 0\n    AND session_date >= date($__from/1000, 'unixepoch', '-36 days')\n),\nsides AS (\n  SELECT d.*, highs - lows AS net,\n         CASE WHEN highs > lows THEN 1 WHEN highs < lows THEN -1 ELSE 0 END AS side\n  FROM days d\n),\nruns AS (\n  SELECT s.*, SUM(starts) OVER (ORDER BY session_date) AS run\n  FROM (SELECT sides.*,\n               CASE WHEN side = LAG(side) OVER (ORDER BY session_date) THEN 0 ELSE 1 END AS starts\n        FROM sides) s\n),\nstreaks AS (\n  SELECT runs.*, ROW_NUMBER() OVER (PARTITION BY run ORDER BY session_date) AS day_of_run,\n         AVG(net) OVER ten AS average, COUNT(*) OVER ten AS averaged\n  FROM runs\n  WINDOW ten AS (ORDER BY session_date ROWS BETWEEN 9 PRECEDING AND CURRENT ROW)\n)\nSELECT ts AS time,\n       CASE WHEN net > 0 THEN net END AS \"More new highs\",\n       CASE WHEN net < 0 THEN net END AS \"More new lows\",\n       CASE WHEN averaged = 10 THEN ROUND(average, 1) END AS \"10-day average\",\n       CASE WHEN side = 1 AND day_of_run >= 3 THEN 1 ELSE 0 END AS \"Positive bias\",\n       CASE WHEN side = -1 AND day_of_run >= 3 THEN 1 ELSE 0 END AS \"Negative bias\",\n       net AS \"Net new highs\",\n       ROUND(100.0 * net / counted, 1) AS \"Net new highs, % of stocks counted\",\n       highs AS \"New 52-week highs\", lows AS \"New 52-week lows\",\n       counted AS \"Stocks with a year of bars\"\nFROM streaks\nORDER BY session_date",
+          "rawQueryText": "WITH days AS (\n  SELECT session_date, CAST(strftime('%s', session_date) AS INTEGER) - 19800 AS ts, new_highs AS highs, new_lows AS lows, year_counted AS counted\n  FROM market_session\n  WHERE year_counted > 0\n    AND session_date >= date($__from/1000, 'unixepoch', '-36 days')\n),\nsides AS (\n  SELECT d.*, highs - lows AS net,\n         CASE WHEN highs > lows THEN 1 WHEN highs < lows THEN -1 ELSE 0 END AS side\n  FROM days d\n),\nruns AS (\n  SELECT s.*, SUM(starts) OVER (ORDER BY session_date) AS run\n  FROM (SELECT sides.*,\n               CASE WHEN side = LAG(side) OVER (ORDER BY session_date) THEN 0 ELSE 1 END AS starts\n        FROM sides) s\n),\nstreaks AS (\n  SELECT runs.*, ROW_NUMBER() OVER (PARTITION BY run ORDER BY session_date) AS day_of_run,\n         AVG(net) OVER ten AS average, COUNT(*) OVER ten AS averaged\n  FROM runs\n  WINDOW ten AS (ORDER BY session_date ROWS BETWEEN 9 PRECEDING AND CURRENT ROW)\n)\nSELECT ts AS time,\n       net AS \"Net new highs\",\n       CASE WHEN averaged = 10 THEN ROUND(average, 1) END AS \"10-day average\",\n       CASE WHEN side = 1 AND day_of_run >= 3 THEN 1 ELSE 0 END AS \"Positive bias\",\n       CASE WHEN side = -1 AND day_of_run >= 3 THEN 1 ELSE 0 END AS \"Negative bias\",\n       ROUND(100.0 * net / counted, 1) AS \"Net new highs, % of stocks counted\",\n       highs AS \"New 52-week highs\", lows AS \"New 52-week lows\",\n       counted AS \"Stocks with a year of bars\"\nFROM streaks\nORDER BY session_date",
+          "queryText": "WITH days AS (\n  SELECT session_date, CAST(strftime('%s', session_date) AS INTEGER) - 19800 AS ts, new_highs AS highs, new_lows AS lows, year_counted AS counted\n  FROM market_session\n  WHERE year_counted > 0\n    AND session_date >= date($__from/1000, 'unixepoch', '-36 days')\n),\nsides AS (\n  SELECT d.*, highs - lows AS net,\n         CASE WHEN highs > lows THEN 1 WHEN highs < lows THEN -1 ELSE 0 END AS side\n  FROM days d\n),\nruns AS (\n  SELECT s.*, SUM(starts) OVER (ORDER BY session_date) AS run\n  FROM (SELECT sides.*,\n               CASE WHEN side = LAG(side) OVER (ORDER BY session_date) THEN 0 ELSE 1 END AS starts\n        FROM sides) s\n),\nstreaks AS (\n  SELECT runs.*, ROW_NUMBER() OVER (PARTITION BY run ORDER BY session_date) AS day_of_run,\n         AVG(net) OVER ten AS average, COUNT(*) OVER ten AS averaged\n  FROM runs\n  WINDOW ten AS (ORDER BY session_date ROWS BETWEEN 9 PRECEDING AND CURRENT ROW)\n)\nSELECT ts AS time,\n       net AS \"Net new highs\",\n       CASE WHEN averaged = 10 THEN ROUND(average, 1) END AS \"10-day average\",\n       CASE WHEN side = 1 AND day_of_run >= 3 THEN 1 ELSE 0 END AS \"Positive bias\",\n       CASE WHEN side = -1 AND day_of_run >= 3 THEN 1 ELSE 0 END AS \"Negative bias\",\n       ROUND(100.0 * net / counted, 1) AS \"Net new highs, % of stocks counted\",\n       highs AS \"New 52-week highs\", lows AS \"New 52-week lows\",\n       counted AS \"Stocks with a year of bars\"\nFROM streaks\nORDER BY session_date",
           "timeColumns": [
             "time"
           ]
@@ -1276,14 +1319,14 @@
       "id": 10,
       "type": "timeseries",
       "title": "The whole market: stocks that closed above and below the previous close",
-      "description": "Each session, how many stocks of the whole market closed above their previous session's close (green, up from zero) and how many below it (red, down from zero), with the difference as a line: the market's advances and declines. The stocks are the ones whose daily bars are held, the same as the breadth and net new highs above: every listed NSE and BSE equity on the main boards (NSE series EQ, BE and BZ, BSE's main groups), so SME listings are left out. A stock counts from its second session, against its own last close.\n\nHover a day for the stocks that closed where they had, the share that closed higher and how many were counted. A day is counted from the daily bars the evening batch reads after the close, once, so the chart runs to the last session whose bars are in; the session under way is the chart below.",
+      "description": "Each session, how many stocks of the whole market closed above their previous session's close less how many closed below it: the market's net advances. Green bars are days with more stocks up, red bars days with more down. The stocks are the ones whose daily bars are held, the same as the breadth and net new highs above: every listed NSE and BSE equity on the main boards (NSE series EQ, BE and BZ, BSE's main groups), so SME listings are left out. A stock counts from its second session, against its own last close.\n\nHover a day for how many closed above, below and unchanged, the share that closed higher and how many were counted. A day is counted from the daily bars the evening batch reads after the close, once, so the chart runs to the last session whose bars are in; the session under way is the chart below.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
       },
       "gridPos": {
         "x": 0,
-        "y": 39,
+        "y": 31,
         "w": 24,
         "h": 9
       },
@@ -1295,8 +1338,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT ts_epoch AS time,\n       advances AS \"Above the previous close\",\n       declines AS \"Below the previous close\",\n       advances - declines AS \"Net (above less below)\",\n       unchanged AS \"Unchanged\",\n       ROUND(100.0 * advances / compared, 1) AS \"Above, % of stocks\",\n       compared AS \"Stocks counted\"\nFROM market_session\nWHERE compared > 0\n  AND session_date >= date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes')\nORDER BY session_date",
-          "queryText": "SELECT ts_epoch AS time,\n       advances AS \"Above the previous close\",\n       declines AS \"Below the previous close\",\n       advances - declines AS \"Net (above less below)\",\n       unchanged AS \"Unchanged\",\n       ROUND(100.0 * advances / compared, 1) AS \"Above, % of stocks\",\n       compared AS \"Stocks counted\"\nFROM market_session\nWHERE compared > 0\n  AND session_date >= date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes')\nORDER BY session_date",
+          "rawQueryText": "SELECT CAST(strftime('%s', session_date) AS INTEGER) - 19800 AS time,\n       advances AS \"Above the previous close\",\n       declines AS \"Below the previous close\",\n       advances - declines AS \"Net (above less below)\",\n       unchanged AS \"Unchanged\",\n       ROUND(100.0 * advances / compared, 1) AS \"Above, % of stocks\",\n       compared AS \"Stocks counted\"\nFROM market_session\nWHERE compared > 0\n  AND session_date >= date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes')\nORDER BY session_date",
+          "queryText": "SELECT CAST(strftime('%s', session_date) AS INTEGER) - 19800 AS time,\n       advances AS \"Above the previous close\",\n       declines AS \"Below the previous close\",\n       advances - declines AS \"Net (above less below)\",\n       unchanged AS \"Unchanged\",\n       ROUND(100.0 * advances / compared, 1) AS \"Above, % of stocks\",\n       compared AS \"Stocks counted\"\nFROM market_session\nWHERE compared > 0\n  AND session_date >= date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes')\nORDER BY session_date",
           "timeColumns": [
             "time"
           ]
@@ -1311,7 +1354,7 @@
             "lineWidth": 1,
             "fillOpacity": 80,
             "barWidthFactor": 0.7,
-            "barAlignment": 0,
+            "barAlignment": 1,
             "showPoints": "never",
             "spanNulls": false,
             "axisCenteredZero": true,
@@ -1338,14 +1381,88 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Above the previous close"
+              "options": "Net (above less below)"
             },
             "properties": [
               {
                 "id": "color",
                 "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.gradientMode",
+                "value": "scheme"
+              },
+              {
+                "id": "custom.thresholdsStyle",
+                "value": {
+                  "mode": "off"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Above the previous close"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              },
+              {
+                "id": "custom.thresholdsStyle",
+                "value": {
+                  "mode": "off"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
                   "mode": "fixed",
-                  "fixedColor": "green"
+                  "fixedColor": "transparent"
                 }
               }
             ]
@@ -1357,29 +1474,11 @@
             },
             "properties": [
               {
-                "id": "color",
+                "id": "custom.hideFrom",
                 "value": {
-                  "mode": "fixed",
-                  "fixedColor": "red"
-                }
-              },
-              {
-                "id": "custom.transform",
-                "value": "negative-Y"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Net (above less below)"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "blue"
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
                 }
               },
               {
@@ -1388,11 +1487,32 @@
               },
               {
                 "id": "custom.lineWidth",
-                "value": 2
+                "value": 0
               },
               {
                 "id": "custom.fillOpacity",
                 "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              },
+              {
+                "id": "custom.thresholdsStyle",
+                "value": {
+                  "mode": "off"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "transparent"
+                }
               }
             ]
           },
@@ -1550,6 +1670,18 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:D MMM YYYY"
+              }
+            ]
           }
         ]
       },
@@ -1576,7 +1708,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 48,
+        "y": 40,
         "w": 24,
         "h": 9
       },
@@ -1868,7 +2000,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 57,
+        "y": 49,
         "w": 24,
         "h": 1
       },
@@ -1878,14 +2010,14 @@
       "id": 4,
       "type": "table",
       "title": "New 52-week highs and lows on the latest session",
-      "description": "The members of the indices picked that made a new 52-week high or low on the latest session their indices have bars for, highs first: the day's high against the highest high of the 52 weeks before it, or its low against the lowest low. Only members with a year of bars behind the day. Click a symbol for it on CAN SLIM.",
+      "description": "Every stock in the whole market that made a new 52-week high or low on the latest session, highs first: the day's high against the highest high of the 52 weeks before it, or its low against the lowest low. The whole market is the same as the **Whole Market** row above and the chart of net new highs: every listed NSE and BSE equity whose daily bars are held, counted once it has a year of bars behind the day, so the highs and lows here add up to that row's. **In** names the indices a stock belongs to, blank for one in none. Click a symbol for it on CAN SLIM.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
       },
       "gridPos": {
         "x": 0,
-        "y": 58,
+        "y": 50,
         "w": 24,
         "h": 12
       },
@@ -2006,8 +2138,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "WITH picked AS (\n  SELECT DISTINCT m.index_name, m.index_position, i.id AS instrument_id\n  FROM index_member m\n  JOIN instrument i ON i.symbol = m.symbol AND i.exchange = m.exchange AND i.segment = 'CASH'\n  WHERE m.index_name IN (${index:sqlstring})\n),\nstocks AS (\n  SELECT instrument_id, group_concat(index_name, ', ') AS indices\n  FROM (SELECT * FROM picked ORDER BY index_position)\n  GROUP BY instrument_id\n),\nlisted AS (\n  SELECT b.instrument_id, julianday(MIN(b.session_date)) AS first_day\n  FROM daily_bar b\n  JOIN stocks s ON s.instrument_id = b.instrument_id\n  GROUP BY b.instrument_id\n),\nlatest AS (\n  SELECT MAX(b.session_date) AS last_day FROM daily_bar b JOIN stocks s ON s.instrument_id = b.instrument_id\n),\nyear_before AS (\n  SELECT b.instrument_id, MAX(b.high) AS year_high, MIN(b.low) AS year_low\n  FROM daily_bar b\n  JOIN stocks s ON s.instrument_id = b.instrument_id\n  CROSS JOIN latest\n  WHERE b.session_date >= date(latest.last_day, '-364 days') AND b.session_date < latest.last_day\n  GROUP BY b.instrument_id\n),\ntoday AS (\n  SELECT b.*, y.year_high, y.year_low, s.indices,\n         b.high > y.year_high AS new_high, b.low < y.year_low AS new_low\n  FROM daily_bar b\n  JOIN stocks s ON s.instrument_id = b.instrument_id\n  JOIN year_before y ON y.instrument_id = b.instrument_id\n  JOIN listed l ON l.instrument_id = b.instrument_id\n  CROSS JOIN latest\n  WHERE b.session_date = latest.last_day AND julianday(b.session_date) - l.first_day >= 364\n)\nSELECT i.symbol AS \"Symbol\",\n       CASE WHEN t.new_high AND t.new_low THEN 'High and low'\n            WHEN t.new_high THEN 'High' ELSE 'Low' END AS \"New 52-week\",\n       t.close AS \"Close\",\n       CASE WHEN t.new_high THEN t.high END AS \"Day's high\",\n       CASE WHEN t.new_high THEN t.year_high END AS \"Previous 52-week high\",\n       CASE WHEN t.new_low THEN t.low END AS \"Day's low\",\n       CASE WHEN t.new_low THEN t.year_low END AS \"Previous 52-week low\",\n       t.indices AS \"In\",\n       t.session_date AS \"Session\"\nFROM today t\nJOIN instrument i ON i.id = t.instrument_id\nWHERE t.new_high OR t.new_low\nORDER BY t.new_high DESC, i.symbol",
-          "queryText": "WITH picked AS (\n  SELECT DISTINCT m.index_name, m.index_position, i.id AS instrument_id\n  FROM index_member m\n  JOIN instrument i ON i.symbol = m.symbol AND i.exchange = m.exchange AND i.segment = 'CASH'\n  WHERE m.index_name IN (${index:sqlstring})\n),\nstocks AS (\n  SELECT instrument_id, group_concat(index_name, ', ') AS indices\n  FROM (SELECT * FROM picked ORDER BY index_position)\n  GROUP BY instrument_id\n),\nlisted AS (\n  SELECT b.instrument_id, julianday(MIN(b.session_date)) AS first_day\n  FROM daily_bar b\n  JOIN stocks s ON s.instrument_id = b.instrument_id\n  GROUP BY b.instrument_id\n),\nlatest AS (\n  SELECT MAX(b.session_date) AS last_day FROM daily_bar b JOIN stocks s ON s.instrument_id = b.instrument_id\n),\nyear_before AS (\n  SELECT b.instrument_id, MAX(b.high) AS year_high, MIN(b.low) AS year_low\n  FROM daily_bar b\n  JOIN stocks s ON s.instrument_id = b.instrument_id\n  CROSS JOIN latest\n  WHERE b.session_date >= date(latest.last_day, '-364 days') AND b.session_date < latest.last_day\n  GROUP BY b.instrument_id\n),\ntoday AS (\n  SELECT b.*, y.year_high, y.year_low, s.indices,\n         b.high > y.year_high AS new_high, b.low < y.year_low AS new_low\n  FROM daily_bar b\n  JOIN stocks s ON s.instrument_id = b.instrument_id\n  JOIN year_before y ON y.instrument_id = b.instrument_id\n  JOIN listed l ON l.instrument_id = b.instrument_id\n  CROSS JOIN latest\n  WHERE b.session_date = latest.last_day AND julianday(b.session_date) - l.first_day >= 364\n)\nSELECT i.symbol AS \"Symbol\",\n       CASE WHEN t.new_high AND t.new_low THEN 'High and low'\n            WHEN t.new_high THEN 'High' ELSE 'Low' END AS \"New 52-week\",\n       t.close AS \"Close\",\n       CASE WHEN t.new_high THEN t.high END AS \"Day's high\",\n       CASE WHEN t.new_high THEN t.year_high END AS \"Previous 52-week high\",\n       CASE WHEN t.new_low THEN t.low END AS \"Day's low\",\n       CASE WHEN t.new_low THEN t.year_low END AS \"Previous 52-week low\",\n       t.indices AS \"In\",\n       t.session_date AS \"Session\"\nFROM today t\nJOIN instrument i ON i.id = t.instrument_id\nWHERE t.new_high OR t.new_low\nORDER BY t.new_high DESC, i.symbol"
+          "rawQueryText": "WITH stocks AS (\n  SELECT b.instrument_id, julianday(MIN(b.session_date)) AS first_day\n  FROM daily_bar b\n  JOIN instrument i ON i.id = b.instrument_id AND i.segment = 'CASH'\n  GROUP BY b.instrument_id\n),\nlatest AS (\n  SELECT MAX(b.session_date) AS last_day FROM daily_bar b JOIN stocks s ON s.instrument_id = b.instrument_id\n),\nyear_before AS (\n  SELECT b.instrument_id, MAX(b.high) AS year_high, MIN(b.low) AS year_low\n  FROM daily_bar b\n  JOIN stocks s ON s.instrument_id = b.instrument_id\n  CROSS JOIN latest\n  WHERE b.session_date >= date(latest.last_day, '-364 days') AND b.session_date < latest.last_day\n  GROUP BY b.instrument_id\n),\ntoday AS (\n  SELECT b.*, y.year_high, y.year_low,\n         b.high > y.year_high AS new_high, b.low < y.year_low AS new_low\n  FROM daily_bar b\n  JOIN stocks s ON s.instrument_id = b.instrument_id\n  JOIN year_before y ON y.instrument_id = b.instrument_id\n  CROSS JOIN latest\n  WHERE b.session_date = latest.last_day AND julianday(b.session_date) - s.first_day >= 364\n),\nindices AS (\n  SELECT instrument_id, group_concat(index_name, ', ') AS names\n  FROM (SELECT DISTINCT i.id AS instrument_id, m.index_name, m.index_position\n        FROM index_member m\n        JOIN instrument i ON i.symbol = m.symbol AND i.exchange = m.exchange AND i.segment = 'CASH'\n        ORDER BY m.index_position, m.index_name)\n  GROUP BY instrument_id\n)\nSELECT i.symbol AS \"Symbol\",\n       CASE WHEN t.new_high AND t.new_low THEN 'High and low'\n            WHEN t.new_high THEN 'High' ELSE 'Low' END AS \"New 52-week\",\n       t.close AS \"Close\",\n       CASE WHEN t.new_high THEN t.high END AS \"Day's high\",\n       CASE WHEN t.new_high THEN t.year_high END AS \"Previous 52-week high\",\n       CASE WHEN t.new_low THEN t.low END AS \"Day's low\",\n       CASE WHEN t.new_low THEN t.year_low END AS \"Previous 52-week low\",\n       COALESCE(x.names, '') AS \"In\",\n       t.session_date AS \"Session\"\nFROM today t\nJOIN instrument i ON i.id = t.instrument_id\nLEFT JOIN indices x ON x.instrument_id = t.instrument_id\nWHERE t.new_high OR t.new_low\nORDER BY t.new_high DESC, i.symbol",
+          "queryText": "WITH stocks AS (\n  SELECT b.instrument_id, julianday(MIN(b.session_date)) AS first_day\n  FROM daily_bar b\n  JOIN instrument i ON i.id = b.instrument_id AND i.segment = 'CASH'\n  GROUP BY b.instrument_id\n),\nlatest AS (\n  SELECT MAX(b.session_date) AS last_day FROM daily_bar b JOIN stocks s ON s.instrument_id = b.instrument_id\n),\nyear_before AS (\n  SELECT b.instrument_id, MAX(b.high) AS year_high, MIN(b.low) AS year_low\n  FROM daily_bar b\n  JOIN stocks s ON s.instrument_id = b.instrument_id\n  CROSS JOIN latest\n  WHERE b.session_date >= date(latest.last_day, '-364 days') AND b.session_date < latest.last_day\n  GROUP BY b.instrument_id\n),\ntoday AS (\n  SELECT b.*, y.year_high, y.year_low,\n         b.high > y.year_high AS new_high, b.low < y.year_low AS new_low\n  FROM daily_bar b\n  JOIN stocks s ON s.instrument_id = b.instrument_id\n  JOIN year_before y ON y.instrument_id = b.instrument_id\n  CROSS JOIN latest\n  WHERE b.session_date = latest.last_day AND julianday(b.session_date) - s.first_day >= 364\n),\nindices AS (\n  SELECT instrument_id, group_concat(index_name, ', ') AS names\n  FROM (SELECT DISTINCT i.id AS instrument_id, m.index_name, m.index_position\n        FROM index_member m\n        JOIN instrument i ON i.symbol = m.symbol AND i.exchange = m.exchange AND i.segment = 'CASH'\n        ORDER BY m.index_position, m.index_name)\n  GROUP BY instrument_id\n)\nSELECT i.symbol AS \"Symbol\",\n       CASE WHEN t.new_high AND t.new_low THEN 'High and low'\n            WHEN t.new_high THEN 'High' ELSE 'Low' END AS \"New 52-week\",\n       t.close AS \"Close\",\n       CASE WHEN t.new_high THEN t.high END AS \"Day's high\",\n       CASE WHEN t.new_high THEN t.year_high END AS \"Previous 52-week high\",\n       CASE WHEN t.new_low THEN t.low END AS \"Day's low\",\n       CASE WHEN t.new_low THEN t.year_low END AS \"Previous 52-week low\",\n       COALESCE(x.names, '') AS \"In\",\n       t.session_date AS \"Session\"\nFROM today t\nJOIN instrument i ON i.id = t.instrument_id\nLEFT JOIN indices x ON x.instrument_id = t.instrument_id\nWHERE t.new_high OR t.new_low\nORDER BY t.new_high DESC, i.symbol"
         }
       ]
     }
