@@ -4,6 +4,11 @@
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# Run from the repo whatever folder the script was started in. The database (db.url's default,
+# jdbc:sqlite:data/stock-analyzer.db), the Groww token, instruments.csv and the daemon's lock are all paths relative to
+# the working folder: launchd starts the jobs here, but a command typed in another folder (company.sh from Company
+# Details, say) would otherwise make and fill a second, empty database under that folder's data/.
+cd "$REPO_ROOT" || exit 1
 JAR="$REPO_ROOT/target/stock-analyzer.jar"
 # LOG_DIR, and use_dated_logs for the jobs that keep dated logs in a folder of their own.
 source "$(dirname "${BASH_SOURCE[0]}")/dated-logs.sh"
