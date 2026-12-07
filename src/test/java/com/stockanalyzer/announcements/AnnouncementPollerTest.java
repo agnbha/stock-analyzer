@@ -125,7 +125,7 @@ class AnnouncementPollerTest {
             List<String> reads = new ArrayList<>();
             try (Statement statement = connection.createStatement();
                  ResultSet rs = statement.executeQuery(
-                         "SELECT in_feed, kept, added FROM nse_announcement_read ORDER BY read_at")) {
+                         "SELECT in_feed, kept, added FROM announcement_read WHERE exchange = 'NSE' ORDER BY read_at")) {
                 while (rs.next()) {
                     reads.add(rs.getInt(1) + " " + rs.getInt(2) + " " + rs.getInt(3));
                 }
@@ -183,7 +183,7 @@ class AnnouncementPollerTest {
         return database.read(connection -> {
             List<String> rows = new ArrayList<>();
             try (Statement statement = connection.createStatement();
-                 ResultSet rs = statement.executeQuery("SELECT id, symbol, marker FROM nse_announcement ORDER BY id")) {
+                 ResultSet rs = statement.executeQuery("SELECT id, symbol, marker FROM announcement WHERE exchange = 'NSE' ORDER BY id")) {
                 while (rs.next()) {
                     rows.add(rs.getString(1) + " " + rs.getString(2) + " " + rs.getInt(3));
                 }

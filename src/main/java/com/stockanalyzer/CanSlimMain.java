@@ -49,9 +49,9 @@ import java.util.Locale;
  *                              marketwatch.history.days, so each day there has a year behind it for 52-week highs and
  *                              200 sessions for the averages; the indices' own bars and RSI; the market's breadth
  *   marketwatch --no-bars      the members and the breadth from the bars held, reading nothing from the broker
- *   announcements              NSE's announcements feed, read once: the filings of NSE-listed companies not held yet,
- *                              for the Announcements page; what ops/bin/announcements.sh runs every 15 minutes. With
- *                              --remark, marks every one held again after a change of the rules
+ *   announcements              NSE's and then BSE's announcements feeds, read once: the listed companies' filings not
+ *                              held yet, for the Announcements page; what ops/bin/announcements.sh runs every 15
+ *                              minutes. With --remark, marks every one held again after a change of the rules
  * </pre>
  *
  * Without a screener.in session the query is skipped (noted in the report), and
@@ -226,28 +226,42 @@ public final class CanSlimMain {
         }
     }
 
-    /** NSE's announcements feed, read once; or, with --remark, every mark held worked out again. */
+    /**
+     * NSE's and then BSE's announcements feeds, read once; or, with --remark, every mark held worked out again. A feed
+     * that cannot be read fails the run, after the other has been read.
+     */
     private static void announcements(Args parsed) {
         AppConfig config = AppConfig.load();
+        boolean failed = false;
         try (AppContext context = new AppContext(config)) {
             if (parsed.flag("remark")) {
                 com.stockanalyzer.announcements.AnnouncementMarker marker =
                         new com.stockanalyzer.announcements.AnnouncementMarker();
                 int changed = context.announcementRepository().remark(marker::mark);
-                System.out.printf("NSE announcements: %d marks changed%n", changed);
+                System.out.printf("Announcements: %d marks changed%n", changed);
                 return;
             }
-            com.stockanalyzer.announcements.AnnouncementPoller.Result result;
             try {
-                result = context.announcementPoller().poll();
+                com.stockanalyzer.announcements.AnnouncementPoller.Result nse = context.announcementPoller().poll();
+                System.out.printf("NSE announcements: %d in the feed, %d kept (%d new, %d not on NSE's lists)%s%n",
+                        nse.inFeed(), nse.kept(), nse.added(), nse.unmatched(),
+                        nse.listsRead() ? "; NSE's lists of listed companies read" : "");
             } catch (com.stockanalyzer.markets.MarketDataException e) {
                 System.err.println("NSE announcements: not read: " + e.getMessage());
-                System.exit(1);
-                return;
+                failed = true;
             }
-            System.out.printf("NSE announcements: %d in the feed, %d kept (%d new, %d not on NSE's lists)%s%n",
-                    result.inFeed(), result.kept(), result.added(), result.unmatched(),
-                    result.listsRead() ? "; NSE's lists of listed companies read" : "");
+            try {
+                com.stockanalyzer.announcements.BseAnnouncementPoller.Result bse = context.bseAnnouncementPoller().poll();
+                System.out.printf("BSE announcements: %d in the feed, %d listed companies' kept (%d new); %d of the last "
+                                + "two days' are copies of NSE filings%s%n", bse.inFeed(), bse.kept(), bse.added(),
+                        bse.twins(), bse.listRead() ? "; BSE's equity shares read" : "");
+            } catch (com.stockanalyzer.markets.MarketDataException e) {
+                System.err.println("BSE announcements: not read: " + e.getMessage());
+                failed = true;
+            }
+        }
+        if (failed) {
+            System.exit(1);
         }
     }
 
