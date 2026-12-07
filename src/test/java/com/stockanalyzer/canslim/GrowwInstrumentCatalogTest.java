@@ -38,6 +38,8 @@ class GrowwInstrumentCatalogTest {
             NSE,9003,NIFTYBEES,NSE-NIFTYBEES,Nippon Nifty Bees,EQ,CASH,EQ,INF204KB14I2,1
             NSE,9004,RELIANCE26NOV1400CE,NSE-RELIANCE-CE,,CE,FNO,,,500
             NSE,9005,BZSTOCK,NSE-BZSTOCK,Trade For Trade Ltd,EQ,CASH,BZ,INE444E01014,1
+            BSE,974001,925EXHF27,BSE-925EXHF27,Example Housing Finance Bond,EQ,CASH,F,INE555F07017,1
+            BSE,544001,EXFMP12,BSE-EXFMP12,Example Fixed Maturity Plan,EQ,CASH,B,INF555G01018,1
             """;
 
     private static final GrowwInstrumentCatalog.Settings MAIN_BOARD = settings(Path.of("unused"),
@@ -123,6 +125,19 @@ class GrowwInstrumentCatalogTest {
 
         assertEquals(1, steel.size());
         assertEquals("INE081A01020", steel.getFirst().isin());
+    }
+
+    @Test
+    @DisplayName("BSE's equity shares of every group by scrip code, each with its NSE twin's symbol; no bonds or funds")
+    void bseEquities() throws IOException {
+        assertEquals(List.of(
+                new GrowwInstrumentCatalog.BseEquity("500123", "BSEONLY", "Bse Only Ltd", "INE111B01010", "B", null),
+                new GrowwInstrumentCatalog.BseEquity("500325", "RELIANCE", "Reliance Industries", "INE002A01018", "A",
+                        "RELIANCE"),
+                new GrowwInstrumentCatalog.BseEquity("500999", "TATASTEEL", "A Different Tata Steel", "INE999Z01011", "B",
+                        null),
+                new GrowwInstrumentCatalog.BseEquity("540001", "SMEBSE", "Bse Sme Ltd", "INE222C01012", "X", null)),
+                GrowwInstrumentCatalog.parseBseEquities(new StringReader(CSV)));
     }
 
     @Test

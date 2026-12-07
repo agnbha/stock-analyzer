@@ -93,6 +93,83 @@ public final class GrowwInstrumentCatalog implements MarketCatalog {
     }
 
     /**
+     * An equity share BSE lists, with the NSE symbol of the same ISIN when NSE lists the company too.
+     *
+     * @param scripCode BSE's number for it, which BSE's announcements name it by
+     * @param symbol    BSE's symbol for it
+     * @param series    BSE's group, such as A, B, T or the SME platform's M
+     * @param nseSymbol the symbol of NSE's listing with the same ISIN, or null when NSE does not list it
+     */
+    public record BseEquity(String scripCode, String symbol, String name, String isin, String series,
+                            String nseSymbol) {
+    }
+
+    /**
+     * Every equity share BSE lists, of every group (the SME platform's too, unlike {@link #listings}), each with its NSE
+     * twin's symbol: what turns the scrip code of a BSE filing into a symbol.
+     */
+    public List<BseEquity> bseEquities() {
+        Path file = refreshedFile();
+        try (BufferedReader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            return parseBseEquities(reader);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not read the instrument list " + file, e);
+        }
+    }
+
+    @SuppressWarnings("resource")
+    static List<BseEquity> parseBseEquities(Reader reader) throws IOException {
+        BufferedReader lines = reader instanceof BufferedReader b ? b : new BufferedReader(reader);
+        String header = lines.readLine();
+        if (header == null) {
+            return List.of();
+        }
+        Map<String, Integer> column = new HashMap<>();
+        List<String> names = splitCsv(header);
+        for (int i = 0; i < names.size(); i++) {
+            column.put(names.get(i), i);
+        }
+        for (String required : List.of("exchange", "exchange_token", "trading_symbol", "name", "instrument_type",
+                "segment", "series", "isin")) {
+            if (!column.containsKey(required)) {
+                throw new IllegalStateException("The instrument list has no '" + required + "' column - "
+                        + "has Groww changed its format? Columns: " + names);
+            }
+        }
+        Map<String, String> nseByIsin = new HashMap<>();
+        List<List<String>> bse = new ArrayList<>();
+        String line;
+        while ((line = lines.readLine()) != null) {
+            // Most rows are F&O and commodity contracts; skip them before splitting.
+            boolean nse = line.startsWith("NSE,");
+            if (!nse && !line.startsWith("BSE,")) {
+                continue;
+            }
+            List<String> f = splitCsv(line);
+            if (f.size() < names.size() || !"CASH".equals(f.get(column.get("segment")))
+                    || !"EQ".equals(f.get(column.get("instrument_type")))
+                    || !EQUITY_ISIN.matcher(f.get(column.get("isin"))).matches()) {
+                continue;
+            }
+            if (nse) {
+                // An ISIN NSE lists twice (the main board and a trade-for-trade series) keeps the shorter symbol.
+                nseByIsin.merge(f.get(column.get("isin")), f.get(column.get("trading_symbol")),
+                        (a, b) -> a.length() <= b.length() ? a : b);
+            } else {
+                bse.add(f);
+            }
+        }
+        List<BseEquity> equities = new ArrayList<>(bse.size());
+        for (List<String> f : bse) {
+            String isin = f.get(column.get("isin"));
+            equities.add(new BseEquity(f.get(column.get("exchange_token")), f.get(column.get("trading_symbol")),
+                    f.get(column.get("name")), isin, f.get(column.get("series")), nseByIsin.get(isin)));
+        }
+        equities.sort(Comparator.comparing(BseEquity::scripCode));
+        return equities;
+    }
+
+    /**
      * A futures contract the instrument list carries, such as an MCX gold future.
      *
      * @param lotSize how many of the units its price is quoted in one lot is: 100 for MCX gold, quoted per 10 grams
