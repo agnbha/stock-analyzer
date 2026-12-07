@@ -467,18 +467,24 @@ class MarketWatchDashboardTest {
     }
 
     @Test
-    @DisplayName("the moves chart's boxes: today, 2% up and by sector to start with; the title says what is shown")
+    @DisplayName("the moves chart's choices: today, 2% up and by sector to start with, set by buttons beside it and not "
+            + "boxes at the top; the title says what is shown")
     void movesBoxes() throws IOException {
         JsonNode root = dashboard("10-market-watch.json");
         Map<String, JsonNode> boxes = new LinkedHashMap<>();
         root.path("templating").path("list").forEach(v -> boxes.put(v.path("name").asText(), v));
-        assertEquals(List.of("index", "moves_range", "moves_filter", "moves_by", "live_span", "live_shift"),
-                new ArrayList<>(boxes.keySet()));
+        assertEquals(List.of("index", "moves_range", "moves_filter", "moves_by",
+                        "range_look_1", "range_look_5", "range_look_20", "range_look_60", "range_look_0",
+                        "move_look_up2", "move_look_down2", "move_look_up5", "move_look_down5", "move_look_up",
+                        "move_look_down", "by_look_sector", "by_look_industry", "live_span", "live_shift"),
+                new ArrayList<>(boxes.keySet()), "the choices before the looks that read them");
         Map<String, List<String>> options = new LinkedHashMap<>();
         for (String name : List.of("moves_range", "moves_filter", "moves_by")) {
             JsonNode box = boxes.get(name);
             assertEquals("custom", box.path("type").asText());
             assertFalse(box.path("multi").asBoolean(), name + ": one at a time");
+            assertEquals(2, box.path("hide").asInt(), name + ": set by the buttons, not a box at the top");
+            assertFalse(box.path("skipUrlSync").asBoolean(), name + ": the buttons set it in the link");
             List<String> pairs = new ArrayList<>();
             box.path("options").forEach(o -> pairs.add(o.path("text").asText() + "=" + o.path("value").asText()));
             assertEquals(String.join(", ", pairs.stream().map(x -> x.replace("=", " : ")).toList()),
@@ -493,8 +499,76 @@ class MarketWatchDashboardTest {
                 "down 5% or more=down5", "up=up", "down=down"), options.get("moves_filter"));
         assertEquals(List.of("sector=sector", "industry=industry"), options.get("moves_by"));
 
+        // Each button: its look marks it only when its own value is picked, and it changes only its own choice.
+        Map<String, String> prefix = Map.of("moves_range", "range", "moves_filter", "move", "moves_by", "by");
+        JsonNode buttons = StreamSupport.stream(root.path("panels").spliterator(), false)
+                .filter(p -> p.path("id").asInt() == 13).findFirst().orElseThrow();
+        assertEquals("text", buttons.path("type").asText());
+        assertEquals("html", buttons.path("options").path("mode").asText());
+        String content = buttons.path("options").path("content").asText();
+        java.util.regex.Matcher button = java.util.regex.Pattern
+                .compile("<a href=\"([^\"]+)\"[^>]*style=\"([^\"]*)\"[^>]*>([^<]+)</a>").matcher(content);
+        List<String> labels = new ArrayList<>();
+        for (String name : options.keySet()) {
+            for (String pair : options.get(name)) {
+                String value = pair.substring(pair.indexOf('=') + 1);
+                String look = prefix.get(name) + "_look_" + value;
+                JsonNode variable = boxes.get(look);
+                assertEquals("query", variable.path("type").asText(), look);
+                assertEquals(2, variable.path("hide").asInt(), look);
+                assertTrue(variable.path("skipUrlSync").asBoolean(), look + ": CSS has no place in the link");
+                for (String other : options.get(name)) {
+                    String picked = other.substring(other.indexOf('=') + 1);
+                    String css = String.valueOf(rows(variable.path("query").asText()
+                            .replace("${" + name + "}", picked)).getFirst().values().iterator().next());
+                    assertEquals(picked.equals(value), css.contains("background-color"),
+                            look + " with " + picked + " picked: " + css);
+                    for (String declaration : css.split(";")) {
+                        if (!declaration.isBlank()) {
+                            String property = declaration.substring(0, declaration.indexOf(':')).trim();
+                            assertTrue(StockLinksTest.KEPT_BY_GRAFANA.contains(property), "Grafana drops " + property);
+                        }
+                    }
+                }
+
+                assertTrue(button.find(), pair);
+                labels.add(button.group(3));
+                List<String> query = new ArrayList<>(List.of("${index:queryparam}"));
+                for (String choice : options.keySet()) {
+                    query.add(choice.equals(name) ? "var-" + name + "=" + value : "${" + choice + ":queryparam}");
+                }
+                query.add("${__url_time_range}");
+                assertEquals("/d/" + root.path("uid").asText() + "/market-watch?" + String.join("&", query),
+                        button.group(1), pair + ": this page, its own choice, the others, the index and the time kept");
+                assertTrue(button.group(2).endsWith("${" + look + "}"), pair + ": its look last: " + button.group(2));
+                for (String declaration : button.group(2).replaceAll("\\$\\{\\w+}", "").split(";")) {
+                    if (!declaration.isBlank()) {
+                        String property = declaration.substring(0, declaration.indexOf(':')).trim();
+                        assertTrue(StockLinksTest.KEPT_BY_GRAFANA.contains(property), "Grafana drops " + property);
+                    }
+                }
+            }
+        }
+        assertFalse(button.find(), "no other buttons");
+        assertEquals(List.of("Today", "Last 5 sessions", "Last 20 sessions", "Last 60 sessions", "Page's time range",
+                "Up 2%+", "Down 2%+", "Up 5%+", "Down 5%+", "Up", "Down", "Sector", "Industry"), labels);
+        java.util.regex.Matcher style = java.util.regex.Pattern.compile("<div style=\"([^\"]*)\"").matcher(content);
+        while (style.find()) {
+            for (String declaration : style.group(1).split(";")) {
+                if (!declaration.isBlank()) {
+                    String property = declaration.substring(0, declaration.indexOf(':')).trim();
+                    assertTrue(StockLinksTest.KEPT_BY_GRAFANA.contains(property), "Grafana drops " + property);
+                }
+            }
+        }
+        for (String heading : List.of("Date range", "Move", "Group by")) {
+            assertTrue(content.contains(">" + heading + "</div>"), heading + " heads its buttons");
+        }
+
         JsonNode pie = StreamSupport.stream(root.path("panels").spliterator(), false)
                 .filter(p -> p.path("id").asInt() == 12).findFirst().orElseThrow();
+        assertTrue(pie.path("description").asText().contains("buttons on its left"), "the description says how");
+        assertFalse(pie.path("description").asText().contains("box at the top"), pie.path("description").asText());
         assertEquals("piechart", pie.path("type").asText());
         assertEquals("Moves by ${moves_by:text}: stocks ${moves_filter:text} against the previous close, "
                 + "${moves_range:text}", pie.path("title").asText(),
@@ -769,10 +843,11 @@ class MarketWatchDashboardTest {
                 rows(variable.path("query").asText()).stream().map(row -> row.get("index_name")).toList());
         List<JsonNode> panels = StreamSupport.stream(root.path("panels").spliterator(), false).toList();
         assertTrue(panels.stream().noneMatch(p -> p.has("repeat")), "no row repeated for each index: no RSI charts");
-        assertEquals(List.of(2, 3, 10, 11, 12, 21, 4), panels.subList(panels.size() - 7, panels.size()).stream()
+        assertEquals(List.of(2, 3, 10, 11, 13, 12, 21, 4), panels.subList(panels.size() - 8, panels.size()).stream()
                         .map(p -> p.path("id").asInt()).toList(),
                 "the latest session's table, the whole market's net new highs, its advances and declines a day and "
-                        + "today's a minute at a time, the moves by sector, then a row of its own for the list");
+                        + "today's a minute at a time, the moves chart's buttons and the chart, then a row of its own "
+                        + "for the list");
 
         for (String page : new String[]{"06-canslim.json", "04-stock-trend.json"}) {
             assertTrue(StreamSupport.stream(dashboard(page).path("links").spliterator(), false)
@@ -854,11 +929,11 @@ class MarketWatchDashboardTest {
 
     @Test
     @DisplayName("the layout: the market's state first, then three pairs side by side: averages, net new highs, advances; "
-            + "the moves by sector under the advances, across the page")
+            + "the moves by sector under the advances, its buttons on its left")
     void layout() throws IOException {
         Map<Integer, JsonNode> at = new LinkedHashMap<>();
         dashboard("10-market-watch.json").path("panels").forEach(p -> at.put(p.path("id").asInt(), p.path("gridPos")));
-        assertEquals(List.of(1, 90, 7, 5, 8, 2, 3, 10, 11, 12, 21, 4), new ArrayList<>(at.keySet()));
+        assertEquals(List.of(1, 90, 7, 5, 8, 2, 3, 10, 11, 13, 12, 21, 4), new ArrayList<>(at.keySet()));
         assertEquals(List.of(0, 2, 24), List.of(at.get(7).path("x").asInt(), at.get(7).path("y").asInt(),
                 at.get(7).path("w").asInt()));
         int below = at.get(7).path("y").asInt() + at.get(7).path("h").asInt();
@@ -875,8 +950,11 @@ class MarketWatchDashboardTest {
             assertEquals(left.path("h").asInt(), right.path("h").asInt(), "panels " + pair.subList(0, 2) + " are as tall");
             below += left.path("h").asInt();
         }
-        assertEquals(List.of(0, below, 24), List.of(at.get(12).path("x").asInt(), at.get(12).path("y").asInt(),
-                at.get(12).path("w").asInt()), "the moves by sector right under the advances, across the page");
+        assertEquals(List.of(0, below, 6, 6, below, 18), List.of(at.get(13).path("x").asInt(),
+                at.get(13).path("y").asInt(), at.get(13).path("w").asInt(), at.get(12).path("x").asInt(),
+                at.get(12).path("y").asInt(), at.get(12).path("w").asInt()),
+                "the moves by sector right under the advances, its buttons on its left");
+        assertEquals(at.get(13).path("h").asInt(), at.get(12).path("h").asInt(), "the buttons as tall as the chart");
         below += at.get(12).path("h").asInt();
         assertEquals(below, at.get(21).path("y").asInt(), "the stocks list follows");
     }

@@ -663,13 +663,16 @@ each way (on hover); a stock not yet traded today counts as unchanged. It keeps 
 hidden variables, `live_span` and `live_shift`, place it, as Grafana takes a panel's range only as a length back from
 now). The page refreshes every minute, so the chart takes each new reading as it comes. The last
 `marketwatch.live.keep.sessions` (10) sessions of readings are kept. Under the two, **the moves by sector or
-industry**: a pie of the stocks that moved as the *Move* box picks (2% or 5% or more up or down, or any rise or fall,
-each against its own previous session's close), split by the company's sector or its industry (*Group by*: screener.in's
+industry**: a pie of the stocks that moved as the *Move* buttons on its left pick (2% or 5% or more up or down, or any rise or fall,
+each against its own previous session's close), split by the company's sector or its industry (*Group by* buttons: screener.in's
 classification, the industry being its last level, the one the sector comes from; a company whose page is not read yet
-is Unclassified), over the sessions the *Date range* box picks: today (the session under way, from the daemon's prices,
+is Unclassified), over the sessions the *Date range* buttons pick: today (the session under way, from the daemon's prices,
 until the evening batch counts the day from its bars; when the market is shut, the last session), the last 5, 20 or 60
 sessions, or those within the page's time range. Over several sessions a stock counts once for each session it moved
 so, so the slices are moves rather than stocks. The list beside it gives each slice's moves and share, largest first.
+The three choices are buttons to the left of the chart rather than boxes at the top of the page, as they change only
+this chart (Grafana has no boxes of a panel's own): each opens the page again with its choice, keeping the others, the
+Index box and the time range, and the one picked is marked (hidden `*_look_*` variables colour it).
 Last, every stock in the whole market that made a
 new 52-week high or low on the latest session (the same stocks as the Whole Market row, so its highs and lows add up to
 that row's), with the indices each belongs to, each linking to CAN SLIM; the Index box narrows only the table. The table's RSI column is
