@@ -93,14 +93,14 @@ public final class AnnouncementPoller {
             if (symbol == null) {
                 unmatched++;
             }
-            kept.add(new Marked(new Announcement(item.id(), symbol, item.company(), item.category(),
+            kept.add(new Marked(new Announcement(item.id(), "NSE", symbol, item.company(), item.category(),
                     item.announcedAt(), item.text(), item.fileUrl()), marker.mark(item.category(), item.text())));
         }
         int added = repository.save(kept, now);
         Long oldest = items.stream().map(Item::announcedAt).min(Long::compare).orElse(null);
         Long newest = items.stream().map(Item::announcedAt).max(Long::compare).orElse(null);
-        Long lastRead = repository.lastReadAt();
-        repository.recordRead(now, items.size(), kept.size(), added, oldest, newest);
+        Long lastRead = repository.lastReadAt("NSE");
+        repository.recordRead("NSE", now, items.size(), kept.size(), added, oldest, newest);
         log.info("NSE announcements feed: {} items from {} to {}; {} kept, {} new, {} not on NSE's lists",
                 items.size(), oldest == null ? "-" : Instant.ofEpochSecond(oldest),
                 newest == null ? "-" : Instant.ofEpochSecond(newest), kept.size(), added, unmatched);

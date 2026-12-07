@@ -482,6 +482,11 @@ public final class AppConfig {
         return get("nse.announcements.feed.url", "https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml");
     }
 
+    /** BSE's RSS feed of corporate announcements, every filing of the day so far of every kind of issuer. */
+    public String bseAnnouncementsFeedUrl() {
+        return get("bse.announcements.feed.url", "https://www.bseindia.com/data/xml/announcements.xml");
+    }
+
     /** NSE's list of the companies listed on its main board, symbol and name. */
     public String nseListedMainBoardUrl() {
         return get("nse.listed.main.url", "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv");

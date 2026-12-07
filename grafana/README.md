@@ -152,7 +152,7 @@ What each tab needs:
 | Market Watch | the indices' members and own bars, every stock's bars two years back, the breadth | `CanSlimMain marketwatch` (or `evening.sh`) |
 | Liquidity and Float | the daily bars; the companies' screener.in pages for the shareholding | `CanSlimMain scan --market` (or `evening.sh`), `ops/bin/screener-sweep.sh` |
 | Company Details | the companies' screener.in pages | `ops/bin/screener-sweep.sh`, `ops/bin/company.sh details S` |
-| Announcements | NSE's announcements feed | `CanSlimMain announcements` (every 15 minutes, `ops/bin/announcements.sh`) |
+| Announcements | the older of NSE's and BSE's announcements feeds' last reads | `CanSlimMain announcements` (every 15 minutes, `ops/bin/announcements.sh`) |
 
 With a single session ingested and no trades, expect one candle in the daily
 panel, one bar in the weekly panel, and two empty tabs.
@@ -464,16 +464,16 @@ marks the week it fell in.
 (both charts' axes are the same width, so a day on one is straight above the same day on the other), to read a swing
 against the news that came with it. A quarter's **revenue** (left axis) and **net profit** (right axis), screener.in's
 figures as on Company Details, stand on the day its results were filed: the first results filing after the quarter, among
-NSE's feed and the latest filings screener.in lists for the company (a notice of the meeting, a trading-window closure, a
+NSE's and BSE's feeds and the latest filings screener.in lists for the company (a notice of the meeting, a trading-window closure, a
 call transcript or a newspaper copy does not count). A quarter with no such filing held is drawn **pale, at the latest day
 the rules allow**: 45 days after the quarter ends, 60 after March (the year's results), so the market may have heard
-weeks earlier; NSE's feed fills in the true day for every result from the day it was first read. The announcements and
+weeks earlier; the exchanges' feeds fill in the true day for every result from the day they were first read. The announcements and
 the results are gathered into **windows** of a few days (about a sixtieth of the range shown, so six days on a year; one
 day on three months or less). A window with anything in it is shaded, with a coloured bar at the foot of the chart as wide
 as the window: hover the bar to read everything in it together, in order, each with its time (at most 15, then how many
 more). It is red when any of it is bad news, green when any is good news (as marked on the Announcements page), purple for
-results with neither, and grey otherwise; before NSE's feed was first read, the filings are the ones screener.in lists,
-unmarked.
+results with neither, and grey otherwise; a BSE filing that is a copy of an NSE one is listed once. Before the exchanges'
+feeds were first read, the filings are the ones screener.in lists, unmarked.
 
 The chart marks the **pivot**, the price a breakout has to clear: a base's high. A purple dot, the **pivot point**, is on
 the session that made that high, and the dashed pivot line runs from there. A large dot then marks the session that closed
@@ -570,25 +570,30 @@ roughly what changed hands at today's prices. Only companies whose page has been
 
 **Announcements** — opened from CAN SLIM's header, from the **Company Announcements** button under CAN SLIM's chart (on
 the stock charted) and from Company Details' header (on the company picked), for what companies have told the exchange:
-the announcements of NSE-listed companies (main board and SME), newest first, with NSE's line on each filing, a link to
-the document, and a green or red mark. It opens on the last 3 months; the ranges offered run from 7 days to a year.
+the announcements of listed companies on NSE and BSE (main boards and SME), each filing once, newest first, with the
+exchange's line on it, a link to the document, and a green or red mark. It opens on the last 3 months; the ranges offered run from 7 days to a year.
 Boxes at the top narrow it by **sector** (the 22, as on CAN SLIM), **symbol** (every stock the database holds, and any
 other company that has filed, in the sectors picked: one with nothing filed in the range shows an empty list, so a link
 from another page always lands on the company it names; first after *All*, **CAN SLIM symbols** picks every stock on
 CAN SLIM's buy-signal, strong-chart and ended-rally lists after its last scan, and any symbol picked beside it is
-added), **subject** (NSE's, such as *Bagging/Receiving of orders/contracts*) and **impact**. Above the list, the counts for the range picked and a bar a day, stacked green, red
+added), **subject** (NSE's, such as *Bagging/Receiving of orders/contracts*; a BSE filing takes the one its headline
+names) and **impact**. Above the list, the counts for the range picked and a bar a day, stacked green, red
 and grey. The header also opens **Bonds and Commodities**, **Institutional Investment** and **Market Watch**, each on
 its own range.
 
-- **Summary**: NSE's line on the filing, which for most says in a sentence or two what the document is about. No model
-  runs here, and nothing is paid for.
+- **Summary**: NSE's line on the filing, which for most says in a sentence or two what the document is about, or for a
+  filing from BSE's feed, the company's headline. No model runs here, and nothing is paid for.
+- **Subject**: NSE's. BSE gives none, so a BSE filing takes NSE's name for the kind its headline names (a press release,
+  a newspaper copy, a takeover-code disclosure, a board meeting: `BseSubject`), else *Updates*.
 - **Impact**: green for news that improves how the company looks (an order won, a rating upgraded, a plant commissioned,
   a buyback, a dividend), red for news that hurts (a regulator's action, a penalty or tax demand, a default, an
   insolvency, a director's resignation, a rating cut), blank for the routine (newspaper copies, meeting notices, analyst
-  calls, allotments) and the unclear. Rules, not a model (`AnnouncementMarker`): NSE's subject settles it where it can,
+  calls, allotments) and the unclear. Rules, not a model (`AnnouncementMarker`): the subject settles it where it can,
   and otherwise the line's words are weighed, good signs against bad. *Why marked* names what decided each one;
   `CanSlimMain announcements --remark` marks everything held again after the rules change.
-- **Filing** opens the document on NSE's site: a PDF, now and then a ZIP of NSE's machine-readable filing.
+- **Filing** opens the document on the exchange's site: a PDF, now and then a ZIP of NSE's machine-readable filing.
+- **Exchange**: whose feed the filing came from: *NSE*, *BSE*, or *NSE, BSE* for an NSE filing whose BSE copy is not
+  listed again.
 
 The filings come from NSE's announcements feed (`nsearchives.nseindia.com/content/RSS/Online_announcements.xml`), one of
 the RSS feeds NSE publishes for reading by machine; nothing is read from NSE's website itself, whose terms forbid
@@ -597,8 +602,20 @@ all week (companies file in the evenings and at weekends too), and at 23:58, kee
 starts on the day it was set up, with no archive before. The feed names companies, not symbols; NSE's lists of listed
 companies (`EQUITY_L.csv`, `SME_EQUITY_L.csv`, archive files read again twice a day) give the symbol, and a filing whose
 company is not on them yet (one listed that morning) gets its symbol when they are next read. Funds' daily NAV notices,
-most of the feed, are left out; a trust's or a debt-only issuer's filings are kept but not shown. Each read is logged in
-`nse_announcement_read`, with the oldest and newest item the feed held, which shows whether reads come often enough.
+most of the feed, are left out; a trust's or a debt-only issuer's filings are kept but not shown.
+
+BSE's filings come from BSE's own RSS file of the day's announcements (`www.bseindia.com/data/xml/announcements.xml`,
+"BSE - Latest Corporate Announcements"), read on the same runs, asked for compressed (about 100 KB of its 2 MB). It holds
+every filing of the day so far and starts afresh each day, so the 23:58 read closes the day. It names each filing's
+security by BSE scrip code: Groww's instrument list tells which codes are equity shares (most of the feed is funds' units
+and bonds, left out) and gives each its ISIN, which finds the company's NSE symbol in NSE's lists, so both exchanges'
+filings sit under one symbol; a company NSE does not list is under its BSE symbol (unless that is an NSE company's
+symbol: then it is left out, as the whole-market scan leaves it out). A company on both exchanges files each document with
+both, a few minutes apart and in each exchange's own words, with no number they share: after each read, a BSE filing is
+taken for the same company's NSE filing nearest to it within 30 minutes, each paired once (`Twins`), and is not listed
+again. What stays is what NSE's feed lacks: the filings of companies only BSE lists, the takeover-code disclosures BSE puts
+out, and a filing NSE's feed did not carry. Each read of either feed is logged in `announcement_read`, with the oldest and
+newest item the feed held, which shows whether reads come often enough.
 
 **Market Watch** — opened from CAN SLIM's and Stock Trend's headers (on the same range), for the state of the market
 as a whole and which way its leadership is turning. Its own header links to CAN SLIM, Liquidity and Float, Bonds and

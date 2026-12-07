@@ -214,14 +214,19 @@ class LastDataRefreshTest {
     }
 
     @Test
-    @DisplayName("Announcements reports when NSE's feed was last read, and nothing of the other sources")
+    @DisplayName("Announcements reports the older of NSE's and BSE's feeds' last reads, and nothing of the other sources")
     void announcements() throws IOException {
         liveCandle(9_000);
         execute("INSERT INTO company_profile (instrument_id, fetched_at) VALUES (?, 8000)", instrument);
-        execute("INSERT INTO nse_announcement_read (read_at, in_feed, kept, added) VALUES (6000, 220, 15, 15)");
-        execute("INSERT INTO nse_announcement_read (read_at, in_feed, kept, added) VALUES (7000, 220, 15, 0)");
+        execute("INSERT INTO announcement_read (exchange, read_at, in_feed, kept, added) VALUES ('NSE', 6000, 220, 15, 15)");
+        execute("INSERT INTO announcement_read (exchange, read_at, in_feed, kept, added) VALUES ('NSE', 7000, 220, 15, 0)");
 
         assertEquals(7_000_000L, refreshedAt("12-announcements.json"), "a read with nothing new counts too");
+
+        execute("INSERT INTO announcement_read (exchange, read_at, in_feed, kept, added) VALUES ('BSE', 6500, 900, 40, 40)");
+        assertEquals(6_500_000L, refreshedAt("12-announcements.json"), "a feed that has stopped shows");
+        execute("INSERT INTO announcement_read (exchange, read_at, in_feed, kept, added) VALUES ('BSE', 7100, 950, 42, 2)");
+        assertEquals(7_000_000L, refreshedAt("12-announcements.json"));
     }
 
     @Test
