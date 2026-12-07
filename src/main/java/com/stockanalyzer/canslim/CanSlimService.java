@@ -3,13 +3,12 @@ package com.stockanalyzer.canslim;
 import com.stockanalyzer.client.CandleDataClient;
 import com.stockanalyzer.client.GrowwSymbolRejectedException;
 import com.stockanalyzer.model.Candle;
-import com.stockanalyzer.model.OpenPosition;
 import com.stockanalyzer.store.CanSlimRepository;
 import com.stockanalyzer.store.DailyBarRepository;
 import com.stockanalyzer.store.FundamentalsCacheRepository;
 import com.stockanalyzer.store.InstrumentRepository;
 import com.stockanalyzer.store.MarketRejectRepository;
-import com.stockanalyzer.store.RealizedLotRepository;
+import com.stockanalyzer.store.HeldStockRepository;
 import com.stockanalyzer.util.MarketClock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,8 +35,8 @@ import java.util.concurrent.ExecutorService;
  * One CAN SLIM scan, end to end:
  * <ol>
  *   <li>run the screener query - the fundamental filter (C, A, I);</li>
- *   <li>add open positions and the configured universe, so sell signals cover
- *       what is actually held and the RS ranking has a wider field;</li>
+ *   <li>add the first account's holdings (Groww's reading with the fills since) and the configured universe, so
+ *       sell signals cover what is actually held and the RS ranking has a wider field;</li>
  *   <li>fetch about a year of daily bars for all of them, plus the market proxy;</li>
  *   <li>read the market's direction (M), rank relative strength (L), analyse
  *       each stock's price action (N, S, bases, breakouts) and decide signals;</li>
@@ -80,7 +79,7 @@ public final class CanSlimService {
     private final InstrumentRepository instruments;
     private final DailyBarRepository dailyBars;
     private final CanSlimRepository runs;
-    private final RealizedLotRepository positions;
+    private final HeldStockRepository holdings;
     private final MarketClock marketClock;
     private final Clock clock;
     private final ExecutorService executor;
@@ -94,7 +93,7 @@ public final class CanSlimService {
                           FundamentalsCacheRepository fundamentalsCache, MarketRejectRepository rejects,
                           CandleDataClient dailyClient,
                           InstrumentRepository instruments, DailyBarRepository dailyBars, CanSlimRepository runs,
-                          RealizedLotRepository positions, MarketClock marketClock, Clock clock,
+                          HeldStockRepository holdings, MarketClock marketClock, Clock clock,
                           ExecutorService executor, CanSlimCriteria criteria, Settings settings) {
         this.screener = screener;
         this.companyFundamentals = companyFundamentals;
@@ -106,7 +105,7 @@ public final class CanSlimService {
         this.instruments = instruments;
         this.dailyBars = dailyBars;
         this.runs = runs;
-        this.positions = positions;
+        this.holdings = holdings;
         this.marketClock = marketClock;
         this.clock = clock;
         this.executor = executor;
@@ -626,16 +625,16 @@ public final class CanSlimService {
         return CompletedBars.of(candles, marketClock, clock);
     }
 
-    /** Average cost per held symbol, weighted by quantity across products. */
+    /**
+     * Average cost per held symbol: Groww's holdings reading with the fills since ({@link HeldStockRepository}), not the
+     * fills alone, which miss whatever was bought before the journal began or sold on a day nobody imported.
+     */
     private Map<String, Double> holdingCosts() {
         Map<String, double[]> totals = new LinkedHashMap<>();
-        for (OpenPosition position : positions.openPositions()) {
-            if (position.quantity() <= 0) {
-                continue;
-            }
-            double[] t = totals.computeIfAbsent(position.symbol(), k -> new double[2]);
-            t[0] += position.avgCost() * position.quantity();
-            t[1] += position.quantity();
+        for (HeldStockRepository.HeldStock held : holdings.heldNow()) {
+            double[] t = totals.computeIfAbsent(held.symbol(), k -> new double[2]);
+            t[0] += held.averageCost() * held.quantity();
+            t[1] += held.quantity();
         }
         Map<String, Double> costs = new LinkedHashMap<>();
         totals.forEach((symbol, t) -> costs.put(symbol, t[0] / t[1]));

@@ -276,7 +276,7 @@ high), **S** (volume on up days over down days), **L** (an RS percentile) and
   within 5% or a pivot just cleared on less than breakout volume, whose earnings or other letters keep it off the buy list.
 - **Sell** - 8% under the buy point, a heavy-volume close below the 50-day
   average, or a climax run: rallies that have ended or are ending. These are
-  checked for open positions and the configured universe too.
+  checked for your holdings (Groww's latest holdings reading, with the fills since) and the configured universe too.
 
 **The whole market.** `CanSlimMain scan --market` (or `canslim.market.enabled=true` for every
 nightly scan) also prices and ranks every listed NSE and BSE equity - about 2,800 on the main

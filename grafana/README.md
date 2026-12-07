@@ -181,7 +181,9 @@ net P&L* is derived from closed lots, and *account value* adds them. If you have
 never recorded a balance, the line is P&L alone — a different claim from "this is
 what the account is worth", which is why all three are plotted rather than one.
 
-**Candles and Calls** — pick a symbol; daily candles on top, weekly below, both
+**Candles and Calls** — pick a symbol, one of the stocks held now by the accounts picked under **Account** (Groww's
+latest holdings reading with the buys and sells since; the configured `symbols.txt` list is no longer offered); daily
+candles on top, weekly below, both
 marked with the buys (blue) and sells (orange) you actually took, plotted at the
 average fill price for that session or week. Underneath, every call with its
 reason attached.

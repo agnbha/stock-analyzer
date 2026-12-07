@@ -275,17 +275,14 @@
           "type": "frser-sqlite-datasource",
           "uid": "stock-analyzer-sqlite"
         },
-        "query": "SELECT symbol FROM instrument ORDER BY symbol",
+        "query": "SELECT symbol FROM v_held_now WHERE profile IN (${profile:sqlstring}) GROUP BY symbol ORDER BY symbol",
         "refresh": 1,
         "includeAll": false,
         "multi": false,
-        "current": {
-          "selected": false,
-          "text": "RELIANCE",
-          "value": "RELIANCE"
-        },
-        "definition": "SELECT symbol FROM instrument ORDER BY symbol",
-        "sort": 1
+        "current": {},
+        "definition": "SELECT symbol FROM v_held_now WHERE profile IN (${profile:sqlstring}) GROUP BY symbol ORDER BY symbol",
+        "sort": 1,
+        "description": "The stocks held now by the accounts picked under Account: Groww's latest holdings reading for each, with the buys and sells since (a delivery buy joins the reading only the next day). A stock bought during the day appears on the next reload of the page, and one sold off goes. The market-day daemon follows these same stocks, so they are the ones with minute candles and calls."
       },
       {
         "name": "session",

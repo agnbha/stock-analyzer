@@ -169,6 +169,19 @@ class MarketMonitorPollingTest {
     }
 
     @Test
+    @DisplayName("a stock first traded today is reconciled at the close with the ones followed from the start")
+    void aTradedStockIsReconciledToo() {
+        fill("INFY", Side.BUY, at(9, 20, 0));
+        MarketMonitor monitor = monitor(List.of("AAA", "BBB"));
+        monitor.prepare(DAY);
+        assertEquals(List.of("AAA", "BBB"), monitor.followed());
+
+        monitor.tick(DAY);
+
+        assertEquals(List.of("AAA", "BBB", "INFY"), monitor.followed());
+    }
+
+    @Test
     @DisplayName("with nothing traded, ticks between full polls fetch nothing and wait out the rest of the interval")
     void quietTicksFetchNothing() {
         MarketMonitor monitor = monitor(List.of("AAA", "BBB"));

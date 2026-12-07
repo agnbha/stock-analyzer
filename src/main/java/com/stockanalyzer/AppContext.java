@@ -53,6 +53,7 @@ import com.stockanalyzer.store.CandleRepository;
 import com.stockanalyzer.store.Database;
 import com.stockanalyzer.store.GainOpportunityRepository;
 import com.stockanalyzer.store.HeartbeatRepository;
+import com.stockanalyzer.store.HeldStockRepository;
 import com.stockanalyzer.store.HotWindowRepository;
 import com.stockanalyzer.store.IngestionRunRepository;
 import com.stockanalyzer.store.InstrumentRepository;
@@ -83,6 +84,7 @@ import com.stockanalyzer.store.jdbc.SqliteFundamentalsCacheRepository;
 import com.stockanalyzer.store.jdbc.SqliteCandleRepository;
 import com.stockanalyzer.store.jdbc.SqliteGainOpportunityRepository;
 import com.stockanalyzer.store.jdbc.SqliteHeartbeatRepository;
+import com.stockanalyzer.store.jdbc.SqliteHeldStockRepository;
 import com.stockanalyzer.store.jdbc.SqliteHotWindowRepository;
 import com.stockanalyzer.store.jdbc.SqliteIngestionRunRepository;
 import com.stockanalyzer.store.jdbc.SqliteInstrumentRepository;
@@ -174,6 +176,7 @@ public final class AppContext implements AutoCloseable {
     private final HeartbeatRepository heartbeatRepository;
     private final TradeRepository tradeRepository;
     private final RealizedLotRepository realizedLotRepository;
+    private final HeldStockRepository heldStockRepository;
     private final PnlPeriodRepository pnlPeriodRepository;
     private final AttributionRepository attributionRepository;
     private final TradeReasonRepository tradeReasonRepository;
@@ -228,6 +231,7 @@ public final class AppContext implements AutoCloseable {
         this.heartbeatRepository = new SqliteHeartbeatRepository(database);
         this.tradeRepository = new SqliteTradeRepository(database, first);
         this.realizedLotRepository = new SqliteRealizedLotRepository(database, first);
+        this.heldStockRepository = SqliteHeldStockRepository.of(database, first);
         this.pnlPeriodRepository = new SqlitePnlPeriodRepository(database, first);
         this.attributionRepository = new SqliteAttributionRepository(database);
         this.tradeReasonRepository = new SqliteTradeReasonRepository(database, first);
@@ -444,6 +448,15 @@ public final class AppContext implements AutoCloseable {
 
     public TradeReasonRepository tradeReasonRepository() {
         return tradeReasonRepository;
+    }
+
+    /**
+     * The symbols any account holds now (Groww's latest holdings reading with the fills since), in order: the stocks the
+     * market-day daemon follows and Candles and Calls lists.
+     */
+    public List<String> heldSymbols() {
+        return SqliteHeldStockRepository.everyAccount(database).heldNow().stream()
+                .map(HeldStockRepository.HeldStock::symbol).distinct().sorted().toList();
     }
 
     public AccountBalanceRepository accountBalanceRepository() {
@@ -668,7 +681,7 @@ public final class AppContext implements AutoCloseable {
                         config.screenerRequestIntervalMillis(), config.screenerRateLimitBackoffMillis()),
                 new SqliteFundamentalsCacheRepository(database), new SqliteMarketRejectRepository(database),
                 wideRangeCandleDataClient(), instrumentRepository, new SqliteDailyBarRepository(database),
-                new SqliteCanSlimRepository(database), realizedLotRepository, clock, java.time.Clock.systemUTC(),
+                new SqliteCanSlimRepository(database), heldStockRepository, clock, java.time.Clock.systemUTC(),
                 executor, criteria, settings);
     }
 

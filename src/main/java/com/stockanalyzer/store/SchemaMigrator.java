@@ -117,7 +117,64 @@ public final class SchemaMigrator {
         all.put(36, v36());
         all.put(37, v37());
         all.put(38, v38());
+        all.put(39, v39());
         return all;
+    }
+
+    /**
+     * v39: {@code v_held_now}, what each account holds now, one row per account and stock. It starts from the account's
+     * latest holdings reading from Groww (the {@code account_holding} rows of its latest broker {@code account_balance}
+     * day) and adds the account's fills on or after that day: a reading never includes the trades of its own day, as
+     * Groww moves a delivery buy into the holdings, and a sale out of them, the day after. An intraday (MIS) buy still
+     * open counts too; once squared off it nets to nothing. The average cost is the reading's, with any delivery (CNC)
+     * bought since averaged in; a stock held only intraday has the average of its buys. A stock netting to nothing or
+     * less is left out. The fills alone are no record of holdings: they start when the journal does and miss any day
+     * nobody imported, so a stock bought before then or sold during a gap would be held or short for good.
+     */
+    private List<String> v39() {
+        return List.of("""
+                CREATE VIEW v_held_now AS
+                WITH reading AS (
+                  SELECT profile, MAX(session_date) AS day
+                  FROM account_balance
+                  WHERE source = 'broker'
+                  GROUP BY profile
+                ),
+                held AS (
+                  SELECT h.profile, h.symbol, h.quantity, h.average_price
+                  FROM account_holding h
+                  JOIN reading r ON r.profile = h.profile AND h.session_date = r.day
+                ),
+                since AS (
+                  SELECT t.profile, i.symbol,
+                         SUM(CASE WHEN t.side = 'BUY' THEN t.quantity ELSE -t.quantity END) AS net,
+                         SUM(CASE WHEN t.side = 'BUY' AND t.product = 'CNC' THEN t.quantity ELSE 0 END) AS cnc_bought,
+                         SUM(CASE WHEN t.side = 'BUY' AND t.product = 'CNC' THEN t.quantity * t.price ELSE 0 END)
+                           AS cnc_spent,
+                         SUM(CASE WHEN t.side = 'BUY' THEN t.quantity ELSE 0 END) AS bought,
+                         SUM(CASE WHEN t.side = 'BUY' THEN t.quantity * t.price ELSE 0 END) AS spent
+                  FROM trade t
+                  JOIN instrument i ON i.id = t.instrument_id
+                  JOIN reading r ON r.profile = t.profile AND t.session_date >= r.day
+                  GROUP BY t.profile, i.symbol
+                ),
+                stocks AS (
+                  SELECT profile, symbol FROM held
+                  UNION
+                  SELECT profile, symbol FROM since
+                )
+                SELECT k.profile, k.symbol,
+                       COALESCE(h.quantity, 0) + COALESCE(s.net, 0) AS quantity,
+                       CASE WHEN COALESCE(h.quantity, 0) + COALESCE(s.cnc_bought, 0) > 0
+                            THEN (COALESCE(h.quantity * h.average_price, 0) + COALESCE(s.cnc_spent, 0))
+                                 / (COALESCE(h.quantity, 0) + COALESCE(s.cnc_bought, 0))
+                            ELSE s.spent / s.bought END AS average_cost,
+                       r.day AS reading_day
+                FROM stocks k
+                JOIN reading r ON r.profile = k.profile
+                LEFT JOIN held h ON h.profile = k.profile AND h.symbol = k.symbol
+                LEFT JOIN since s ON s.profile = k.profile AND s.symbol = k.symbol
+                WHERE COALESCE(h.quantity, 0) + COALESCE(s.net, 0) > 0""");
     }
 
     /**

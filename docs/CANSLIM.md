@@ -17,7 +17,9 @@ approximated.
    automated clients not to use its `page`, `limit` or `sort` parameters, so none
    is sent. A query that matches more than a page says so in the report - tighten
    it (a higher market cap floor, stricter thresholds) until it fits on one.
-2. **Widen.** Open positions and the configured `symbols.txt` universe join the
+2. **Widen.** Holdings (the first account's latest holdings reading from Groww, with the fills since; not the
+   fills alone, which miss anything bought before the journal began or sold on a day nobody imported) and the
+   configured `symbols.txt` universe join the
    screened companies. They are checked for sell signals and widen the field the
    RS rating is ranked against. Their own C, A and I come from their public
    screener.in company pages, so they are scored like any other stock - and a

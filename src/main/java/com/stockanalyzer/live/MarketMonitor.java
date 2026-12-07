@@ -198,9 +198,19 @@ public final class MarketMonitor {
         Map<String, List<GainOpportunity>> liveTop = new LinkedHashMap<>();
         states.forEach((symbol, state) ->
                 liveTop.put(symbol, detector.detect(state.completedCandles(nowEpoch()))));
-        reconciler.reconcile(sessionDate, settings.symbols(), settings.exchange(), settings.segment(),
+        reconciler.reconcile(sessionDate, followed(), settings.exchange(), settings.segment(),
                 settings.intervalMinutes(), liveTop);
         view.close();
+    }
+
+    /**
+     * Every stock followed today: the ones it started with and any traded since, so a stock first bought today has its
+     * session reconciled against the tape at the close like the rest.
+     */
+    List<String> followed() {
+        Set<String> followed = new LinkedHashSet<>(settings.symbols());
+        followed.addAll(untrackedTraded);
+        return List.copyOf(followed);
     }
 
     /** Ticks until shortly after the close, or until stopped; package-private so a test can run it on a fake clock. */
