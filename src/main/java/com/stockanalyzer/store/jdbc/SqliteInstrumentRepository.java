@@ -42,6 +42,32 @@ public final class SqliteInstrumentRepository implements InstrumentRepository {
     }
 
     @Override
+    public int name(String segment, List<Named> names) {
+        return database.inTransaction(connection -> {
+            int changed = 0;
+            try (PreparedStatement update = connection.prepareStatement(
+                    "UPDATE instrument SET name = ? WHERE symbol = ? AND exchange = ? AND segment = ? AND name IS NOT ?")) {
+                for (Named named : names) {
+                    if (named.name() == null || named.name().isBlank()) {
+                        continue;
+                    }
+                    String name = named.name().strip();
+                    update.setString(1, name);
+                    update.setString(2, named.symbol());
+                    update.setString(3, named.exchange());
+                    update.setString(4, segment);
+                    update.setString(5, name);
+                    update.addBatch();
+                }
+                for (int count : update.executeBatch()) {
+                    changed += Math.max(count, 0);
+                }
+            }
+            return changed;
+        });
+    }
+
+    @Override
     public Optional<Instrument> find(String symbol, String exchange, String segment) {
         return database.read(connection -> {
             try (PreparedStatement select = connection.prepareStatement(

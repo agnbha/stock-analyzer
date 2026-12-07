@@ -145,8 +145,8 @@
           "type": "frser-sqlite-datasource",
           "uid": "stock-analyzer-sqlite"
         },
-        "query": "SELECT symbol FROM instrument ORDER BY symbol",
-        "definition": "SELECT symbol FROM instrument ORDER BY symbol",
+        "query": "SELECT s.symbol || COALESCE(' · ' || (SELECT COALESCE(MAX(NULLIF(i2.name, '')), (SELECT n.name FROM nse_listed_company n WHERE n.symbol = s.symbol))\n          FROM instrument i2 WHERE i2.symbol = s.symbol AND i2.segment = 'CASH'), '') AS __text,\n       s.symbol AS __value\nFROM (SELECT DISTINCT symbol FROM instrument) s\nORDER BY s.symbol",
+        "definition": "SELECT s.symbol || COALESCE(' · ' || (SELECT COALESCE(MAX(NULLIF(i2.name, '')), (SELECT n.name FROM nse_listed_company n WHERE n.symbol = s.symbol))\n          FROM instrument i2 WHERE i2.symbol = s.symbol AND i2.segment = 'CASH'), '') AS __text,\n       s.symbol AS __value\nFROM (SELECT DISTINCT symbol FROM instrument) s\nORDER BY s.symbol",
         "refresh": 1,
         "sort": 1,
         "includeAll": false,

@@ -275,12 +275,12 @@
           "type": "frser-sqlite-datasource",
           "uid": "stock-analyzer-sqlite"
         },
-        "query": "SELECT symbol FROM v_held_now WHERE profile IN (${profile:sqlstring}) GROUP BY symbol ORDER BY symbol",
+        "query": "SELECT h.symbol || COALESCE(' · ' || (SELECT COALESCE(MAX(NULLIF(i2.name, '')), (SELECT n.name FROM nse_listed_company n WHERE n.symbol = h.symbol))\n          FROM instrument i2 WHERE i2.symbol = h.symbol AND i2.segment = 'CASH'), '') AS __text,\n       h.symbol AS __value\nFROM v_held_now h\nWHERE h.profile IN (${profile:sqlstring})\nGROUP BY h.symbol\nORDER BY h.symbol",
         "refresh": 1,
         "includeAll": false,
         "multi": false,
         "current": {},
-        "definition": "SELECT symbol FROM v_held_now WHERE profile IN (${profile:sqlstring}) GROUP BY symbol ORDER BY symbol",
+        "definition": "SELECT h.symbol || COALESCE(' · ' || (SELECT COALESCE(MAX(NULLIF(i2.name, '')), (SELECT n.name FROM nse_listed_company n WHERE n.symbol = h.symbol))\n          FROM instrument i2 WHERE i2.symbol = h.symbol AND i2.segment = 'CASH'), '') AS __text,\n       h.symbol AS __value\nFROM v_held_now h\nWHERE h.profile IN (${profile:sqlstring})\nGROUP BY h.symbol\nORDER BY h.symbol",
         "sort": 1,
         "description": "The stocks held now by the accounts picked under Account: Groww's latest holdings reading for each, with the buys and sells since (a delivery buy joins the reading only the next day). A stock bought during the day appears on the next reload of the page, and one sold off goes. The market-day daemon follows these same stocks, so they are the ones with minute candles and calls."
       },

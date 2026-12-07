@@ -80,8 +80,8 @@
           "type": "frser-sqlite-datasource",
           "uid": "stock-analyzer-sqlite"
         },
-        "query": "SELECT i.symbol FROM company_profile p JOIN instrument i ON i.id = p.instrument_id ORDER BY i.symbol",
-        "definition": "SELECT i.symbol FROM company_profile p JOIN instrument i ON i.id = p.instrument_id ORDER BY i.symbol",
+        "query": "SELECT i.symbol || COALESCE(' · ' || (SELECT COALESCE(MAX(NULLIF(i2.name, '')), (SELECT n.name FROM nse_listed_company n WHERE n.symbol = i.symbol))\n          FROM instrument i2 WHERE i2.symbol = i.symbol AND i2.segment = 'CASH'), '') AS __text,\n       i.symbol AS __value\nFROM company_profile p JOIN instrument i ON i.id = p.instrument_id\nORDER BY i.symbol",
+        "definition": "SELECT i.symbol || COALESCE(' · ' || (SELECT COALESCE(MAX(NULLIF(i2.name, '')), (SELECT n.name FROM nse_listed_company n WHERE n.symbol = i.symbol))\n          FROM instrument i2 WHERE i2.symbol = i.symbol AND i2.segment = 'CASH'), '') AS __text,\n       i.symbol AS __value\nFROM company_profile p JOIN instrument i ON i.id = p.instrument_id\nORDER BY i.symbol",
         "refresh": 1,
         "includeAll": false,
         "multi": false,

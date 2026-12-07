@@ -287,8 +287,8 @@
           "type": "frser-sqlite-datasource",
           "uid": "stock-analyzer-sqlite"
         },
-        "query": "SELECT symbol FROM v_canslim_latest WHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring})) ORDER BY letters_passed DESC, rs_rating DESC",
-        "definition": "SELECT symbol FROM v_canslim_latest WHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring})) ORDER BY letters_passed DESC, rs_rating DESC",
+        "query": "SELECT c.symbol || COALESCE(' · ' || (SELECT COALESCE(MAX(NULLIF(i2.name, '')), (SELECT n.name FROM nse_listed_company n WHERE n.symbol = c.symbol))\n          FROM instrument i2 WHERE i2.symbol = c.symbol AND i2.segment = 'CASH'), '') AS __text,\n       c.symbol AS __value\nFROM v_canslim_latest c\nWHERE c.instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\nORDER BY c.letters_passed DESC, c.rs_rating DESC",
+        "definition": "SELECT c.symbol || COALESCE(' · ' || (SELECT COALESCE(MAX(NULLIF(i2.name, '')), (SELECT n.name FROM nse_listed_company n WHERE n.symbol = c.symbol))\n          FROM instrument i2 WHERE i2.symbol = c.symbol AND i2.segment = 'CASH'), '') AS __text,\n       c.symbol AS __value\nFROM v_canslim_latest c\nWHERE c.instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\nORDER BY c.letters_passed DESC, c.rs_rating DESC",
         "refresh": 1,
         "includeAll": false,
         "multi": false,
