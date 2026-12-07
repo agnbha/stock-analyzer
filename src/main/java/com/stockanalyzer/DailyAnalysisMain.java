@@ -196,7 +196,12 @@ public final class DailyAnalysisMain {
         AppConfig config = context.config();
 
         int staged = context.liveCandleRepository().countForSession(sessionDate);
-        IngestionReport report = context.ingestionService().ingest(config.stockSymbols(),
+        // What the market-day daemon staged: the stocks held and the ones traded that day, as well as the configured list.
+        java.util.Set<String> symbols = new java.util.LinkedHashSet<>(config.stockSymbols());
+        symbols.addAll(context.heldSymbols());
+        context.profiles().forEach(profile -> profile.tradeRepository().findRange(sessionDate, sessionDate)
+                .forEach(trade -> symbols.add(trade.symbol())));
+        IngestionReport report = context.ingestionService().ingest(List.copyOf(symbols),
                 config.exchange(), config.segment(), sessionDate, sessionDate,
                 config.intradayIntervalMinutes(), "consolidate", true);
         int cleared = context.liveCandleRepository().deleteConsolidated();

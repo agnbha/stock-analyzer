@@ -28,7 +28,9 @@ import java.util.List;
 /**
  * Parts 3 and 4: the market-hours process. Polls for new candles, keeps the
  * top-3-so-far up to date, fires alerts, and reconciles against the
- * authoritative tape at the close.
+ * authoritative tape at the close. It follows the stocks any account holds at
+ * the start (Groww's holdings reading with the fills since), and any stock
+ * traded during the day; the configured list (symbols.txt) is for the evening batch.
  *
  * <pre>
  *   (no args)      run for today
@@ -67,6 +69,10 @@ public final class MarketDayDaemon {
         AppConfig config = AppConfig.load();
         try (AppContext context = new AppContext(config)) {
             LocalDate sessionDate = args.date("date", LocalDate.now(context.clock().zone()));
+            // The stocks any account holds now, not the configured list (symbols.txt): those are the ones worth
+            // candles and calls. A stock bought during the day joins as soon as its fill is in (MarketMonitor).
+            List<String> followed = context.heldSymbols();
+            log.info("Following {} held stocks: {}", followed.size(), String.join(", ", followed));
 
             AlertEngine alertEngine = args.flag("dry-run")
                     ? new AlertEngine(new AlertPolicy(context.alertRepository()),
@@ -100,16 +106,16 @@ public final class MarketDayDaemon {
                     context.clock(),
                     context.executor(),
                     new MarketMonitor.MonitorSettings(
-                            config.stockSymbols(), config.exchange(), config.segment(),
+                            followed, config.exchange(), config.segment(),
                             config.intradayIntervalMinutes(), config.monitorPollIntervalSeconds(),
                             config.monitorActivePollIntervalSeconds(),
                             config.monitorPostCloseGraceSeconds(), config.modelHorizonMinutes(),
                             config.monitorPersistLiveCandles()));
 
-            warnIfSessionExceedsDailyBudget(context, config);
+            warnIfSessionExceedsDailyBudget(context, config, followed.size());
             // Yesterday's close is today's baseline: if the evening batch missed it, fetch it now.
             new PriorSessionBackfill(context.ingestionService(), context.tradingCalendar())
-                    .ensure(sessionDate, config.stockSymbols(), config.exchange(), config.segment(),
+                    .ensure(sessionDate, followed, config.exchange(), config.segment(),
                             config.intradayIntervalMinutes());
             Runtime.getRuntime().addShutdownHook(new Thread(monitor::stop));
             List<LiveFillImporter> importers = new ArrayList<>();
@@ -140,13 +146,12 @@ public final class MarketDayDaemon {
      * Better to say so before the open than to find a flat line at 13:00. The number of symbols that will
      * be traded is not known at the open, so this says how many the budget has room for.
      */
-    private static void warnIfSessionExceedsDailyBudget(AppContext context, AppConfig config) {
+    private static void warnIfSessionExceedsDailyBudget(AppContext context, AppConfig config, int symbols) {
         int dailyLimit = config.rateLimitPerDay();
         if (dailyLimit <= 0) {
             return;
         }
         long sessionSeconds = context.clock().sessionLengthMinutes() * 60L;
-        int symbols = config.stockSymbols().size();
         long slowTicks = sessionSeconds / Math.max(config.monitorPollIntervalSeconds(), 1);
         long slowRequests = slowTicks * symbols;
         long activeTicks = sessionSeconds / Math.max(config.monitorActivePollIntervalSeconds(), 1);

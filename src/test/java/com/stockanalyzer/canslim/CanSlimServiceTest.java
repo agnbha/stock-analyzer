@@ -5,10 +5,9 @@ import com.stockanalyzer.client.GrowwSymbolRejectedException;
 import com.stockanalyzer.model.Candle;
 import com.stockanalyzer.model.OpenPosition;
 import com.stockanalyzer.model.Product;
-import com.stockanalyzer.model.RealizedLot;
 import com.stockanalyzer.model.StockCandleSeries;
 import com.stockanalyzer.store.Database;
-import com.stockanalyzer.store.RealizedLotRepository;
+import com.stockanalyzer.store.HeldStockRepository;
 import com.stockanalyzer.store.TestDatabase;
 import com.stockanalyzer.store.jdbc.SqliteCanSlimRepository;
 import com.stockanalyzer.store.jdbc.SqliteDailyBarRepository;
@@ -27,7 +26,6 @@ import java.sql.ResultSet;
 import java.sql.Statement;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
@@ -754,21 +752,10 @@ class CanSlimServiceTest {
                             b.close(), b.volume()))
                     .toList());
         };
-        RealizedLotRepository positions = new RealizedLotRepository() {
-            @Override
-            public void replaceAll(List<RealizedLot> lots, List<OpenPosition> open, String exchange, String segment) {
-            }
-
-            @Override
-            public List<RealizedLot> findClosedBetween(LocalDate from, LocalDate to) {
-                return List.of();
-            }
-
-            @Override
-            public List<OpenPosition> openPositions() {
-                return held;
-            }
-        };
+        // What the account holds, as the holdings view would give it: positions held now, nothing sold off or short.
+        HeldStockRepository positions = () -> held.stream()
+                .map(p -> new HeldStockRepository.HeldStock("", p.symbol(), p.quantity(), p.avgCost()))
+                .toList();
         return new CanSlimService(screener, companyPages, new SqliteFundamentalsCacheRepository(database),
                 new SqliteMarketRejectRepository(database), candles, new SqliteInstrumentRepository(database),
                 new SqliteDailyBarRepository(database), new SqliteCanSlimRepository(database), positions,
