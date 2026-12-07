@@ -632,7 +632,7 @@ class MarketWatchDashboardTest {
     }
 
     @Test
-    @DisplayName("the layout: the market's state first, then the averages table and chart side by side")
+    @DisplayName("the layout: the market's state first, then three pairs side by side: averages, net new highs, advances")
     void layout() throws IOException {
         Map<Integer, JsonNode> at = new LinkedHashMap<>();
         dashboard("10-market-watch.json").path("panels").forEach(p -> at.put(p.path("id").asInt(), p.path("gridPos")));
@@ -640,10 +640,20 @@ class MarketWatchDashboardTest {
         assertEquals(List.of(0, 2, 24), List.of(at.get(7).path("x").asInt(), at.get(7).path("y").asInt(),
                 at.get(7).path("w").asInt()));
         int below = at.get(7).path("y").asInt() + at.get(7).path("h").asInt();
-        assertEquals(List.of(0, below, 12, below), List.of(at.get(5).path("x").asInt(), at.get(5).path("y").asInt(),
-                at.get(8).path("x").asInt(), at.get(8).path("y").asInt()), "side by side, under the state");
-        assertEquals(at.get(5).path("h").asInt(), at.get(8).path("h").asInt());
-        assertEquals(24, at.get(5).path("w").asInt() + at.get(8).path("w").asInt());
+        // Left and right panel of each row, top to bottom: the averages table and chart, the net new highs table and
+        // chart, then the advances a session and today's a minute at a time.
+        // The net new highs table has ten columns, so it takes a little more than half of its row.
+        for (List<Integer> pair : List.of(List.of(5, 8, 12), List.of(2, 3, 15), List.of(10, 11, 12))) {
+            int split = pair.get(2);
+            JsonNode left = at.get(pair.get(0));
+            JsonNode right = at.get(pair.get(1));
+            assertEquals(List.of(0, below, split, split, below, 24 - split), List.of(left.path("x").asInt(),
+                    left.path("y").asInt(), left.path("w").asInt(), right.path("x").asInt(), right.path("y").asInt(),
+                    right.path("w").asInt()), "panels " + pair.subList(0, 2) + " side by side, with no gap above");
+            assertEquals(left.path("h").asInt(), right.path("h").asInt(), "panels " + pair.subList(0, 2) + " are as tall");
+            below += left.path("h").asInt();
+        }
+        assertEquals(below, at.get(21).path("y").asInt(), "the stocks list follows");
     }
 
     /** The fields a chart draws as bars: its default style unless an override says otherwise, and not hidden. */

@@ -361,7 +361,7 @@
       "id": 5,
       "type": "table",
       "title": "The whole market: stocks above and below their averages",
-      "description": "Every listed NSE and BSE equity the nightly scan prices (each company once, the main boards; about 2,800), on the latest session: the share that closed above its own 10-, 20-, 50- and 200-day average (of its closes, that day's included) and the share below. A stock counts for an average once it has that many sessions of bars; a close equal to its average is neither. **Sign** is + when more are above than below. The change is in the share above, against five sessions before. **5-session change** is that change, in percentage points; **Above**, **Below** and **Counted** are the stocks above the average, below it, and counted for it.",
+      "description": "Every listed NSE and BSE equity the nightly scan prices (each company once, the main boards; about 2,800), on the latest session: the share that closed above its own 10-, 20-, 50- and 200-day average (of its closes, that day's included) and the share below. A stock counts for an average once it has that many sessions of bars; a close equal to its average is neither. **Sign** is + when more are above than below. The change is in the share above, against five sessions before. **5-session** is that change, in percentage points; **Above**, **Below** and **Counted** are the stocks above the average, below it, and counted for it.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
@@ -382,7 +382,8 @@
             "align": "left",
             "cellOptions": {
               "type": "auto"
-            }
+            },
+            "minWidth": 50
           }
         },
         "overrides": [
@@ -527,7 +528,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 75
+                "value": 72
               }
             ]
           },
@@ -551,7 +552,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 80
+                "value": 77
               }
             ]
           },
@@ -563,7 +564,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 80
+                "value": 77
               }
             ]
           },
@@ -575,7 +576,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 45
+                "value": 50
               }
             ]
           },
@@ -587,11 +588,11 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "5-session change"
+                "value": "5-session"
               },
               {
                 "id": "custom.width",
-                "value": 140
+                "value": 84
               }
             ]
           },
@@ -604,6 +605,10 @@
               {
                 "id": "displayName",
                 "value": "Above"
+              },
+              {
+                "id": "custom.width",
+                "value": 62
               }
             ]
           },
@@ -616,6 +621,10 @@
               {
                 "id": "displayName",
                 "value": "Below"
+              },
+              {
+                "id": "custom.width",
+                "value": 62
               }
             ]
           },
@@ -628,6 +637,10 @@
               {
                 "id": "displayName",
                 "value": "Counted"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 76
               }
             ]
           }
@@ -805,16 +818,16 @@
       "id": 2,
       "type": "table",
       "title": "The latest session: net new highs and the run each index is in",
-      "description": "For the whole market and then each index, on the latest session its stocks have bars for: the new 52-week highs and lows, their difference and its average over the last 10 sessions, and the run of sessions on the same side of zero it is in. Net new highs above zero 3 sessions in a row or more is a **positive bias**; below zero 3 in a row or more, a **negative bias**. Runs are counted over the last three months. *Members counted* are those with a year of bars behind the day; for the **Whole Market**, every stock whose daily bars are held, the stocks of the chart under this table. The whole market is no index, so it has no RSI.",
+      "description": "For the whole market and then each index, on the latest session its stocks have bars for: the new 52-week highs and lows, their difference and its average over the last 10 sessions, and the run of sessions on the same side of zero it is in. Net new highs above zero 3 sessions in a row or more is a **positive bias**; below zero 3 in a row or more, a **negative bias**. Runs are counted over the last three months. *Members counted* are those with a year of bars behind the day; for the **Whole Market**, every stock whose daily bars are held, the stocks of the chart beside this table. The whole market is no index, so it has no RSI. Columns: **Net** is the net new highs and **10d avg** their 10-day average; **Highs** and **Lows** the new 52-week highs and lows; **In a row** the sessions the run has lasted; **Counted** the members counted; **RSI** the index's 14-day RSI.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
       },
       "gridPos": {
+        "h": 9,
+        "w": 15,
         "x": 0,
-        "y": 15,
-        "w": 24,
-        "h": 7
+        "y": 15
       },
       "options": {
         "showHeader": true,
@@ -826,7 +839,8 @@
             "align": "left",
             "cellOptions": {
               "type": "auto"
-            }
+            },
+            "minWidth": 50
           }
         },
         "overrides": [
@@ -881,6 +895,14 @@
                     }
                   ]
                 }
+              },
+              {
+                "id": "displayName",
+                "value": "Net"
+              },
+              {
+                "id": "custom.width",
+                "value": 50
               }
             ]
           },
@@ -918,6 +940,10 @@
                     }
                   }
                 ]
+              },
+              {
+                "id": "custom.width",
+                "value": 106
               }
             ]
           },
@@ -956,6 +982,14 @@
                     }
                   ]
                 }
+              },
+              {
+                "id": "displayName",
+                "value": "10d avg"
+              },
+              {
+                "id": "custom.width",
+                "value": 68
               }
             ]
           },
@@ -967,7 +1001,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 220
+                "value": 162
               }
             ]
           },
@@ -980,6 +1014,90 @@
               {
                 "id": "custom.align",
                 "value": "right"
+              },
+              {
+                "id": "displayName",
+                "value": "RSI"
+              },
+              {
+                "id": "custom.width",
+                "value": 50
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "As of"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "New 52-week highs"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Highs"
+              },
+              {
+                "id": "custom.width",
+                "value": 56
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "New 52-week lows"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Lows"
+              },
+              {
+                "id": "custom.width",
+                "value": 52
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sessions in a row"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "In a row"
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 136
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Members counted"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Counted"
+              },
+              {
+                "id": "custom.width",
+                "value": 76
               }
             ]
           }
@@ -1008,10 +1126,10 @@
         "uid": "stock-analyzer-sqlite"
       },
       "gridPos": {
-        "x": 0,
-        "y": 22,
-        "w": 24,
-        "h": 9
+        "h": 9,
+        "w": 9,
+        "x": 15,
+        "y": 15
       },
       "options": {
         "legend": {
@@ -1319,16 +1437,16 @@
       "id": 10,
       "type": "timeseries",
       "title": "The whole market: stocks that closed above and below the previous close",
-      "description": "Each session, how many stocks of the whole market closed above their previous session's close less how many closed below it: the market's net advances. Green bars are days with more stocks up, red bars days with more down. The stocks are the ones whose daily bars are held, the same as the breadth and net new highs above: every listed NSE and BSE equity on the main boards (NSE series EQ, BE and BZ, BSE's main groups), so SME listings are left out. A stock counts from its second session, against its own last close.\n\nHover a day for how many closed above, below and unchanged, the share that closed higher and how many were counted. A day is counted from the daily bars the evening batch reads after the close, once, so the chart runs to the last session whose bars are in; the session under way is the chart below.",
+      "description": "Each session, how many stocks of the whole market closed above their previous session's close less how many closed below it: the market's net advances. Green bars are days with more stocks up, red bars days with more down. The stocks are the ones whose daily bars are held, the same as the breadth and net new highs above: every listed NSE and BSE equity on the main boards (NSE series EQ, BE and BZ, BSE's main groups), so SME listings are left out. A stock counts from its second session, against its own last close.\n\nHover a day for how many closed above, below and unchanged, the share that closed higher and how many were counted. A day is counted from the daily bars the evening batch reads after the close, once, so the chart runs to the last session whose bars are in; the session under way is the chart beside this one.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
       },
       "gridPos": {
+        "h": 9,
+        "w": 12,
         "x": 0,
-        "y": 31,
-        "w": 24,
-        "h": 9
+        "y": 24
       },
       "targets": [
         {
@@ -1701,16 +1819,16 @@
       "id": 11,
       "type": "timeseries",
       "title": "Today, a minute at a time: stocks above and below the previous close",
-      "description": "The session under way (or the last one), read by the market-day daemon at the start of every minute, a reading a minute: of every stock the chart above counts, how many are trading above their previous session's close (green, up from zero) and how many below it (red, down), with the difference as a line. The prices are Groww's last traded prices, about 57 calls a minute for some 2,800 stocks, against each stock's close on the previous session; a stock that has not traded yet today stands at that close and counts as unchanged, and one Groww gives no price for is not counted. The chart runs from 09:15, when the session opens (nothing is read before it), to now, or to 15:30 once the session has closed; until the next open, and on a holiday, it shows the last session read. The chart above counts a session from its bars once the evening batch has read them.",
+      "description": "The session under way (or the last one), read by the market-day daemon at the start of every minute, a reading a minute: of every stock the chart beside this one counts, how many are trading above their previous session's close (green, up from zero) and how many below it (red, down), with the difference as a line. The prices are Groww's last traded prices, about 57 calls a minute for some 2,800 stocks, against each stock's close on the previous session; a stock that has not traded yet today stands at that close and counts as unchanged, and one Groww gives no price for is not counted. The chart runs from 09:15, when the session opens (nothing is read before it), to now, or to 15:30 once the session has closed; until the next open, and on a holiday, it shows the last session read. The chart beside it counts a session from its bars once the evening batch has read them.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
       },
       "gridPos": {
-        "x": 0,
-        "y": 40,
-        "w": 24,
-        "h": 9
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 24
       },
       "targets": [
         {
@@ -1999,10 +2117,10 @@
       "title": "New 52-week highs and lows on the latest session",
       "collapsed": false,
       "gridPos": {
-        "x": 0,
-        "y": 49,
+        "h": 1,
         "w": 24,
-        "h": 1
+        "x": 0,
+        "y": 33
       },
       "panels": []
     },
@@ -2016,10 +2134,10 @@
         "uid": "stock-analyzer-sqlite"
       },
       "gridPos": {
-        "x": 0,
-        "y": 50,
+        "h": 12,
         "w": 24,
-        "h": 12
+        "x": 0,
+        "y": 34
       },
       "options": {
         "showHeader": true,

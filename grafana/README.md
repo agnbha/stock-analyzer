@@ -610,17 +610,17 @@ run, and a day is marked as it is confirmed, so none changes colour later. The d
 New Highs* indicator on TradingView. A table gives the latest session for the **Whole Market** first (every stock whose
 daily bars are held, the same stocks as the breadth; about 2,300 of them have a year of bars) and then each index's
 members: the highs, lows, net new highs and their 10-day average, the bias, the run it is in and the index's RSI (the
-whole market is no index, so it has none). Under it, the whole market's net new highs as a chart (green bars more highs,
+whole market is no index, so it has none). Beside it, the whole market's net new highs as a chart (green bars more highs,
 red more lows, the 10-day average as a line; hover a day for the counts and net new highs as a share of the stocks
-counted), and the whole market's **advances and declines**: each session, how many stocks closed above their own
+counted). Under them, also side by side, the whole market's **advances and declines**: each session, how many stocks closed above their own
 previous close less how many closed below it (green bars more up, red more down; hover for the counts; the same stocks,
 so SME listings are left out). Each chart has a single bar series: with two, Grafana adds an empty point a session after
 the last, which hovers as today with the last session's figures. The daily charts draw a session from the start of its
 own day, so the last one ends before today, and the hover names the day. Both charts run to the last session whose bars
 are in: `CanSlimMain marketwatch` counts
 every session from the bars once, in the evening batch, into `market_session`, so the page reads a row a session
-instead of a year of every stock's bars (the whole market's row in the table comes from it too). Under them, **today a
-minute at a time**: while the session is on, the market-day daemon reads Groww's last price of every one of those
+instead of a year of every stock's bars (the whole market's row in the table comes from it too). Beside the advances and
+declines, **today a minute at a time**: while the session is on, the market-day daemon reads Groww's last price of every one of those
 stocks at the start of every minute, a reading a minute (`marketwatch.live.interval.seconds`, 60; about 57 calls of 50
 stocks, on a limiter of their own, `live.data.rate.limit.*`, since Groww meters live data apart from the candles the
 monitor reads) and counts how many are above and below their previous session's close; a stock not yet traded today
