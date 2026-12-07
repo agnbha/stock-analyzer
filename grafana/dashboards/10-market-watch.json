@@ -50,18 +50,6 @@
       "tooltip": "The CAN SLIM screen"
     },
     {
-      "title": "Stock Trend",
-      "type": "link",
-      "icon": "dashboard",
-      "url": "/d/stockanalyzer-trend/stock-trend",
-      "includeVars": false,
-      "keepTime": true,
-      "targetBlank": false,
-      "asDropdown": false,
-      "tags": [],
-      "tooltip": "A stock's daily candles and its trend"
-    },
-    {
       "title": "Liquidity and Float",
       "type": "link",
       "icon": "dashboard",
@@ -72,6 +60,42 @@
       "asDropdown": false,
       "tags": [],
       "tooltip": "The stocks with high liquidity, and the low-float ones"
+    },
+    {
+      "title": "Bonds and Commodities",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/stockanalyzer-markets/bonds-and-commodities",
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": "US Treasury yields, crude oil, gold and silver"
+    },
+    {
+      "title": "Institutional Investment",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/stockanalyzer-institutional/institutional-investment",
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": "FPI, FII and DII flows, and their index-futures positions"
+    },
+    {
+      "title": "Announcements",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/stockanalyzer-announcements/announcements",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": "NSE's corporate announcements, with summaries and a green or red mark"
     }
   ],
   "annotations": {

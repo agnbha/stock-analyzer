@@ -586,7 +586,8 @@ most of the feed, are left out; a trust's or a debt-only issuer's filings are ke
 `nse_announcement_read`, with the oldest and newest item the feed held, which shows whether reads come often enough.
 
 **Market Watch** — opened from CAN SLIM's and Stock Trend's headers (on the same range), for the state of the market
-as a whole and which way its leadership is turning.
+as a whole and which way its leadership is turning. Its own header links to CAN SLIM, Liquidity and Float, Bonds and
+Commodities, Institutional Investment and Announcements.
 
 *The whole market's breadth* comes first: of every listed NSE and BSE equity the nightly scan prices (each company once,
 the main boards; about 2,800), the share that closed above its own 10-, 20-, 50- and 200-day average and the share below
