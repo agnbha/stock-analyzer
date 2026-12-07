@@ -467,6 +467,13 @@ more). It is red when any of it is bad news, green when any is good news (as mar
 results with neither, and grey otherwise; before NSE's feed was first read, the filings are the ones screener.in lists,
 unmarked.
 
+The chart marks the **pivot**, the price a breakout has to clear: a base's high. A purple dot, the **pivot point**, is on
+the session that made that high, and the dashed pivot line runs from there. A large dot then marks the session that closed
+above it: light blue for a **breakout** (at least 1.4 times the 50-day average volume), yellow for **cleared pivot, light
+volume** (less than that: the price got through without the buying a breakout needs, so it is no buy). Hovering that
+session reads its volume against the average. These are the same levels and days as in *Strong charts the buy rules do
+not flag* and the buy list; once a pivot is crossed its high is found from the bars, as the scan finds it.
+
 The chart boxes the **bases**: a translucent yellow rectangle from the bar of a base's high (its pivot) to the day the base
 ended, between the pivot and the lowest low inside it, so its height is the depth the scan reports. A box is drawn for the
 base the stock is in now (to the latest bar) and for each base a breakout cleared (to the breakout day), so a stock that
