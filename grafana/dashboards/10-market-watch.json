@@ -180,9 +180,9 @@
         },
         "includeAll": false,
         "multi": false,
-        "hide": 0,
+        "hide": 2,
         "skipUrlSync": false,
-        "description": "The sessions the moves by sector or industry count: today (the session under way, or the last one when the market is shut), the last 5, 20 or 60 sessions, or those within the time range at the top of the page. Only that chart."
+        "description": "The sessions the moves by sector or industry count: today (the session under way, or the last one when the market is shut), the last 5, 20 or 60 sessions, or those within the time range at the top of the page. Set by the Date range buttons beside that chart, and only that chart."
       },
       {
         "name": "moves_filter",
@@ -228,9 +228,9 @@
         },
         "includeAll": false,
         "multi": false,
-        "hide": 0,
+        "hide": 2,
         "skipUrlSync": false,
-        "description": "The move the chart of moves by sector or industry counts, each session against the stock's own previous close: 2% or 5% or more up or down (exactly 2% or 5% included), or any rise or fall. Only that chart."
+        "description": "The move the chart of moves by sector or industry counts, each session against the stock's own previous close: 2% or 5% or more up or down (exactly 2% or 5% included), or any rise or fall. Set by the Move buttons beside that chart, and only that chart."
       },
       {
         "name": "moves_by",
@@ -256,9 +256,256 @@
         },
         "includeAll": false,
         "multi": false,
-        "hide": 0,
+        "hide": 2,
         "skipUrlSync": false,
-        "description": "Split the moves by the company's sector (22 of them) or its industry (some 190: the classification's last level, the one its sector is taken from). Only that chart."
+        "description": "Split the moves by the company's sector (22 of them) or its industry (some 190: the classification's last level, the one its sector is taken from). Set by the Group by buttons beside that chart, and only that chart."
+      },
+      {
+        "name": "range_look_1",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "query": "SELECT CASE WHEN '${moves_range}' = '1' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "definition": "SELECT CASE WHEN '${moves_range}' = '1' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "refresh": 1,
+        "hide": 2,
+        "skipUrlSync": true,
+        "includeAll": false,
+        "multi": false,
+        "sort": 0,
+        "current": {},
+        "description": "How the Date range button Today beside the moves chart looks: marked when it is the one picked.",
+        "options": []
+      },
+      {
+        "name": "range_look_5",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "query": "SELECT CASE WHEN '${moves_range}' = '5' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "definition": "SELECT CASE WHEN '${moves_range}' = '5' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "refresh": 1,
+        "hide": 2,
+        "skipUrlSync": true,
+        "includeAll": false,
+        "multi": false,
+        "sort": 0,
+        "current": {},
+        "description": "How the Date range button Last 5 sessions beside the moves chart looks: marked when it is the one picked.",
+        "options": []
+      },
+      {
+        "name": "range_look_20",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "query": "SELECT CASE WHEN '${moves_range}' = '20' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "definition": "SELECT CASE WHEN '${moves_range}' = '20' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "refresh": 1,
+        "hide": 2,
+        "skipUrlSync": true,
+        "includeAll": false,
+        "multi": false,
+        "sort": 0,
+        "current": {},
+        "description": "How the Date range button Last 20 sessions beside the moves chart looks: marked when it is the one picked.",
+        "options": []
+      },
+      {
+        "name": "range_look_60",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "query": "SELECT CASE WHEN '${moves_range}' = '60' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "definition": "SELECT CASE WHEN '${moves_range}' = '60' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "refresh": 1,
+        "hide": 2,
+        "skipUrlSync": true,
+        "includeAll": false,
+        "multi": false,
+        "sort": 0,
+        "current": {},
+        "description": "How the Date range button Last 60 sessions beside the moves chart looks: marked when it is the one picked.",
+        "options": []
+      },
+      {
+        "name": "range_look_0",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "query": "SELECT CASE WHEN '${moves_range}' = '0' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "definition": "SELECT CASE WHEN '${moves_range}' = '0' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "refresh": 1,
+        "hide": 2,
+        "skipUrlSync": true,
+        "includeAll": false,
+        "multi": false,
+        "sort": 0,
+        "current": {},
+        "description": "How the Date range button Page's time range beside the moves chart looks: marked when it is the one picked.",
+        "options": []
+      },
+      {
+        "name": "move_look_up2",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "query": "SELECT CASE WHEN '${moves_filter}' = 'up2' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "definition": "SELECT CASE WHEN '${moves_filter}' = 'up2' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "refresh": 1,
+        "hide": 2,
+        "skipUrlSync": true,
+        "includeAll": false,
+        "multi": false,
+        "sort": 0,
+        "current": {},
+        "description": "How the Move button Up 2%+ beside the moves chart looks: marked when it is the one picked.",
+        "options": []
+      },
+      {
+        "name": "move_look_down2",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "query": "SELECT CASE WHEN '${moves_filter}' = 'down2' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "definition": "SELECT CASE WHEN '${moves_filter}' = 'down2' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "refresh": 1,
+        "hide": 2,
+        "skipUrlSync": true,
+        "includeAll": false,
+        "multi": false,
+        "sort": 0,
+        "current": {},
+        "description": "How the Move button Down 2%+ beside the moves chart looks: marked when it is the one picked.",
+        "options": []
+      },
+      {
+        "name": "move_look_up5",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "query": "SELECT CASE WHEN '${moves_filter}' = 'up5' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "definition": "SELECT CASE WHEN '${moves_filter}' = 'up5' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "refresh": 1,
+        "hide": 2,
+        "skipUrlSync": true,
+        "includeAll": false,
+        "multi": false,
+        "sort": 0,
+        "current": {},
+        "description": "How the Move button Up 5%+ beside the moves chart looks: marked when it is the one picked.",
+        "options": []
+      },
+      {
+        "name": "move_look_down5",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "query": "SELECT CASE WHEN '${moves_filter}' = 'down5' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "definition": "SELECT CASE WHEN '${moves_filter}' = 'down5' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "refresh": 1,
+        "hide": 2,
+        "skipUrlSync": true,
+        "includeAll": false,
+        "multi": false,
+        "sort": 0,
+        "current": {},
+        "description": "How the Move button Down 5%+ beside the moves chart looks: marked when it is the one picked.",
+        "options": []
+      },
+      {
+        "name": "move_look_up",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "query": "SELECT CASE WHEN '${moves_filter}' = 'up' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "definition": "SELECT CASE WHEN '${moves_filter}' = 'up' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "refresh": 1,
+        "hide": 2,
+        "skipUrlSync": true,
+        "includeAll": false,
+        "multi": false,
+        "sort": 0,
+        "current": {},
+        "description": "How the Move button Up beside the moves chart looks: marked when it is the one picked.",
+        "options": []
+      },
+      {
+        "name": "move_look_down",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "query": "SELECT CASE WHEN '${moves_filter}' = 'down' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "definition": "SELECT CASE WHEN '${moves_filter}' = 'down' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "refresh": 1,
+        "hide": 2,
+        "skipUrlSync": true,
+        "includeAll": false,
+        "multi": false,
+        "sort": 0,
+        "current": {},
+        "description": "How the Move button Down beside the moves chart looks: marked when it is the one picked.",
+        "options": []
+      },
+      {
+        "name": "by_look_sector",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "query": "SELECT CASE WHEN '${moves_by}' = 'sector' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "definition": "SELECT CASE WHEN '${moves_by}' = 'sector' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "refresh": 1,
+        "hide": 2,
+        "skipUrlSync": true,
+        "includeAll": false,
+        "multi": false,
+        "sort": 0,
+        "current": {},
+        "description": "How the Group by button Sector beside the moves chart looks: marked when it is the one picked.",
+        "options": []
+      },
+      {
+        "name": "by_look_industry",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "query": "SELECT CASE WHEN '${moves_by}' = 'industry' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "definition": "SELECT CASE WHEN '${moves_by}' = 'industry' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "refresh": 1,
+        "hide": 2,
+        "skipUrlSync": true,
+        "includeAll": false,
+        "multi": false,
+        "sort": 0,
+        "current": {},
+        "description": "How the Group by button Industry beside the moves chart looks: marked when it is the one picked.",
+        "options": []
       },
       {
         "name": "live_span",
@@ -2353,18 +2600,40 @@
       "hideTimeOverride": true
     },
     {
+      "id": 13,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "description": "The moves chart's choices: the sessions it counts, the move, and sector or industry. Each button opens this page again with that choice, keeping the others, the Index box and the time range; the one picked is marked.",
+      "gridPos": {
+        "h": 12,
+        "w": 6,
+        "x": 0,
+        "y": 33
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div>\n<div style=\"font-weight: 600; padding: 0px 0px 6px 0px;\">Date range</div>\n<div style=\"display: flex; flex-wrap: wrap; gap: 6px; padding: 0px 0px 14px 0px;\">\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&var-moves_range=1&${moves_filter:queryparam}&${moves_by:queryparam}&${__url_time_range}\" title=\"The session under way, or the last one when the market is shut\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${range_look_1}\">Today</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&var-moves_range=5&${moves_filter:queryparam}&${moves_by:queryparam}&${__url_time_range}\" title=\"The last 5 sessions, each against the session before\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${range_look_5}\">Last 5 sessions</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&var-moves_range=20&${moves_filter:queryparam}&${moves_by:queryparam}&${__url_time_range}\" title=\"The last 20 sessions, each against the session before\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${range_look_20}\">Last 20 sessions</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&var-moves_range=60&${moves_filter:queryparam}&${moves_by:queryparam}&${__url_time_range}\" title=\"The last 60 sessions, each against the session before\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${range_look_60}\">Last 60 sessions</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&var-moves_range=0&${moves_filter:queryparam}&${moves_by:queryparam}&${__url_time_range}\" title=\"The sessions within the time range at the top of the page\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${range_look_0}\">Page's time range</a>\n</div>\n<div style=\"font-weight: 600; padding: 0px 0px 6px 0px;\">Move</div>\n<div style=\"display: flex; flex-wrap: wrap; gap: 6px; padding: 0px 0px 14px 0px;\">\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&var-moves_filter=up2&${moves_by:queryparam}&${__url_time_range}\" title=\"Stocks 2% or more above their previous close\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${move_look_up2}\">Up 2%+</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&var-moves_filter=down2&${moves_by:queryparam}&${__url_time_range}\" title=\"Stocks 2% or more below their previous close\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${move_look_down2}\">Down 2%+</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&var-moves_filter=up5&${moves_by:queryparam}&${__url_time_range}\" title=\"Stocks 5% or more above their previous close\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${move_look_up5}\">Up 5%+</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&var-moves_filter=down5&${moves_by:queryparam}&${__url_time_range}\" title=\"Stocks 5% or more below their previous close\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${move_look_down5}\">Down 5%+</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&var-moves_filter=up&${moves_by:queryparam}&${__url_time_range}\" title=\"Every stock above its previous close\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${move_look_up}\">Up</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&var-moves_filter=down&${moves_by:queryparam}&${__url_time_range}\" title=\"Every stock below its previous close\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${move_look_down}\">Down</a>\n</div>\n<div style=\"font-weight: 600; padding: 0px 0px 6px 0px;\">Group by</div>\n<div style=\"display: flex; flex-wrap: wrap; gap: 6px; padding: 0px 0px 14px 0px;\">\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&${moves_filter:queryparam}&var-moves_by=sector&${__url_time_range}\" title=\"By the company's sector, 22 of them\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${by_look_sector}\">Sector</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&${moves_filter:queryparam}&var-moves_by=industry&${__url_time_range}\" title=\"By the company's industry, the last level of its classification\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${by_look_industry}\">Industry</a>\n</div>\n</div>",
+        "code": {
+          "language": "plaintext",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        }
+      }
+    },
+    {
       "id": 12,
       "type": "piechart",
       "title": "Moves by ${moves_by:text}: stocks ${moves_filter:text} against the previous close, ${moves_range:text}",
-      "description": "Where the market's moves were: every stock the two charts above count that moved as the Move box at the top picks, against its own previous session's close, split by sector or industry (the Group by box), over the sessions the Date range box picks. Today is the session under way, from the market-day daemon's reading of every stock's last price each minute, until the evening batch has read the day's bars, when the day is counted from those; when the market is shut, today is the last session. Over more than one session, a stock counts once for each session it moved so: a slice is a number of moves, not of stocks, and one session's moves are its stocks. The page's time range takes the sessions within the range at the top of the page (drag across a daily chart to pick one).\n\nA move of exactly 2% or 5% counts, so a stock that hit a 2% or 5% band does. A stock's sector and industry are the ones screener.in files the company under (the industry is the last level of that classification, the one its sector is taken from); a stock whose company page has not been read yet is Unclassified. The slices are largest first, and the list beside the pie gives each one's moves and share.",
+      "description": "Where the market's moves were: every stock the two charts above count that moved as the Move buttons on its left pick, against its own previous session's close, split by sector or industry (the Group by buttons), over the sessions the Date range buttons pick. Today is the session under way, from the market-day daemon's reading of every stock's last price each minute, until the evening batch has read the day's bars, when the day is counted from those; when the market is shut, today is the last session. Over more than one session, a stock counts once for each session it moved so: a slice is a number of moves, not of stocks, and one session's moves are its stocks. The page's time range takes the sessions within the range at the top of the page (drag across a daily chart to pick one).\n\nA move of exactly 2% or 5% counts, so a stock that hit a 2% or 5% band does. A stock's sector and industry are the ones screener.in files the company under (the industry is the last level of that classification, the one its sector is taken from); a stock whose company page has not been read yet is Unclassified. The slices are largest first, and the list beside the pie gives each one's moves and share.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
       },
       "gridPos": {
         "h": 12,
-        "w": 24,
-        "x": 0,
+        "w": 18,
+        "x": 6,
         "y": 33
       },
       "targets": [
