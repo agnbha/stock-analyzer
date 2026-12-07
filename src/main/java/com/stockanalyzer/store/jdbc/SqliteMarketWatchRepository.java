@@ -191,8 +191,9 @@ public final class SqliteMarketWatchRepository implements MarketWatchRepository 
         database.inTransaction(connection -> {
             try (PreparedStatement upsert = connection.prepareStatement("""
                     INSERT OR REPLACE INTO live_breadth
-                      (ts_epoch, session_date, above, below, unchanged, counted, asked, recorded_at)
-                    VALUES (?,?,?,?,?,?,?,?)""")) {
+                      (ts_epoch, session_date, above, below, unchanged, counted, asked, up_2pct, down_2pct, up_5pct,
+                       down_5pct, recorded_at)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""")) {
                 upsert.setLong(1, reading.tsEpoch());
                 upsert.setString(2, reading.session().toString());
                 upsert.setInt(3, reading.above());
@@ -200,8 +201,36 @@ public final class SqliteMarketWatchRepository implements MarketWatchRepository 
                 upsert.setInt(5, reading.unchanged());
                 upsert.setInt(6, reading.counted());
                 upsert.setInt(7, reading.asked());
-                upsert.setLong(8, nowEpoch);
+                upsert.setInt(8, reading.upBy2());
+                upsert.setInt(9, reading.downBy2());
+                upsert.setInt(10, reading.upBy5());
+                upsert.setInt(11, reading.downBy5());
+                upsert.setLong(12, nowEpoch);
                 upsert.executeUpdate();
+            }
+        });
+    }
+
+    @Override
+    public void saveLivePrices(LocalDate session, long tsEpoch, List<LivePrice> prices) {
+        database.inTransaction(connection -> {
+            try (PreparedStatement drop = connection.prepareStatement("DELETE FROM live_price WHERE session_date <> ?")) {
+                drop.setString(1, session.toString());
+                drop.executeUpdate();
+            }
+            try (PreparedStatement upsert = connection.prepareStatement("""
+                    INSERT OR REPLACE INTO live_price (exchange, symbol, session_date, ts_epoch, price, previous_close)
+                    VALUES (?,?,?,?,?,?)""")) {
+                for (LivePrice price : prices) {
+                    upsert.setString(1, price.exchange());
+                    upsert.setString(2, price.symbol());
+                    upsert.setString(3, session.toString());
+                    upsert.setLong(4, tsEpoch);
+                    upsert.setDouble(5, price.price());
+                    upsert.setDouble(6, price.previousClose());
+                    upsert.addBatch();
+                }
+                upsert.executeBatch();
             }
         });
     }
@@ -290,16 +319,19 @@ public final class SqliteMarketWatchRepository implements MarketWatchRepository 
     /**
      * Fills {@code market_session} from every stock's daily bars in one pass, each bar beside its stock's previous close
      * and the highest high and lowest low of the 364 days before it (a stock counts for highs and lows once its first
-     * bar is 364 days behind). A comparison with a price missing counts as neither. The schema's own first fill (v35)
-     * runs the same statement.
+     * bar is 364 days behind). A comparison with a price missing counts as neither. A move of 2% or 5% is the change
+     * against the previous close in percent, to six places, so one of exactly 2% (a stock that hit a 2% band) counts.
+     * The schema's own first fill (v41) runs the same statement, so a change of its columns moves that fill to the
+     * migration that adds them.
      *
      * @param segment     the segment's name, quoted, or a parameter's {@code ?}
      * @param computedAt  the time to stamp each row with: a number, an expression, or {@code ?}
      */
     public static String sessionsInsert(String segment, String computedAt) {
         return """
-                INSERT INTO market_session (session_date, ts_epoch, advances, declines, unchanged, compared, new_highs,
-                                            new_lows, year_counted, computed_at)
+                INSERT INTO market_session (session_date, ts_epoch, advances, declines, unchanged, compared, up_2pct,
+                                            down_2pct, up_5pct, down_5pct, new_highs, new_lows, year_counted,
+                                            computed_at)
                 WITH bars AS (
                   SELECT b.session_date, b.ts_epoch, b.high, b.low, b.close, julianday(b.session_date) AS day,
                          julianday(MIN(b.session_date) OVER (PARTITION BY b.instrument_id)) AS first_day,
@@ -315,6 +347,10 @@ public final class SqliteMarketWatchRepository implements MarketWatchRepository 
                        COALESCE(SUM(previous IS NOT NULL AND close < previous), 0),
                        COALESCE(SUM(previous IS NOT NULL AND close = previous), 0),
                        COALESCE(SUM(previous IS NOT NULL), 0),
+                       COALESCE(SUM(previous > 0 AND ROUND(100.0 * (close - previous) / previous, 6) >= 2), 0),
+                       COALESCE(SUM(previous > 0 AND ROUND(100.0 * (close - previous) / previous, 6) <= -2), 0),
+                       COALESCE(SUM(previous > 0 AND ROUND(100.0 * (close - previous) / previous, 6) >= 5), 0),
+                       COALESCE(SUM(previous > 0 AND ROUND(100.0 * (close - previous) / previous, 6) <= -5), 0),
                        COALESCE(SUM(day - first_day >= 364 AND high > year_high), 0),
                        COALESCE(SUM(day - first_day >= 364 AND low < year_low), 0),
                        COALESCE(SUM(day - first_day >= 364), 0), %s

@@ -123,9 +123,63 @@ class LiveAdvanceDeclineTest {
 
         assertEquals(List.of("BSE_FLAT", "BSE_UNPRICED", "NSE_DOWN", "NSE_UP"), asked.getFirst(),
                 "the stocks with a bar on Monday; OLD stopped on Friday");
-        assertEquals(new LiveBreadth(TUESDAY, CLOCK.epochOf(TUESDAY, LocalTime.of(10, 15)), 1, 1, 1, 3, 4), reading,
+        assertEquals(new LiveBreadth(TUESDAY, CLOCK.epochOf(TUESDAY, LocalTime.of(10, 15)), 1, 1, 1, 3, 4, 0, 0, 0, 0),
+                reading,
                 "UP above 100, DOWN below 40, FLAT at 25.10; UNPRICED has no price");
         assertEquals(List.of("2026-12-01 1 1 1 3 4"), stored());
+    }
+
+    @Test
+    @DisplayName("the stocks 2% and 5% or more up and down, a move of exactly that much among them; each stock's price kept")
+    void moves() {
+        SqliteInstrumentRepository instruments = new SqliteInstrumentRepository(database);
+        SqliteDailyBarRepository bars = new SqliteDailyBarRepository(database);
+        store(instruments, bars, "LEAP", "NSE", 190, 200);
+        store(instruments, bars, "NEARLY", "NSE", 100, 100);
+        store(instruments, bars, "SLIP", "BSE", 52, 50);
+        store(instruments, bars, "DIVE", "NSE", 80, 80);
+        prices.putAll(Map.of("NSE_LEAP", 210.0, "NSE_NEARLY", 101.99, "BSE_SLIP", 49.0, "NSE_DIVE", 75.0));
+        LiveAdvanceDecline counter = counter(10);
+        at(TUESDAY, 10, 15, 42);
+
+        LiveBreadth reading = counter.poll().orElseThrow();
+
+        assertEquals(List.of(3, 3, 1, 7, 8), List.of(reading.above(), reading.below(), reading.unchanged(),
+                reading.counted(), reading.asked()), "UP, LEAP, NEARLY above; DOWN, SLIP, DIVE below; FLAT at its close");
+        assertEquals(List.of(1, 2, 1, 1), List.of(reading.upBy2(), reading.downBy2(), reading.upBy5(), reading.downBy5()),
+                "LEAP exactly 5% up counts for 2% and 5%; NEARLY's 1.99% for neither; SLIP exactly 2% down; DIVE 6.25% down");
+        assertEquals(List.of("2026-12-01 3 3 1 7 8 1 2 1 1"), stored());
+        assertEquals(List.of("BSE FLAT 25.1 25.1", "BSE SLIP 49.0 50.0", "NSE DIVE 75.0 80.0", "NSE DOWN 39.95 40.0",
+                        "NSE LEAP 210.0 200.0", "NSE NEARLY 101.99 100.0", "NSE UP 101.0 100.0"),
+                livePrices("2026-12-01"), "every stock priced, beside its close on Monday; UNPRICED has none");
+
+        prices.remove("NSE_DIVE");
+        prices.put("NSE_UP", 103.0);
+        at(TUESDAY, 10, 16, 2);
+        counter.poll();
+        assertTrue(livePrices("2026-12-01").contains("NSE UP 103.0 100.0"), "the later price replaces the earlier");
+        assertTrue(livePrices("2026-12-01").contains("NSE DIVE 75.0 80.0"), "a stock not priced keeps its last price");
+
+        at(TUESDAY.plusDays(1), 9, 15, 2);
+        counter.poll();
+        assertEquals(List.of(), livePrices("2026-12-01"), "the next session's first reading drops the last one's prices");
+        assertEquals(6, livePrices("2026-12-02").size());
+    }
+
+    private List<String> livePrices(String session) {
+        return database.read(connection -> {
+            List<String> rows = new ArrayList<>();
+            try (java.sql.PreparedStatement select = connection.prepareStatement("SELECT exchange, symbol, price, "
+                    + "previous_close FROM live_price WHERE session_date = ? ORDER BY exchange, symbol")) {
+                select.setString(1, session);
+                try (ResultSet rs = select.executeQuery()) {
+                    while (rs.next()) {
+                        rows.add(rs.getString(1) + " " + rs.getString(2) + " " + rs.getDouble(3) + " " + rs.getDouble(4));
+                    }
+                }
+            }
+            return rows;
+        });
     }
 
     @Test
@@ -153,7 +207,7 @@ class LiveAdvanceDeclineTest {
         at(TUESDAY, 9, 15, 55);
         counter.poll();
 
-        assertEquals(List.of("2026-12-01 2 0 1 3 4"), stored(), "DOWN went up within the minute");
+        assertEquals(List.of("2026-12-01 2 0 1 3 4 1 0 1 0"), stored(), "DOWN went up within the minute, 12.5% over its close");
         assertEquals(2, asked.size());
     }
 
@@ -161,7 +215,8 @@ class LiveAdvanceDeclineTest {
     @DisplayName("only the latest few sessions of readings are kept, dropped when a new session starts")
     void keepsTheLatestSessions() {
         for (LocalDate day : List.of(LocalDate.of(2026, 11, 26), LocalDate.of(2026, 11, 27), MONDAY)) {
-            repository.saveLiveBreadth(new LiveBreadth(day, CLOCK.epochOf(day, LocalTime.of(10, 0)), 1, 1, 0, 2, 2), 1);
+            repository.saveLiveBreadth(new LiveBreadth(day, CLOCK.epochOf(day, LocalTime.of(10, 0)), 1, 1, 0, 2, 2, 0, 0,
+                    0, 0), 1);
         }
         at(TUESDAY, 10, 0, 0);
 
@@ -222,11 +277,13 @@ class LiveAdvanceDeclineTest {
         return database.read(connection -> {
             List<String> rows = new ArrayList<>();
             try (Statement statement = connection.createStatement();
-                 ResultSet rs = statement.executeQuery("SELECT session_date, above, below, unchanged, counted, asked "
-                         + "FROM live_breadth ORDER BY ts_epoch")) {
+                 ResultSet rs = statement.executeQuery("SELECT session_date, above, below, unchanged, counted, asked, "
+                         + "up_2pct, down_2pct, up_5pct, down_5pct FROM live_breadth ORDER BY ts_epoch")) {
                 while (rs.next()) {
+                    String moves = rs.getInt(7) + rs.getInt(8) + rs.getInt(9) + rs.getInt(10) == 0 ? ""
+                            : " " + rs.getInt(7) + " " + rs.getInt(8) + " " + rs.getInt(9) + " " + rs.getInt(10);
                     rows.add(rs.getString(1) + " " + rs.getInt(2) + " " + rs.getInt(3) + " " + rs.getInt(4) + " "
-                            + rs.getInt(5) + " " + rs.getInt(6));
+                            + rs.getInt(5) + " " + rs.getInt(6) + moves);
                 }
             }
             return rows;
