@@ -96,7 +96,7 @@ class AnnouncementsDashboardTest {
     private static Announcement filing(String id, String symbol, LocalDate day, int hour, String category, String text,
                                        String url) {
         String company = symbol == null ? "Example Infra Trust" : symbol + " Ltd";
-        return new Announcement(id, symbol, company, category,
+        return new Announcement(id, "NSE", symbol, company, category,
                 LocalDateTime.of(day, java.time.LocalTime.of(hour, 30)).atZone(IST).toEpochSecond(),
                 text != null ? text : company + " has informed the Exchange about " + category, url);
     }
@@ -107,8 +107,9 @@ class AnnouncementsDashboardTest {
         List<Map<String, Object>> rows = rows(4, ALL_SECTORS, ALL, ALL, ALL);
 
         assertEquals(List.of("BOLT", "ACME", "CRANE"), column(rows, "Symbol"), "the last week, newest first");
-        assertEquals(List.of("When", "Symbol", "Company", "Sector", "Subject", "Impact", "Summary", "Filing", "url",
-                "Why marked"), new ArrayList<>(rows.getFirst().keySet()));
+        assertEquals(List.of("When", "Symbol", "Company", "Sector", "Subject", "Impact", "Summary", "Filing", "Exchange",
+                "url", "Why marked"), new ArrayList<>(rows.getFirst().keySet()));
+        assertEquals(List.of("NSE", "NSE", "NSE"), column(rows, "Exchange"));
         assertEquals(List.of(-1, 1, 0), column(rows, "Impact").stream().map(v -> ((Number) v).intValue()).toList());
         assertEquals(List.of("Financial Services", "Chemicals", "Unclassified"), column(rows, "Sector"),
                 "a company with no instrument held is Unclassified, never blank");
@@ -118,6 +119,47 @@ class AnnouncementsDashboardTest {
         assertEquals(LocalDateTime.of(DAY, java.time.LocalTime.of(23, 30)).atZone(IST).toEpochSecond() * 1000,
                 ((Number) rows.getFirst().get("When")).longValue());
         assertTrue(rows.stream().allMatch(r -> r.get("Why marked") instanceof String));
+    }
+
+    @Test
+    @DisplayName("BSE's filings: a copy of an NSE filing is listed once, as NSE's; one only BSE put out, or of a company only BSE lists, under BSE")
+    void bseFilings() throws IOException {
+        new SqliteCompanyProfileRepository(database).save(new SqliteInstrumentRepository(database)
+                .findOrCreate("EMBER", "BSE", "CASH"), profile("Specialty Chemicals"), 1);
+        AnnouncementMarker marker = new AnnouncementMarker();
+        List<Marked> filings = new ArrayList<>();
+        for (Announcement a : List.of(
+                bse("b1", "ACME", 10, 33, "Investor Presentation", "Acme Ltd won an order worth Rs 120 crore."),
+                bse("b2", "EMBER", 14, 0, "Updates", "Ember Ltd receives Letter of Award worth Rs 15 crore."),
+                bse("b3", "BOLT", 15, 0, "Disclosure under SEBI Takeover Regulations",
+                        "The Exchange has received the disclosure under Regulation 29(2) of SEBI (SAST)"))) {
+            filings.add(new Marked(a, marker.mark(a.category(), a.text())));
+        }
+        SqliteAnnouncementRepository repository = new SqliteAnnouncementRepository(database);
+        repository.save(filings, 2);
+        assertEquals(1, repository.pairTwins(DAY.minusDays(7).atStartOfDay(IST).toEpochSecond(), 30 * 60));
+
+        List<Map<String, Object>> rows = rows(4, ALL_SECTORS, ALL, ALL, ALL);
+        assertEquals(List.of("BOLT", "BOLT", "EMBER", "ACME", "CRANE"), column(rows, "Symbol"));
+        assertEquals(List.of("NSE", "BSE", "BSE", "NSE, BSE", "NSE"), column(rows, "Exchange"));
+        assertEquals("Chemicals", rows.get(2).get("Sector"), "a company only BSE lists takes its sector all the same");
+        assertEquals(5, ((Number) rows(2, ALL_SECTORS, ALL, ALL, ALL).getFirst().get("Announcements")).intValue(),
+                "the counts are of the filings listed");
+        assertEquals(5, rows(3, ALL_SECTORS, ALL, ALL, ALL).stream()
+                .mapToInt(r -> ((Number) r.get("Positive")).intValue() + ((Number) r.get("Negative")).intValue()
+                        + ((Number) r.get("Neither")).intValue()).sum(), "and so are the bars");
+        JsonNode category = StreamSupport.stream(dashboard("12-announcements.json").path("templating").path("list")
+                .spliterator(), false).filter(v -> v.path("name").asText().equals("category")).findFirst().orElseThrow();
+        List<String> subjects = select(category.path("query").asText());
+        assertTrue(subjects.contains("Disclosure under SEBI Takeover Regulations") && subjects.contains("Updates")
+                && !subjects.contains("Investor Presentation"), "not the subject of a copy that is not listed: " + subjects);
+    }
+
+    /** A filing from BSE's feed, under the symbol the poller gives it. */
+    private static Announcement bse(String id, String symbol, int hour, int minute, String category, String text) {
+        return new Announcement(id, "BSE", symbol, symbol + " Ltd", category,
+                LocalDateTime.of(DAY, java.time.LocalTime.of(hour, minute)).atZone(IST).toEpochSecond(), text,
+                "https://bse.example/" + id + ".pdf");
     }
 
     @Test

@@ -118,6 +118,7 @@ public final class SchemaMigrator {
         all.put(37, v37());
         all.put(38, v38());
         all.put(39, v39());
+        all.put(40, v40());
         all.put(41, v41());
         return all;
     }
@@ -151,6 +152,47 @@ public final class SchemaMigrator {
                   PRIMARY KEY (exchange, symbol)
                 ) WITHOUT ROWID""");
         return ddl;
+    }
+
+    /**
+     * v40: BSE's announcements beside NSE's. {@code nse_announcement} becomes {@code announcement}, each filing with the
+     * exchange whose feed it came from ({@code exchange}, NSE for every one held) and, for a BSE filing that is a copy of
+     * an NSE one, that filing's id ({@code same_as}), so the page lists it once; the log of reads becomes
+     * {@code announcement_read}, a read per exchange; and BSE's equity shares from Groww's instrument list
+     * ({@code bse_listed_company}) turn a BSE filing's scrip code into a symbol.
+     */
+    private List<String> v40() {
+        return List.of(
+                "ALTER TABLE nse_announcement RENAME TO announcement",
+                "ALTER TABLE announcement ADD COLUMN exchange TEXT NOT NULL DEFAULT 'NSE'",
+                "ALTER TABLE announcement ADD COLUMN same_as TEXT",
+                "DROP INDEX nse_announcement_time",
+                "DROP INDEX nse_announcement_symbol",
+                "CREATE INDEX announcement_time ON announcement(announced_at)",
+                "CREATE INDEX announcement_symbol ON announcement(symbol, announced_at)",
+                "CREATE INDEX announcement_same_as ON announcement(same_as) WHERE same_as IS NOT NULL", """
+                CREATE TABLE announcement_read (
+                  exchange TEXT NOT NULL,
+                  read_at INTEGER NOT NULL,
+                  in_feed INTEGER NOT NULL,
+                  kept INTEGER NOT NULL,
+                  added INTEGER NOT NULL,
+                  oldest_at INTEGER,
+                  newest_at INTEGER,
+                  PRIMARY KEY (exchange, read_at)
+                ) WITHOUT ROWID""", """
+                INSERT INTO announcement_read (exchange, read_at, in_feed, kept, added, oldest_at, newest_at)
+                SELECT 'NSE', read_at, in_feed, kept, added, oldest_at, newest_at FROM nse_announcement_read""",
+                "DROP TABLE nse_announcement_read", """
+                CREATE TABLE bse_listed_company (
+                  scrip_code TEXT PRIMARY KEY,
+                  symbol TEXT NOT NULL,
+                  name TEXT,
+                  isin TEXT NOT NULL,
+                  series TEXT,
+                  nse_symbol TEXT,
+                  fetched_at INTEGER NOT NULL
+                ) WITHOUT ROWID""");
     }
 
     /**

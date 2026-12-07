@@ -580,7 +580,8 @@ public final class AppContext implements AutoCloseable {
 
     /**
      * Reads NSE's announcements feed for the Announcements page, with NSE's lists of listed companies to tell each
-     * filing's symbol. Both are files NSE publishes for download, on its archive host.
+     * filing's symbol. Both are files NSE publishes for download, on its archive host. BSE's is read by
+     * {@link #bseAnnouncementPoller()}.
      */
     public com.stockanalyzer.announcements.AnnouncementPoller announcementPoller() {
         com.stockanalyzer.announcements.NseAnnouncementFeed feed = new com.stockanalyzer.announcements
@@ -590,6 +591,26 @@ public final class AppContext implements AutoCloseable {
         return new com.stockanalyzer.announcements.AnnouncementPoller(feed::read, lists::all, announcementRepository(),
                 new com.stockanalyzer.announcements.AnnouncementMarker(), java.time.Clock.systemUTC(),
                 Duration.ofHours(config.nseListedMaxAgeHours()));
+    }
+
+    /**
+     * Reads BSE's announcements feed for the Announcements page, with BSE's equity shares from Groww's instrument list
+     * to tell each filing's symbol. Run after {@link #announcementPoller()}, so a BSE copy of an NSE filing read on the
+     * same run is paired with it.
+     */
+    public com.stockanalyzer.announcements.BseAnnouncementPoller bseAnnouncementPoller() {
+        com.stockanalyzer.announcements.BseAnnouncementFeed feed = new com.stockanalyzer.announcements
+                .BseAnnouncementFeed(httpClient, config.bseAnnouncementsFeedUrl(), clock.zone());
+        GrowwInstrumentCatalog catalog = instrumentCatalog();
+        return new com.stockanalyzer.announcements.BseAnnouncementPoller(feed::read, () -> {
+            try {
+                return catalog.bseEquities();
+            } catch (java.io.UncheckedIOException | IllegalStateException e) {
+                throw new com.stockanalyzer.markets.MarketDataException(
+                        "Groww's instrument list not read: " + e.getMessage(), e);
+            }
+        }, announcementRepository(), new com.stockanalyzer.announcements.AnnouncementMarker(),
+                java.time.Clock.systemUTC(), Duration.ofHours(config.nseListedMaxAgeHours()));
     }
 
     public com.stockanalyzer.store.AnnouncementRepository announcementRepository() {

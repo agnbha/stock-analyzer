@@ -88,9 +88,9 @@ class CanSlimNewsChartTest {
                     c.executeUpdate();
                 }
             }
-            try (PreparedStatement n = connection.prepareStatement("INSERT INTO nse_announcement (id, symbol, company, "
-                    + "category, announced_at, text, file_url, marker, marker_reason, fetched_at) "
-                    + "VALUES (?, ?, 'Acme Ltd', ?, ?, ?, NULL, ?, NULL, 0)")) {
+            try (PreparedStatement n = connection.prepareStatement("INSERT INTO announcement (id, exchange, symbol, "
+                    + "company, category, announced_at, text, file_url, marker, marker_reason, fetched_at) "
+                    + "VALUES (?, 'NSE', ?, 'Acme Ltd', ?, ?, ?, NULL, ?, NULL, 0)")) {
                 Object[][] filings = {
                         // September's results, on NSE's feed
                         {"n1", "ACME", "Outcome of Board Meeting", at(2026, 11, 4, 15),
@@ -109,8 +109,8 @@ class CanSlimNewsChartTest {
                 }
             }
             try (Statement s = connection.createStatement()) {
-                s.executeUpdate("INSERT INTO nse_announcement_read (read_at, in_feed, kept, added, oldest_at, newest_at) "
-                        + "VALUES (" + at(2026, 11, 1, 0) + ", 10, 4, 4, 0, 0)");
+                s.executeUpdate("INSERT INTO announcement_read (exchange, read_at, in_feed, kept, added, oldest_at, newest_at) "
+                        + "VALUES ('NSE', " + at(2026, 11, 1, 0) + ", 10, 4, 4, 0, 0)");
             }
         });
     }
@@ -210,13 +210,40 @@ class CanSlimNewsChartTest {
     }
 
     @Test
+    @DisplayName("BSE's copy of an NSE filing is not listed again in a window; a filing only BSE put out is")
+    void bseFilings() throws IOException {
+        database.inTransaction(connection -> {
+            try (PreparedStatement b = connection.prepareStatement("INSERT INTO announcement (id, exchange, symbol, "
+                    + "company, category, announced_at, text, file_url, marker, marker_reason, fetched_at, same_as) "
+                    + "VALUES (?, 'BSE', 'ACME', 'Acme Ltd', ?, ?, ?, NULL, 0, NULL, 0, ?)")) {
+                Object[][] filings = {
+                        {"b1", "Updates", at(2026, 11, 10, 12) + 120, "Acme Ltd wins an order.", "n2"},
+                        {"b2", "Disclosure under SEBI Takeover Regulations", at(2026, 11, 11, 11),
+                                "A promoter bought shares.", null}};
+                for (Object[] row : filings) {
+                    b.setString(1, (String) row[0]);
+                    b.setString(2, (String) row[1]);
+                    b.setLong(3, (Long) row[2]);
+                    b.setString(4, (String) row[3]);
+                    b.setString(5, (String) row[4]);
+                    b.executeUpdate();
+                }
+            }
+        });
+        List<Map<String, Object>> bad = run(sql(layers(), "News: bad"), "ACME", FROM, TO);
+        assertEquals(List.of("3 items", "10 Nov 12:00 Bagging/Receiving of orders/contracts: An order won from M&M <large>.",
+                "11 Nov 11:00 Disclosure under SEBI Takeover Regulations: A promoter bought shares.",
+                "12 Nov 18:00 Action(s) taken or orders passed: A tax demand."), lines(bad.getFirst()));
+    }
+
+    @Test
     @DisplayName("a window is a day on a short range, and lists at most 15, saying how many more")
     void shortRangeAndBusyWindows() throws IOException {
         Map<String, JsonNode> layers = layers();
         database.inTransaction(connection -> {
-            try (PreparedStatement n = connection.prepareStatement("INSERT INTO nse_announcement (id, symbol, company, "
-                    + "category, announced_at, text, file_url, marker, marker_reason, fetched_at) "
-                    + "VALUES (?, 'BUSY', 'Busy Ltd', 'Updates', ?, 'Routine.', NULL, 0, NULL, 0)")) {
+            try (PreparedStatement n = connection.prepareStatement("INSERT INTO announcement (id, exchange, symbol, "
+                    + "company, category, announced_at, text, file_url, marker, marker_reason, fetched_at) "
+                    + "VALUES (?, 'NSE', 'BUSY', 'Busy Ltd', 'Updates', ?, 'Routine.', NULL, 0, NULL, 0)")) {
                 for (int i = 0; i < 17; i++) {
                     n.setString(1, "busy" + i);
                     n.setLong(2, at(2026, 11, 25, 9) + i * 60L);
