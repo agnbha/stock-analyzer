@@ -455,6 +455,15 @@ class CanSlimServiceTest {
     }
 
     @Test
+    @DisplayName("the scan names the stocks it holds from the instrument list, so the pages find them by company name")
+    void namesTheListings() {
+        marketService(Map.of("500001", withCap(5000))).scan("q", wholeMarket(5));
+
+        assertEquals("LEAD Ltd", text("SELECT name FROM instrument WHERE symbol = 'LEAD' AND exchange = 'NSE'"));
+        assertEquals("BSEONLY Ltd", text("SELECT name FROM instrument WHERE symbol = 'BSEONLY' AND exchange = 'BSE'"));
+    }
+
+    @Test
     @DisplayName("only listings that rank above the RS bar have their company page read")
     void fundamentalsOnlyForLeaders() {
         CanSlimReport report = marketService(Map.of("500001", withCap(5000), "LEAD", withCap(5000),

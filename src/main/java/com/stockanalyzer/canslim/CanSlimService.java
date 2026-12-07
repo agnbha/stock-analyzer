@@ -337,6 +337,12 @@ public final class CanSlimService {
         MarketSummary summary = null;
         if (wide != null) {
             runs.pruneMarketScores(wide.keepRuns());
+            // The company names, so the pages' symbol pickers find a stock by its name as well as its symbol.
+            int named = instruments.name(settings.segment(), wide.listings().stream()
+                    .map(l -> new InstrumentRepository.Named(l.symbol(), l.exchange(), l.name())).toList());
+            if (named > 0) {
+                log.info("Named {} stocks from the instrument list", named);
+            }
             Map<String, Integer> byReason = new java.util.TreeMap<>();
             unranked.values().stream().filter(reason -> !reason.equals("no prices"))
                     .forEach(reason -> byReason.merge(reason, 1, Integer::sum));

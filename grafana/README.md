@@ -170,6 +170,12 @@ holdings to show, when there is more than one Groww account (see
 to add them together: the tiles sum each account at its own latest reading, the per-day charts add the accounts day
 by day, and the tables gain an Account column. Prices, candles and windows are the same whichever is picked.
 
+**Symbol** (Candles and Calls, Stock Trend, CAN SLIM, Company Details and Announcements) — type part of the symbol or
+of the company's name: each choice reads the symbol and the name (`RELIANCE · Reliance Industries`) and picks the
+symbol. The names are Groww's, from its instrument list, which the nightly CAN SLIM scan stores for every listed stock
+it reads (`instrument.name`); a stock it has not named yet shows the name NSE's list of listed companies gives it, and
+one that neither names shows its symbol alone.
+
 **Account Overview** — money in the account, total staked, gains and losses, and
 what it all cost. Four stat tiles across the top, then the account value over
 time, per-day gains/losses and bet amounts side by side, taxes and charges
