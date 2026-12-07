@@ -83,6 +83,10 @@ class GrafanaDashboardQueryTest {
                         // Market Watch: two indices picked (a repeated chart gets one).
                         .replace("${index:sqlstring}", "'NIFTY 50','SENSEX'")
                         .replace("${sector:sqlstring}", "'Chemicals','Unclassified'")
+                        // Market Watch's moves by industry: several sessions, the 2% rises.
+                        .replace("${moves_range}", "5")
+                        .replace("${moves_filter}", "up2")
+                        .replace("${moves_by}", "industry")
                         // Liquidity and Float: the amount and the share picked.
                         .replace("$min_value_cr", "8")
                         .replace("$max_float_pct", "25")

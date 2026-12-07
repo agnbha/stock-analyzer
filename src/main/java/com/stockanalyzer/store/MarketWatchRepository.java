@@ -47,8 +47,9 @@ public interface MarketWatchRepository {
     /**
      * Works out the whole market again for every session from the daily bars, a row a session for the Market Watch
      * charts to read rather than every stock's bars: how many stocks closed above, below and at their own previous close
-     * (out of those with one), and how many made a new 52-week high and low (out of those with a year of bars: a day's
-     * high above every high of the 364 days before it, its low below every low). Returns the sessions written.
+     * (out of those with one), how many 2% and 5% or more above and below it, and how many made a new 52-week high and
+     * low (out of those with a year of bars: a day's high above every high of the 364 days before it, its low below
+     * every low). Returns the sessions written.
      */
     int rebuildSessions(String segment, long nowEpoch);
 
@@ -61,6 +62,12 @@ public interface MarketWatchRepository {
 
     /** Stores a reading of the market's advances and declines, replacing one held for the same minute. */
     void saveLiveBreadth(LiveBreadth reading, long nowEpoch);
+
+    /**
+     * Keeps each stock's price at a minute of the session under way, replacing the price it had; a stock not priced
+     * keeps its last one, and the prices of an earlier session are dropped.
+     */
+    void saveLivePrices(LocalDate session, long tsEpoch, List<LivePrice> prices);
 
     /** Drops the readings of all but the latest {@code keepSessions} sessions (zero: all). Returns how many were dropped. */
     int pruneLiveBreadth(int keepSessions);
@@ -81,8 +88,17 @@ public interface MarketWatchRepository {
      * @param tsEpoch the minute of the reading
      * @param counted the stocks priced, {@code above + below + unchanged}
      * @param asked   the stocks asked for: those with a close on the previous session
+     * @param upBy2   of the stocks above, those 2% or more above (a stock exactly 2% up among them)
+     * @param downBy2 of the stocks below, those 2% or more below
+     * @param upBy5   of the stocks above, those 5% or more above
+     * @param downBy5 of the stocks below, those 5% or more below
      */
-    record LiveBreadth(LocalDate session, long tsEpoch, int above, int below, int unchanged, int counted, int asked) {
+    record LiveBreadth(LocalDate session, long tsEpoch, int above, int below, int unchanged, int counted, int asked,
+                       int upBy2, int downBy2, int upBy5, int downBy5) {
+    }
+
+    /** A stock's last price in the session under way, beside its close on the previous session. */
+    record LivePrice(String exchange, String symbol, double price, double previousClose) {
     }
 
     /** One session of an index, with its 14-day RSI (null until there are 14 changes to average). */

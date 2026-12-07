@@ -30,7 +30,8 @@ import java.util.function.Predicate;
  * <p>The stocks are those with a daily bar on the previous session: the main boards of NSE and BSE as the CAN SLIM scan
  * reads them (no SME listings), each against its own close that day. A stock with no price (BSE leaves out ones that
  * have not traded lately) is not counted; one that has not traded yet today stands at its previous close and counts as
- * unchanged.
+ * unchanged. Each reading also counts the stocks 2% and 5% or more up and down, and keeps every stock's price
+ * ({@code live_price}), for the page's moves by sector and industry before the evening batch has the day's bars.
  */
 public final class LiveAdvanceDecline implements AutoCloseable {
 
@@ -163,13 +164,17 @@ public final class LiveAdvanceDecline implements AutoCloseable {
         int above = 0;
         int below = 0;
         int unchanged = 0;
+        int[] moved = new int[4];
+        List<MarketWatchRepository.LivePrice> priced = new ArrayList<>();
         for (Map.Entry<String, Double> stock : previousCloses.entrySet()) {
             Double price = last.get(stock.getKey());
             if (price == null) {
                 continue;
             }
             // Prices are in paise at most; rounding keeps a float's last digit from making a flat stock move.
-            int sign = Long.signum(Math.round(price * 100) - Math.round(stock.getValue() * 100));
+            long paise = Math.round(price * 100);
+            long before = Math.round(stock.getValue() * 100);
+            int sign = Long.signum(paise - before);
             if (sign > 0) {
                 above++;
             } else if (sign < 0) {
@@ -177,11 +182,41 @@ public final class LiveAdvanceDecline implements AutoCloseable {
             } else {
                 unchanged++;
             }
+            count(moved, paise, before);
+            String[] name = stock.getKey().split("_", 2);
+            priced.add(new MarketWatchRepository.LivePrice(name[0], name[1], price, stock.getValue()));
         }
-        MarketWatchRepository.LiveBreadth reading = new MarketWatchRepository.LiveBreadth(session, now - now % 60,
-                above, below, unchanged, above + below + unchanged, previousCloses.size());
+        long minute = now - now % 60;
+        repository.saveLivePrices(session, minute, priced);
+        MarketWatchRepository.LiveBreadth reading = new MarketWatchRepository.LiveBreadth(session, minute,
+                above, below, unchanged, above + below + unchanged, previousCloses.size(), moved[0], moved[1],
+                moved[2], moved[3]);
         repository.saveLiveBreadth(reading, now);
         return Optional.of(reading);
+    }
+
+    /**
+     * Counts a stock in {@code moved} (up 2%, down 2%, up 5%, down 5% or more) by its price against its previous close,
+     * both in paise: a hundred times the move against the close, in whole numbers, so a move of exactly 2% (a stock at
+     * its 2% band) counts as one.
+     */
+    static void count(int[] moved, long paise, long before) {
+        if (before <= 0) {
+            return;
+        }
+        long hundredfold = 100 * (paise - before);
+        if (hundredfold >= 2 * before) {
+            moved[0]++;
+        }
+        if (hundredfold <= -2 * before) {
+            moved[1]++;
+        }
+        if (hundredfold >= 5 * before) {
+            moved[2]++;
+        }
+        if (hundredfold <= -5 * before) {
+            moved[3]++;
+        }
     }
 
     @Override

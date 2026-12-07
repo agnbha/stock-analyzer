@@ -1,7 +1,9 @@
 package com.stockanalyzer.store;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.stockanalyzer.canslim.CompanyProfile;
 import com.stockanalyzer.canslim.DailyBar;
+import com.stockanalyzer.store.jdbc.SqliteCompanyProfileRepository;
 import com.stockanalyzer.store.jdbc.SqliteDailyBarRepository;
 import com.stockanalyzer.store.jdbc.SqliteMarketWatchRepository;
 import com.stockanalyzer.store.jdbc.SqliteInstrumentRepository;
@@ -257,9 +259,14 @@ class MarketWatchDashboardTest {
     }
 
     private void reading(LocalDate day, int hour, int minute, int above, int below, int unchanged) {
+        reading(day, hour, minute, above, below, unchanged, 0, 0, 0, 0);
+    }
+
+    private void reading(LocalDate day, int hour, int minute, int above, int below, int unchanged, int upBy2,
+                         int downBy2, int upBy5, int downBy5) {
         members.saveLiveBreadth(new MarketWatchRepository.LiveBreadth(day,
                 CLOCK.epochOf(day, java.time.LocalTime.of(hour, minute)), above, below, unchanged,
-                above + below + unchanged, above + below + unchanged + 1), 1);
+                above + below + unchanged, above + below + unchanged + 1, upBy2, downBy2, upBy5, downBy5), 1);
     }
 
     @Test
@@ -283,6 +290,217 @@ class MarketWatchDashboardTest {
                 Arrays.asList(intOrNull(last.get("Above the previous close")), intOrNull(last.get("Below the previous close")),
                         intOrNull(last.get("Net (above less below)")), intOrNull(last.get("Unchanged")),
                         intOrNull(last.get("Stocks priced"))));
+    }
+
+    @Test
+    @DisplayName("on hover, a session's stocks 2% and 5% or more above and below their previous close, exactly that much among them")
+    void movesOnTheDay() throws IOException {
+        List<LocalDate> days = sessions(LocalDate.of(2026, 11, 2), 2);
+        Map<String, Double> today = Map.of("LEAP", 105.0, "JUMP", 102.0, "NEARLY", 101.99, "SLIP", 98.0, "DIVE", 94.0,
+                "FLAT", 100.0);
+        today.forEach((symbol, close) -> store(symbol, List.of(bar(days.get(0), 100, 100), bar(days.get(1), close, close))));
+        counted();
+
+        Map<String, Object> row = rows(sql(10, "", days.getFirst())).getLast();
+
+        assertEquals(Arrays.asList(3, 2, 1, 2, 1), Arrays.asList(intOrNull(row.get("Above the previous close")),
+                        intOrNull(row.get("Up 2% or more")), intOrNull(row.get("Up 5% or more")),
+                        intOrNull(row.get("Down 2% or more")), intOrNull(row.get("Down 5% or more"))),
+                "LEAP exactly 5% and JUMP exactly 2% count; NEARLY's 1.99% does not; SLIP exactly 2% down, DIVE 6%");
+
+        reading(LocalDate.of(2026, 12, 1), 10, 0, 1500, 1100, 150, 400, 300, 60, 25);
+        Map<String, Object> minute = rows(sql(11, "", LocalDate.of(2026, 12, 1))).getLast();
+        assertEquals(Arrays.asList(400, 60, 300, 25), Arrays.asList(intOrNull(minute.get("Up 2% or more")),
+                intOrNull(minute.get("Up 5% or more")), intOrNull(minute.get("Down 2% or more")),
+                intOrNull(minute.get("Down 5% or more"))), "the minute chart's, as the daemon counted them");
+        for (int id : List.of(10, 11)) {
+            JsonNode chart = StreamSupport.stream(dashboard("10-market-watch.json").path("panels").spliterator(), false)
+                    .filter(p -> p.path("id").asInt() == id).findFirst().orElseThrow();
+            JsonNode hover = StreamSupport.stream(chart.path("fieldConfig").path("overrides").spliterator(), false)
+                    .filter(o -> o.path("matcher").path("id").asText().equals("byRegexp")).findFirst().orElseThrow();
+            for (String field : List.of("Up 2% or more", "Up 5% or more", "Down 2% or more", "Down 5% or more")) {
+                assertTrue(field.matches(hover.path("matcher").path("options").asText()), id + " " + field);
+            }
+            Map<String, String> set = new LinkedHashMap<>();
+            hover.path("properties").forEach(x -> set.put(x.path("id").asText(), x.path("value").toString()));
+            assertEquals("{\"legend\":true,\"tooltip\":false,\"viz\":false}", set.get("custom.hideFrom"),
+                    "panel " + id + ": on hover, not in the legend");
+            assertEquals("{\"mode\":\"fixed\",\"fixedColor\":\"transparent\"}", set.get("color"), "panel " + id);
+        }
+    }
+
+    @Test
+    @DisplayName("v41 counts the 2% and 5% moves of every session from the bars held; the minutes read before have none")
+    void migration() throws Exception {
+        Database old = Database.open("jdbc:sqlite:" + directory.resolve("v39.db"), 5000);
+        try {
+            new SchemaMigrator(old).migrateTo(39);
+            List<LocalDate> days = sessions(LocalDate.of(2026, 11, 2), 2);
+            SqliteInstrumentRepository held = new SqliteInstrumentRepository(old);
+            SqliteDailyBarRepository heldBars = new SqliteDailyBarRepository(old);
+            for (Map.Entry<String, Double> stock : Map.of("LEAP", 106.0, "SLIP", 97.5, "FLAT", 100.0).entrySet()) {
+                heldBars.upsert(held.findOrCreate(stock.getKey(), "NSE", "CASH"), List.of(bar(days.get(0), 100, 100),
+                        bar(days.get(1), stock.getValue(), stock.getValue())), bar -> CLOCK.sessionOpenEpoch(bar.date()));
+            }
+            old.inTransaction(connection -> {
+                try (Statement statement = connection.createStatement()) {
+                    // A row as v35's evening step left it, made again by v41.
+                    statement.execute("INSERT INTO market_session (session_date, ts_epoch, advances, declines, unchanged, "
+                            + "compared, new_highs, new_lows, year_counted, computed_at) VALUES ('" + days.get(1)
+                            + "', 1, 9, 9, 9, 27, 0, 0, 0, 1)");
+                    statement.execute("INSERT INTO live_breadth (ts_epoch, session_date, above, below, unchanged, counted, "
+                            + "asked, recorded_at) VALUES (1796000000, '2026-12-01', 1500, 1100, 150, 2750, 2760, 1)");
+                }
+            });
+
+            new SchemaMigrator(old).migrate();
+
+            List<Map<String, Object>> sessions = old.read(connection -> {
+                List<Map<String, Object>> rows = new ArrayList<>();
+                try (Statement statement = connection.createStatement();
+                     ResultSet rs = statement.executeQuery("SELECT session_date, advances, declines, up_2pct, down_2pct, "
+                             + "up_5pct, down_5pct FROM market_session WHERE compared > 0")) {
+                    while (rs.next()) {
+                        rows.add(Map.of("day", rs.getString(1), "counts", List.of(rs.getInt(2), rs.getInt(3), rs.getInt(4),
+                                rs.getInt(5), rs.getInt(6), rs.getInt(7))));
+                    }
+                }
+                return rows;
+            });
+            assertEquals(List.of(Map.of("day", days.get(1).toString(), "counts", List.of(1, 1, 1, 1, 1, 0))), sessions,
+                    "LEAP 6% up, SLIP 2.5% down");
+            assertEquals(Arrays.asList(null, null, null, null), old.read(connection -> {
+                try (Statement statement = connection.createStatement();
+                     ResultSet rs = statement.executeQuery("SELECT up_2pct, down_2pct, up_5pct, down_5pct FROM live_breadth")) {
+                    rs.next();
+                    return Arrays.asList(rs.getObject(1), rs.getObject(2), rs.getObject(3), rs.getObject(4));
+                }
+            }), "a minute read before has nothing to show, rather than zero");
+        } finally {
+            old.close();
+        }
+    }
+
+    // ----- the moves by sector or industry -----
+
+    private static CompanyProfile classified(String classification) {
+        return new CompanyProfile(null, classification, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, List.of(), List.of(), List.of(), List.of());
+    }
+
+    /** A stock's closes, one a session from the first, with the classification its company page gives. */
+    private void classifiedStock(String symbol, String classification, List<LocalDate> days, double... closes) {
+        List<DailyBar> bars = new ArrayList<>();
+        for (int i = 0; i < closes.length; i++) {
+            bars.add(bar(days.get(i), closes[i], closes[i]));
+        }
+        store(symbol, bars);
+        if (classification != null) {
+            new SqliteCompanyProfileRepository(database).save(instruments.findOrCreate(symbol, "NSE", "CASH"),
+                    classified(classification), 1);
+        }
+    }
+
+    /** The moves chart's query as Grafana sends it, with the page's range from {@code from} to {@code to}. */
+    private Map<String, Integer> moves(String range, String move, String by, LocalDate from, LocalDate to)
+            throws IOException {
+        JsonNode found = StreamSupport.stream(dashboard("10-market-watch.json").path("panels").spliterator(), false)
+                .filter(p -> p.path("id").asInt() == 12).findFirst().orElseThrow();
+        String sql = found.path("targets").get(0).path("rawQueryText").asText()
+                .replace("${moves_range}", range).replace("${moves_filter}", move).replace("${moves_by}", by)
+                .replace("$__from/1000", String.valueOf(CLOCK.sessionOpenEpoch(from)))
+                .replace("$__to/1000", String.valueOf(CLOCK.sessionCloseEpoch(to)));
+        assertTrue(!sql.contains("$"), sql);
+        Map<String, Integer> slices = new LinkedHashMap<>();
+        rows(sql).forEach(row -> slices.put((String) row.get("Group"), ((Number) row.get("Moves")).intValue()));
+        return slices;
+    }
+
+    @Test
+    @DisplayName("moves by sector: each stock against its own previous close, a session at a time; today from the "
+            + "daemon's prices until the evening batch counts the day's bars")
+    void movesBySector() throws IOException {
+        List<LocalDate> days = sessions(LocalDate.of(2026, 11, 2), 4);
+        String bank = "Financial Services \u203a Private Sector Bank";
+        classifiedStock("BANKA", bank, days, 100, 103, 103);
+        classifiedStock("BANKB", bank, days, 100, 99, 97);
+        classifiedStock("SOFT", "Software Products", days, 100, 102, 107.1);
+        classifiedStock("CHEM", "Commodities \u203a Chemicals \u203a Chemicals & Petrochemicals \u203a Specialty Chemicals",
+                days, 50, 50, 51.5);
+        classifiedStock("NOPAGE", null, days, 10, 10.5, 10.5);
+        counted();
+
+        assertEquals(Map.of("Chemicals", 1, "Information Technology", 1), moves("1", "up2", "sector", days.get(0),
+                days.get(3)), "today is the last session counted while nothing is read of the next: SOFT exactly 5%, CHEM 3%");
+        assertEquals(Map.of("Financial Services", 1), moves("1", "down2", "sector", days.get(0), days.get(3)),
+                "BANKB 2.02% down");
+
+        members.saveLivePrices(days.get(3), CLOCK.epochOf(days.get(3), java.time.LocalTime.of(11, 0)), List.of(
+                new MarketWatchRepository.LivePrice("NSE", "BANKA", 110, 103),
+                new MarketWatchRepository.LivePrice("NSE", "BANKB", 97, 97),
+                new MarketWatchRepository.LivePrice("NSE", "SOFT", 100, 107.1),
+                new MarketWatchRepository.LivePrice("NSE", "CHEM", 49.95, 51.5)));
+        assertEquals(Map.of("Financial Services", 1), moves("1", "up5", "sector", days.get(0), days.get(3)),
+                "the session under way, from the prices: BANKA 6.8% up");
+        assertEquals(Map.of("Chemicals", 1, "Information Technology", 1), moves("1", "down2", "sector", days.get(0),
+                days.get(3)), "SOFT 6.6% and CHEM 3% down on the day");
+        assertEquals(Map.of("Financial Services", 2, "Information Technology", 2, "Chemicals", 1, "Unclassified", 1),
+                moves("3", "up2", "sector", days.get(0), days.get(3)),
+                "the last three sessions, each against the session before: BANKA twice, SOFT twice, CHEM, and NOPAGE, "
+                        + "whose company page is not read");
+        assertEquals(Map.of("Private Sector Bank", 2, "Software Products", 2, "Specialty Chemicals", 1,
+                "Unclassified", 1), moves("3", "up2", "industry", days.get(0), days.get(3)), "by the last level named");
+        assertEquals(List.of("Financial Services", "Information Technology", "Chemicals", "Unclassified"),
+                new ArrayList<>(moves("3", "up2", "sector", days.get(0), days.get(3)).keySet()),
+                "largest first, then by name");
+
+        store("BANKA", List.of(bar(days.get(3), 103, 103)));
+        store("BANKB", List.of(bar(days.get(3), 97, 97)));
+        store("SOFT", List.of(bar(days.get(3), 107.1, 107.1)));
+        store("CHEM", List.of(bar(days.get(3), 51.5, 51.5)));
+        counted();
+        assertEquals(Map.of(), moves("1", "up", "sector", days.get(0), days.get(3)),
+                "once the evening batch has counted the day, its bars, all flat, stand in for the prices");
+        assertEquals(Map.of("Financial Services", 1, "Information Technology", 1, "Unclassified", 1),
+                moves("0", "up2", "sector", days.get(0), days.get(1)),
+                "the page's range: its sessions only, the first of all with no close before it");
+    }
+
+    @Test
+    @DisplayName("the moves chart's boxes: today, 2% up and by sector to start with; the title says what is shown")
+    void movesBoxes() throws IOException {
+        JsonNode root = dashboard("10-market-watch.json");
+        Map<String, JsonNode> boxes = new LinkedHashMap<>();
+        root.path("templating").path("list").forEach(v -> boxes.put(v.path("name").asText(), v));
+        assertEquals(List.of("index", "moves_range", "moves_filter", "moves_by", "live_span", "live_shift"),
+                new ArrayList<>(boxes.keySet()));
+        Map<String, List<String>> options = new LinkedHashMap<>();
+        for (String name : List.of("moves_range", "moves_filter", "moves_by")) {
+            JsonNode box = boxes.get(name);
+            assertEquals("custom", box.path("type").asText());
+            assertFalse(box.path("multi").asBoolean(), name + ": one at a time");
+            List<String> pairs = new ArrayList<>();
+            box.path("options").forEach(o -> pairs.add(o.path("text").asText() + "=" + o.path("value").asText()));
+            assertEquals(String.join(", ", pairs.stream().map(x -> x.replace("=", " : ")).toList()),
+                    box.path("query").asText(), name + ": the options and the query agree");
+            assertEquals(pairs.getFirst(), box.path("current").path("text").asText() + "="
+                    + box.path("current").path("value").asText(), name + ": the first option to start with");
+            options.put(name, pairs);
+        }
+        assertEquals(List.of("today=1", "over the last 5 sessions=5", "over the last 20 sessions=20",
+                "over the last 60 sessions=60", "over the page's time range=0"), options.get("moves_range"));
+        assertEquals(List.of("up 2% or more=up2", "down 2% or more=down2", "up 5% or more=up5",
+                "down 5% or more=down5", "up=up", "down=down"), options.get("moves_filter"));
+        assertEquals(List.of("sector=sector", "industry=industry"), options.get("moves_by"));
+
+        JsonNode pie = StreamSupport.stream(root.path("panels").spliterator(), false)
+                .filter(p -> p.path("id").asInt() == 12).findFirst().orElseThrow();
+        assertEquals("piechart", pie.path("type").asText());
+        assertEquals("Moves by ${moves_by:text}: stocks ${moves_filter:text} against the previous close, "
+                + "${moves_range:text}", pie.path("title").asText(),
+                "Moves by sector: stocks up 2% or more against the previous close, today");
+        assertTrue(pie.path("options").path("reduceOptions").path("values").asBoolean(), "a slice a row");
+        assertEquals("[\"value\",\"percent\"]", pie.path("options").path("legend").path("values").toString());
     }
 
     @Test
@@ -551,10 +769,10 @@ class MarketWatchDashboardTest {
                 rows(variable.path("query").asText()).stream().map(row -> row.get("index_name")).toList());
         List<JsonNode> panels = StreamSupport.stream(root.path("panels").spliterator(), false).toList();
         assertTrue(panels.stream().noneMatch(p -> p.has("repeat")), "no row repeated for each index: no RSI charts");
-        assertEquals(List.of(2, 3, 10, 11, 21, 4), panels.subList(panels.size() - 6, panels.size()).stream()
+        assertEquals(List.of(2, 3, 10, 11, 12, 21, 4), panels.subList(panels.size() - 7, panels.size()).stream()
                         .map(p -> p.path("id").asInt()).toList(),
                 "the latest session's table, the whole market's net new highs, its advances and declines a day and "
-                        + "today's a minute at a time, then a row of its own for the list");
+                        + "today's a minute at a time, the moves by sector, then a row of its own for the list");
 
         for (String page : new String[]{"06-canslim.json", "04-stock-trend.json"}) {
             assertTrue(StreamSupport.stream(dashboard(page).path("links").spliterator(), false)
@@ -635,11 +853,12 @@ class MarketWatchDashboardTest {
     }
 
     @Test
-    @DisplayName("the layout: the market's state first, then three pairs side by side: averages, net new highs, advances")
+    @DisplayName("the layout: the market's state first, then three pairs side by side: averages, net new highs, advances; "
+            + "the moves by sector under the advances, across the page")
     void layout() throws IOException {
         Map<Integer, JsonNode> at = new LinkedHashMap<>();
         dashboard("10-market-watch.json").path("panels").forEach(p -> at.put(p.path("id").asInt(), p.path("gridPos")));
-        assertEquals(List.of(1, 90, 7, 5, 8, 2, 3, 10, 11, 21, 4), new ArrayList<>(at.keySet()));
+        assertEquals(List.of(1, 90, 7, 5, 8, 2, 3, 10, 11, 12, 21, 4), new ArrayList<>(at.keySet()));
         assertEquals(List.of(0, 2, 24), List.of(at.get(7).path("x").asInt(), at.get(7).path("y").asInt(),
                 at.get(7).path("w").asInt()));
         int below = at.get(7).path("y").asInt() + at.get(7).path("h").asInt();
@@ -656,6 +875,9 @@ class MarketWatchDashboardTest {
             assertEquals(left.path("h").asInt(), right.path("h").asInt(), "panels " + pair.subList(0, 2) + " are as tall");
             below += left.path("h").asInt();
         }
+        assertEquals(List.of(0, below, 24), List.of(at.get(12).path("x").asInt(), at.get(12).path("y").asInt(),
+                at.get(12).path("w").asInt()), "the moves by sector right under the advances, across the page");
+        below += at.get(12).path("h").asInt();
         assertEquals(below, at.get(21).path("y").asInt(), "the stocks list follows");
     }
 

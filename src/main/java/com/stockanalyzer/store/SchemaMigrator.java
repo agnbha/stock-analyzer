@@ -118,7 +118,39 @@ public final class SchemaMigrator {
         all.put(37, v37());
         all.put(38, v38());
         all.put(39, v39());
+        all.put(41, v41());
         return all;
+    }
+
+    /**
+     * v41: how many stocks moved 2% and 5% or more each way against their previous close, beside the advances and
+     * declines: {@code market_session} a session from the daily bars (made again now, from the bars held, as Market
+     * Watch's evening step makes it), and {@code live_breadth} a minute of the session under way (null in the readings
+     * taken before). {@code live_price} keeps each stock's latest price of the session under way beside its previous
+     * close, for Market Watch's moves by sector and industry before the evening batch has the day's bars.
+     */
+    private List<String> v41() {
+        List<String> ddl = new java.util.ArrayList<>();
+        for (String column : List.of("up_2pct", "down_2pct", "up_5pct", "down_5pct")) {
+            ddl.add("ALTER TABLE market_session ADD COLUMN " + column + " INTEGER NOT NULL DEFAULT 0");
+        }
+        ddl.add("DELETE FROM market_session");
+        ddl.add(com.stockanalyzer.store.jdbc.SqliteMarketWatchRepository.sessionsInsert("'CASH'",
+                "CAST(strftime('%s', 'now') AS INTEGER)"));
+        for (String column : List.of("up_2pct", "down_2pct", "up_5pct", "down_5pct")) {
+            ddl.add("ALTER TABLE live_breadth ADD COLUMN " + column + " INTEGER");
+        }
+        ddl.add("""
+                CREATE TABLE live_price (
+                  exchange TEXT NOT NULL,
+                  symbol TEXT NOT NULL,
+                  session_date TEXT NOT NULL,
+                  ts_epoch INTEGER NOT NULL,
+                  price REAL NOT NULL,
+                  previous_close REAL NOT NULL,
+                  PRIMARY KEY (exchange, symbol)
+                ) WITHOUT ROWID""");
+        return ddl;
     }
 
     /**
@@ -291,7 +323,7 @@ public final class SchemaMigrator {
      * v35: the whole market a session, for Market Watch's charts to read as it is instead of every stock's bars each time
      * the page loads: how many stocks closed above, below and at their previous close ({@code compared} had one) and how
      * many made a new 52-week high and low ({@code year_counted} had a year of bars). Market Watch's evening step makes
-     * it again with the breadth; it is filled now from the bars held.
+     * it again with the breadth. The first fill from the bars held is v41's: the statement fills columns v41 adds.
      */
     private List<String> v35() {
         return List.of("""
@@ -306,9 +338,7 @@ public final class SchemaMigrator {
                   new_lows INTEGER NOT NULL,
                   year_counted INTEGER NOT NULL,
                   computed_at INTEGER NOT NULL
-                ) WITHOUT ROWID""",
-                com.stockanalyzer.store.jdbc.SqliteMarketWatchRepository.sessionsInsert("'CASH'",
-                        "CAST(strftime('%s', 'now') AS INTEGER)"));
+                ) WITHOUT ROWID""");
     }
 
     /**

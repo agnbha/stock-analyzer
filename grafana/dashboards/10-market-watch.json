@@ -1,7 +1,7 @@
 {
   "uid": "stockanalyzer-marketwatch",
   "title": "Market Watch",
-  "description": "The whole market's breadth against its 10, 20, 50 and 200-day averages and the state it puts the market in; net new 52-week highs and advances and declines for the whole market, a session and, today, a minute at a time; net new highs for the main indices, with their positive and negative bias. Linked from CAN SLIM and Stock Trend.",
+  "description": "The whole market's breadth against its 10, 20, 50 and 200-day averages and the state it puts the market in; net new 52-week highs and advances and declines for the whole market, a session and, today, a minute at a time, with the stocks 2% and 5% up and down; where the moves were, by sector or industry; net new highs for the main indices, with their positive and negative bias. Linked from CAN SLIM and Stock Trend.",
   "tags": [
     "stock-analyzer",
     "screening",
@@ -140,6 +140,125 @@
           ]
         },
         "description": "The indices to show in the latest session's table, in the order marketwatch.indices lists them. The list of new highs and lows is always the whole market."
+      },
+      {
+        "name": "moves_range",
+        "label": "Date range",
+        "type": "custom",
+        "query": "today : 1, over the last 5 sessions : 5, over the last 20 sessions : 20, over the last 60 sessions : 60, over the page's time range : 0",
+        "options": [
+          {
+            "text": "today",
+            "value": "1",
+            "selected": true
+          },
+          {
+            "text": "over the last 5 sessions",
+            "value": "5",
+            "selected": false
+          },
+          {
+            "text": "over the last 20 sessions",
+            "value": "20",
+            "selected": false
+          },
+          {
+            "text": "over the last 60 sessions",
+            "value": "60",
+            "selected": false
+          },
+          {
+            "text": "over the page's time range",
+            "value": "0",
+            "selected": false
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": "today",
+          "value": "1"
+        },
+        "includeAll": false,
+        "multi": false,
+        "hide": 0,
+        "skipUrlSync": false,
+        "description": "The sessions the moves by sector or industry count: today (the session under way, or the last one when the market is shut), the last 5, 20 or 60 sessions, or those within the time range at the top of the page. Only that chart."
+      },
+      {
+        "name": "moves_filter",
+        "label": "Move",
+        "type": "custom",
+        "query": "up 2% or more : up2, down 2% or more : down2, up 5% or more : up5, down 5% or more : down5, up : up, down : down",
+        "options": [
+          {
+            "text": "up 2% or more",
+            "value": "up2",
+            "selected": true
+          },
+          {
+            "text": "down 2% or more",
+            "value": "down2",
+            "selected": false
+          },
+          {
+            "text": "up 5% or more",
+            "value": "up5",
+            "selected": false
+          },
+          {
+            "text": "down 5% or more",
+            "value": "down5",
+            "selected": false
+          },
+          {
+            "text": "up",
+            "value": "up",
+            "selected": false
+          },
+          {
+            "text": "down",
+            "value": "down",
+            "selected": false
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": "up 2% or more",
+          "value": "up2"
+        },
+        "includeAll": false,
+        "multi": false,
+        "hide": 0,
+        "skipUrlSync": false,
+        "description": "The move the chart of moves by sector or industry counts, each session against the stock's own previous close: 2% or 5% or more up or down (exactly 2% or 5% included), or any rise or fall. Only that chart."
+      },
+      {
+        "name": "moves_by",
+        "label": "Group by",
+        "type": "custom",
+        "query": "sector : sector, industry : industry",
+        "options": [
+          {
+            "text": "sector",
+            "value": "sector",
+            "selected": true
+          },
+          {
+            "text": "industry",
+            "value": "industry",
+            "selected": false
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": "sector",
+          "value": "sector"
+        },
+        "includeAll": false,
+        "multi": false,
+        "hide": 0,
+        "skipUrlSync": false,
+        "description": "Split the moves by the company's sector (22 of them) or its industry (some 190: the classification's last level, the one its sector is taken from). Only that chart."
       },
       {
         "name": "live_span",
@@ -1461,7 +1580,7 @@
       "id": 10,
       "type": "timeseries",
       "title": "The whole market: stocks that closed above and below the previous close",
-      "description": "Each session, how many stocks of the whole market closed above their previous session's close less how many closed below it: the market's net advances. Green bars are days with more stocks up, red bars days with more down. The stocks are the ones whose daily bars are held, the same as the breadth and net new highs above: every listed NSE and BSE equity on the main boards (NSE series EQ, BE and BZ, BSE's main groups), so SME listings are left out. A stock counts from its second session, against its own last close.\n\nHover a day for how many closed above, below and unchanged, the share that closed higher and how many were counted. A day is counted from the daily bars the evening batch reads after the close, once, so the chart runs to the last session whose bars are in; the session under way is the chart beside this one.",
+      "description": "Each session, how many stocks of the whole market closed above their previous session's close less how many closed below it: the market's net advances. Green bars are days with more stocks up, red bars days with more down. The stocks are the ones whose daily bars are held, the same as the breadth and net new highs above: every listed NSE and BSE equity on the main boards (NSE series EQ, BE and BZ, BSE's main groups), so SME listings are left out. A stock counts from its second session, against its own last close.\n\nHover a day for how many closed above and below, and of them how many 2% and 5% or more above and below (a move of exactly 2% or 5% counts, so a stock that hit a 2% or 5% band does), how many closed unchanged, the share that closed higher and how many were counted. A day is counted from the daily bars the evening batch reads after the close, once, so the chart runs to the last session whose bars are in; the session under way is the chart beside this one.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
@@ -1480,8 +1599,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT CAST(strftime('%s', session_date) AS INTEGER) - 19800 AS time,\n       advances AS \"Above the previous close\",\n       declines AS \"Below the previous close\",\n       advances - declines AS \"Net (above less below)\",\n       unchanged AS \"Unchanged\",\n       ROUND(100.0 * advances / compared, 1) AS \"Above, % of stocks\",\n       compared AS \"Stocks counted\"\nFROM market_session\nWHERE compared > 0\n  AND session_date >= date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes')\nORDER BY session_date",
-          "queryText": "SELECT CAST(strftime('%s', session_date) AS INTEGER) - 19800 AS time,\n       advances AS \"Above the previous close\",\n       declines AS \"Below the previous close\",\n       advances - declines AS \"Net (above less below)\",\n       unchanged AS \"Unchanged\",\n       ROUND(100.0 * advances / compared, 1) AS \"Above, % of stocks\",\n       compared AS \"Stocks counted\"\nFROM market_session\nWHERE compared > 0\n  AND session_date >= date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes')\nORDER BY session_date",
+          "rawQueryText": "SELECT CAST(strftime('%s', session_date) AS INTEGER) - 19800 AS time,\n       advances AS \"Above the previous close\",\n       up_2pct AS \"Up 2% or more\",\n       up_5pct AS \"Up 5% or more\",\n       declines AS \"Below the previous close\",\n       down_2pct AS \"Down 2% or more\",\n       down_5pct AS \"Down 5% or more\",\n       advances - declines AS \"Net (above less below)\",\n       unchanged AS \"Unchanged\",\n       ROUND(100.0 * advances / compared, 1) AS \"Above, % of stocks\",\n       compared AS \"Stocks counted\"\nFROM market_session\nWHERE compared > 0\n  AND session_date >= date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes')\nORDER BY session_date",
+          "queryText": "SELECT CAST(strftime('%s', session_date) AS INTEGER) - 19800 AS time,\n       advances AS \"Above the previous close\",\n       up_2pct AS \"Up 2% or more\",\n       up_5pct AS \"Up 5% or more\",\n       declines AS \"Below the previous close\",\n       down_2pct AS \"Down 2% or more\",\n       down_5pct AS \"Down 5% or more\",\n       advances - declines AS \"Net (above less below)\",\n       unchanged AS \"Unchanged\",\n       ROUND(100.0 * advances / compared, 1) AS \"Above, % of stocks\",\n       compared AS \"Stocks counted\"\nFROM market_session\nWHERE compared > 0\n  AND session_date >= date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes')\nORDER BY session_date",
           "timeColumns": [
             "time"
           ]
@@ -1613,6 +1732,55 @@
             "matcher": {
               "id": "byName",
               "options": "Below the previous close"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              },
+              {
+                "id": "custom.thresholdsStyle",
+                "value": {
+                  "mode": "off"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "transparent"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(Up|Down) [25]% or more$"
             },
             "properties": [
               {
@@ -1843,7 +2011,7 @@
       "id": 11,
       "type": "timeseries",
       "title": "Today, a minute at a time: stocks above and below the previous close",
-      "description": "The session under way (or the last one), read by the market-day daemon at the start of every minute, a reading a minute: of every stock the chart beside this one counts, how many are trading above their previous session's close (green, up from zero) and how many below it (red, down), with the difference as a line. The prices are Groww's last traded prices, about 57 calls a minute for some 2,800 stocks, against each stock's close on the previous session; a stock that has not traded yet today stands at that close and counts as unchanged, and one Groww gives no price for is not counted. The chart runs from 09:15, when the session opens (nothing is read before it), to now, or to 15:30 once the session has closed; until the next open, and on a holiday, it shows the last session read. The chart beside it counts a session from its bars once the evening batch has read them.",
+      "description": "The session under way (or the last one), read by the market-day daemon at the start of every minute, a reading a minute: of every stock the chart beside this one counts, how many are trading above their previous session's close (green, up from zero) and how many below it (red, down), with the difference as a line. Hover a minute for the counts, and of them how many are 2% and 5% or more above and below (a move of exactly 2% or 5% counts; readings taken before these counts were kept have them empty). The prices are Groww's last traded prices, about 57 calls a minute for some 2,800 stocks, against each stock's close on the previous session; a stock that has not traded yet today stands at that close and counts as unchanged, and one Groww gives no price for is not counted. The chart runs from 09:15, when the session opens (nothing is read before it), to now, or to 15:30 once the session has closed; until the next open, and on a holiday, it shows the last session read. The chart beside it counts a session from its bars once the evening batch has read them.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
@@ -1862,8 +2030,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT ts_epoch AS time,\n       above AS \"Above the previous close\",\n       below AS \"Below the previous close\",\n       above - below AS \"Net (above less below)\",\n       unchanged AS \"Unchanged\",\n       ROUND(100.0 * above / counted, 1) AS \"Above, % of stocks\",\n       counted AS \"Stocks priced\"\nFROM live_breadth\nWHERE session_date = (SELECT MAX(session_date) FROM live_breadth)\n  AND counted > 0\nORDER BY ts_epoch",
-          "queryText": "SELECT ts_epoch AS time,\n       above AS \"Above the previous close\",\n       below AS \"Below the previous close\",\n       above - below AS \"Net (above less below)\",\n       unchanged AS \"Unchanged\",\n       ROUND(100.0 * above / counted, 1) AS \"Above, % of stocks\",\n       counted AS \"Stocks priced\"\nFROM live_breadth\nWHERE session_date = (SELECT MAX(session_date) FROM live_breadth)\n  AND counted > 0\nORDER BY ts_epoch",
+          "rawQueryText": "SELECT ts_epoch AS time,\n       above AS \"Above the previous close\",\n       up_2pct AS \"Up 2% or more\",\n       up_5pct AS \"Up 5% or more\",\n       below AS \"Below the previous close\",\n       down_2pct AS \"Down 2% or more\",\n       down_5pct AS \"Down 5% or more\",\n       above - below AS \"Net (above less below)\",\n       unchanged AS \"Unchanged\",\n       ROUND(100.0 * above / counted, 1) AS \"Above, % of stocks\",\n       counted AS \"Stocks priced\"\nFROM live_breadth\nWHERE session_date = (SELECT MAX(session_date) FROM live_breadth)\n  AND counted > 0\nORDER BY ts_epoch",
+          "queryText": "SELECT ts_epoch AS time,\n       above AS \"Above the previous close\",\n       up_2pct AS \"Up 2% or more\",\n       up_5pct AS \"Up 5% or more\",\n       below AS \"Below the previous close\",\n       down_2pct AS \"Down 2% or more\",\n       down_5pct AS \"Down 5% or more\",\n       above - below AS \"Net (above less below)\",\n       unchanged AS \"Unchanged\",\n       ROUND(100.0 * above / counted, 1) AS \"Above, % of stocks\",\n       counted AS \"Stocks priced\"\nFROM live_breadth\nWHERE session_date = (SELECT MAX(session_date) FROM live_breadth)\n  AND counted > 0\nORDER BY ts_epoch",
           "timeColumns": [
             "time"
           ]
@@ -1960,6 +2128,55 @@
               {
                 "id": "custom.fillOpacity",
                 "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(Up|Down) [25]% or more$"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              },
+              {
+                "id": "custom.thresholdsStyle",
+                "value": {
+                  "mode": "off"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "transparent"
+                }
               }
             ]
           },
@@ -2136,6 +2353,77 @@
       "hideTimeOverride": true
     },
     {
+      "id": 12,
+      "type": "piechart",
+      "title": "Moves by ${moves_by:text}: stocks ${moves_filter:text} against the previous close, ${moves_range:text}",
+      "description": "Where the market's moves were: every stock the two charts above count that moved as the Move box at the top picks, against its own previous session's close, split by sector or industry (the Group by box), over the sessions the Date range box picks. Today is the session under way, from the market-day daemon's reading of every stock's last price each minute, until the evening batch has read the day's bars, when the day is counted from those; when the market is shut, today is the last session. Over more than one session, a stock counts once for each session it moved so: a slice is a number of moves, not of stocks, and one session's moves are its stocks. The page's time range takes the sessions within the range at the top of the page (drag across a daily chart to pick one).\n\nA move of exactly 2% or 5% counts, so a stock that hit a 2% or 5% band does. A stock's sector and industry are the ones screener.in files the company under (the industry is the last level of that classification, the one its sector is taken from); a stock whose company page has not been read yet is Unclassified. The slices are largest first, and the list beside the pie gives each one's moves and share.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 33
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "WITH held AS (\n  SELECT session_date, 0 AS live FROM market_session\n  UNION\n  SELECT session_date, 1 FROM live_price\n  WHERE session_date NOT IN (SELECT session_date FROM market_session)\n),\npicked AS (\n  SELECT session_date, live FROM held\n  WHERE ${moves_range} = 0\n    AND session_date BETWEEN date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes')\n                         AND date($__to/1000, 'unixepoch', '+5 hours', '+30 minutes')\n  UNION ALL\n  SELECT session_date, live FROM (SELECT session_date, live FROM held ORDER BY session_date DESC LIMIT ${moves_range})\n),\nbars AS (\n  SELECT b.instrument_id, b.session_date, b.close,\n         LAG(b.close) OVER (PARTITION BY b.instrument_id ORDER BY b.session_date) AS previous\n  FROM daily_bar b\n  JOIN instrument i ON i.id = b.instrument_id AND i.segment = 'CASH'\n  WHERE b.session_date >= date((SELECT MIN(session_date) FROM picked), '-14 days')\n    AND b.session_date <= (SELECT MAX(session_date) FROM picked WHERE live = 0)\n),\nmoves AS (\n  SELECT instrument_id, ROUND(100.0 * (close - previous) / previous, 6) AS change\n  FROM bars\n  WHERE session_date IN (SELECT session_date FROM picked WHERE live = 0) AND previous > 0\n  UNION ALL\n  SELECT i.id, ROUND(100.0 * (l.price - l.previous_close) / l.previous_close, 6)\n  FROM live_price l\n  JOIN instrument i ON i.symbol = l.symbol AND i.exchange = l.exchange AND i.segment = 'CASH'\n  WHERE l.session_date IN (SELECT session_date FROM picked WHERE live = 1) AND l.previous_close > 0\n)\nSELECT CASE '${moves_by}'\n         WHEN 'industry' THEN CASE WHEN TRIM(COALESCE(p.classification, '')) = '' THEN 'Unclassified'\n                                   ELSE TRIM(SUBSTR(p.classification, LENGTH(RTRIM(p.classification,\n                                          REPLACE(p.classification, '›', ''))) + 1)) END\n         ELSE COALESCE(s.name, 'Unclassified') END AS \"Group\",\n       COUNT(*) AS \"Moves\"\nFROM moves m\nLEFT JOIN company_profile p ON p.instrument_id = m.instrument_id\nLEFT JOIN sector s ON s.code = p.sector_code\nWHERE CASE '${moves_filter}'\n        WHEN 'up2' THEN m.change >= 2\n        WHEN 'down2' THEN m.change <= -2\n        WHEN 'up5' THEN m.change >= 5\n        WHEN 'down5' THEN m.change <= -5\n        WHEN 'up' THEN m.change > 0\n        WHEN 'down' THEN m.change < 0\n      END\nGROUP BY 1\nORDER BY 2 DESC, 1",
+          "queryText": "WITH held AS (\n  SELECT session_date, 0 AS live FROM market_session\n  UNION\n  SELECT session_date, 1 FROM live_price\n  WHERE session_date NOT IN (SELECT session_date FROM market_session)\n),\npicked AS (\n  SELECT session_date, live FROM held\n  WHERE ${moves_range} = 0\n    AND session_date BETWEEN date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes')\n                         AND date($__to/1000, 'unixepoch', '+5 hours', '+30 minutes')\n  UNION ALL\n  SELECT session_date, live FROM (SELECT session_date, live FROM held ORDER BY session_date DESC LIMIT ${moves_range})\n),\nbars AS (\n  SELECT b.instrument_id, b.session_date, b.close,\n         LAG(b.close) OVER (PARTITION BY b.instrument_id ORDER BY b.session_date) AS previous\n  FROM daily_bar b\n  JOIN instrument i ON i.id = b.instrument_id AND i.segment = 'CASH'\n  WHERE b.session_date >= date((SELECT MIN(session_date) FROM picked), '-14 days')\n    AND b.session_date <= (SELECT MAX(session_date) FROM picked WHERE live = 0)\n),\nmoves AS (\n  SELECT instrument_id, ROUND(100.0 * (close - previous) / previous, 6) AS change\n  FROM bars\n  WHERE session_date IN (SELECT session_date FROM picked WHERE live = 0) AND previous > 0\n  UNION ALL\n  SELECT i.id, ROUND(100.0 * (l.price - l.previous_close) / l.previous_close, 6)\n  FROM live_price l\n  JOIN instrument i ON i.symbol = l.symbol AND i.exchange = l.exchange AND i.segment = 'CASH'\n  WHERE l.session_date IN (SELECT session_date FROM picked WHERE live = 1) AND l.previous_close > 0\n)\nSELECT CASE '${moves_by}'\n         WHEN 'industry' THEN CASE WHEN TRIM(COALESCE(p.classification, '')) = '' THEN 'Unclassified'\n                                   ELSE TRIM(SUBSTR(p.classification, LENGTH(RTRIM(p.classification,\n                                          REPLACE(p.classification, '›', ''))) + 1)) END\n         ELSE COALESCE(s.name, 'Unclassified') END AS \"Group\",\n       COUNT(*) AS \"Moves\"\nFROM moves m\nLEFT JOIN company_profile p ON p.instrument_id = m.instrument_id\nLEFT JOIN sector s ON s.code = p.sector_code\nWHERE CASE '${moves_filter}'\n        WHEN 'up2' THEN m.change >= 2\n        WHEN 'down2' THEN m.change <= -2\n        WHEN 'up5' THEN m.change >= 5\n        WHEN 'down5' THEN m.change <= -5\n        WHEN 'up' THEN m.change > 0\n        WHEN 'down' THEN m.change < 0\n      END\nGROUP BY 1\nORDER BY 2 DESC, 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": true,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "pieType": "pie",
+        "displayLabels": [
+          "percent"
+        ],
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
       "id": 21,
       "type": "row",
       "title": "New 52-week highs and lows on the latest session",
@@ -2144,7 +2432,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 33
+        "y": 45
       },
       "panels": []
     },
@@ -2161,7 +2449,7 @@
         "h": 12,
         "w": 24,
         "x": 0,
-        "y": 34
+        "y": 46
       },
       "options": {
         "showHeader": true,

@@ -623,8 +623,9 @@ members: the highs, lows, net new highs and their 10-day average, the bias, the 
 whole market is no index, so it has none). Beside it, the whole market's net new highs as a chart (green bars more highs,
 red more lows, the 10-day average as a line; hover a day for the counts and net new highs as a share of the stocks
 counted). Under them, also side by side, the whole market's **advances and declines**: each session, how many stocks closed above their own
-previous close less how many closed below it (green bars more up, red more down; hover for the counts; the same stocks,
-so SME listings are left out). Each chart has a single bar series: with two, Grafana adds an empty point a session after
+previous close less how many closed below it (green bars more up, red more down; hover for the counts, and how many
+moved 2% and 5% or more each way, a move of exactly 2% or 5% included, so a stock that hit its band counts; the same
+stocks, so SME listings are left out). Each chart has a single bar series: with two, Grafana adds an empty point a session after
 the last, which hovers as today with the last session's figures. The daily charts draw a session from the start of its
 own day, so the last one ends before today, and the hover names the day. Both charts run to the last session whose bars
 are in: `CanSlimMain marketwatch` counts
@@ -633,11 +634,20 @@ instead of a year of every stock's bars (the whole market's row in the table com
 declines, **today a minute at a time**: while the session is on, the market-day daemon reads Groww's last price of every one of those
 stocks at the start of every minute, a reading a minute (`marketwatch.live.interval.seconds`, 60; about 57 calls of 50
 stocks, on a limiter of their own, `live.data.rate.limit.*`, since Groww meters live data apart from the candles the
-monitor reads) and counts how many are above and below their previous session's close; a stock not yet traded today
-counts as unchanged. The chart runs from 09:15 of the latest session read to now, or to 15:30 once it has closed (two
+monitor reads) and counts how many are above and below their previous session's close, and how many 2% and 5% or more
+each way (on hover); a stock not yet traded today counts as unchanged. It keeps each stock's latest price too
+(`live_price`, the session under way only). The chart runs from 09:15 of the latest session read to now, or to 15:30 once it has closed (two
 hidden variables, `live_span` and `live_shift`, place it, as Grafana takes a panel's range only as a length back from
 now). The page refreshes every minute, so the chart takes each new reading as it comes. The last
-`marketwatch.live.keep.sessions` (10) sessions of readings are kept. Last, every stock in the whole market that made a
+`marketwatch.live.keep.sessions` (10) sessions of readings are kept. Under the two, **the moves by sector or
+industry**: a pie of the stocks that moved as the *Move* box picks (2% or 5% or more up or down, or any rise or fall,
+each against its own previous session's close), split by the company's sector or its industry (*Group by*: screener.in's
+classification, the industry being its last level, the one the sector comes from; a company whose page is not read yet
+is Unclassified), over the sessions the *Date range* box picks: today (the session under way, from the daemon's prices,
+until the evening batch counts the day from its bars; when the market is shut, the last session), the last 5, 20 or 60
+sessions, or those within the page's time range. Over several sessions a stock counts once for each session it moved
+so, so the slices are moves rather than stocks. The list beside it gives each slice's moves and share, largest first.
+Last, every stock in the whole market that made a
 new 52-week high or low on the latest session (the same stocks as the Whole Market row, so its highs and lows add up to
 that row's), with the indices each belongs to, each linking to CAN SLIM; the Index box narrows only the table. The table's RSI column is
 each index's own 14-day RSI (Wilder's, as TradingView's, from its daily closes at the broker,
