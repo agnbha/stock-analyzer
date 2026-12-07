@@ -1208,14 +1208,14 @@
       "id": 2,
       "type": "table",
       "title": "The latest session: net new highs and the run each index is in",
-      "description": "For the whole market and then each index, on the latest session its stocks have bars for: the new 52-week highs and lows, their difference and its average over the last 10 sessions, and the run of sessions on the same side of zero it is in. Net new highs above zero 3 sessions in a row or more is a **positive bias**; below zero 3 in a row or more, a **negative bias**. Runs are counted over the last three months. *Members counted* are those with a year of bars behind the day; for the **Whole Market**, every stock whose daily bars are held, the stocks of the chart beside this table. The whole market is no index, so it has no RSI. Columns: **Net** is the net new highs and **10d avg** their 10-day average; **Highs** and **Lows** the new 52-week highs and lows; **In a row** the sessions the run has lasted; **Counted** the members counted; **RSI** the index's 14-day RSI.",
+      "description": "For the whole market and then each index, on the latest session its stocks have bars for: the new 52-week highs and lows, their difference and its average over the last 10 sessions, and the run of sessions on the same side of zero it is in. Net new highs above zero 3 sessions in a row or more is a **positive bias**; below zero 3 in a row or more, a **negative bias**. Runs are counted over the last three months. **Stocks** counts those with a year of bars behind the day; for the **Whole Market**, every stock whose daily bars are held, the stocks of the chart beside this table. The whole market is no index, so it has no RSI. Columns: **Net** is the net new highs and **10d** their 10-day average; **Highs** and **Lows** the new 52-week highs and lows; **Bias** Positive, Negative or None; **In a row** the sessions the run has lasted, with more *highs*, more *lows* or *even*; **Stocks** the members counted; **RSI** the index's 14-day RSI.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
       },
       "gridPos": {
         "h": 9,
-        "w": 15,
+        "w": 12,
         "x": 0,
         "y": 15
       },
@@ -1315,11 +1315,11 @@
                   {
                     "type": "value",
                     "options": {
-                      "Positive bias": {
+                      "Positive": {
                         "color": "green",
                         "index": 0
                       },
-                      "Negative bias": {
+                      "Negative": {
                         "color": "red",
                         "index": 1
                       },
@@ -1333,7 +1333,7 @@
               },
               {
                 "id": "custom.width",
-                "value": 106
+                "value": 72
               }
             ]
           },
@@ -1375,11 +1375,11 @@
               },
               {
                 "id": "displayName",
-                "value": "10d avg"
+                "value": "10d"
               },
               {
                 "id": "custom.width",
-                "value": 68
+                "value": 54
               }
             ]
           },
@@ -1423,7 +1423,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 95
+                "value": 58
               }
             ]
           },
@@ -1439,7 +1439,7 @@
               },
               {
                 "id": "custom.width",
-                "value": 56
+                "value": 54
               }
             ]
           },
@@ -1455,7 +1455,7 @@
               },
               {
                 "id": "custom.width",
-                "value": 52
+                "value": 50
               }
             ]
           },
@@ -1471,7 +1471,7 @@
               },
               {
                 "id": "custom.minWidth",
-                "value": 136
+                "value": 68
               }
             ]
           },
@@ -1483,11 +1483,11 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "Counted"
+                "value": "Stocks"
               },
               {
                 "id": "custom.width",
-                "value": 76
+                "value": 64
               }
             ]
           }
@@ -1501,8 +1501,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "WITH picked AS (\n  SELECT DISTINCT m.index_name, i.id AS instrument_id\n  FROM index_member m\n  JOIN instrument i ON i.symbol = m.symbol AND i.exchange = m.exchange AND i.segment = 'CASH'\n  WHERE m.index_name IN (${index:sqlstring})\n),\npositions AS (\n  SELECT index_name, MIN(index_position) AS position FROM index_member GROUP BY index_name\n  UNION ALL\n  SELECT 'Whole Market', -1\n),\nstocks AS (SELECT DISTINCT instrument_id FROM picked),\nlisted AS (\n  SELECT b.instrument_id, julianday(MIN(b.session_date)) AS first_day\n  FROM daily_bar b\n  JOIN stocks s ON s.instrument_id = b.instrument_id\n  GROUP BY b.instrument_id\n),\nlatest AS (\n  SELECT MAX(b.session_date) AS last_day FROM daily_bar b JOIN stocks s ON s.instrument_id = b.instrument_id\n),\nbars AS (\n  SELECT b.instrument_id, b.session_date, julianday(b.session_date) AS day, b.high, b.low\n  FROM daily_bar b\n  JOIN stocks s ON s.instrument_id = b.instrument_id\n  CROSS JOIN latest\n  WHERE b.session_date >= date(latest.last_day, '-460 days')\n),\nmarked AS (\n  SELECT y.instrument_id, y.session_date, y.high > y.year_high AS new_high, y.low < y.year_low AS new_low\n  FROM (SELECT bars.*, MAX(high) OVER last_year AS year_high, MIN(low) OVER last_year AS year_low\n        FROM bars\n        WINDOW last_year AS (PARTITION BY instrument_id ORDER BY day RANGE BETWEEN 364 PRECEDING AND 1 PRECEDING)) y\n  JOIN listed l ON l.instrument_id = y.instrument_id\n  CROSS JOIN latest\n  WHERE y.day - l.first_day >= 364 AND y.session_date >= date(latest.last_day, '-96 days')\n),\ndays AS (\n  SELECT p.index_name, k.session_date, SUM(k.new_high) AS highs, SUM(k.new_low) AS lows, COUNT(*) AS counted\n  FROM marked k\n  JOIN picked p ON p.instrument_id = k.instrument_id\n  GROUP BY p.index_name, k.session_date\n  UNION ALL\n  -- The whole market as the evening batch counted it, over the same three months.\n  SELECT 'Whole Market', session_date, new_highs, new_lows, year_counted\n  FROM market_session\n  WHERE year_counted > 0\n    AND session_date >= date((SELECT MAX(session_date) FROM market_session), '-96 days')\n),\nsides AS (\n  SELECT d.*, highs - lows AS net,\n         CASE WHEN highs > lows THEN 1 WHEN highs < lows THEN -1 ELSE 0 END AS side\n  FROM days d\n),\nruns AS (\n  SELECT s.*, SUM(starts) OVER (PARTITION BY index_name ORDER BY session_date) AS run\n  FROM (SELECT sides.*,\n               CASE WHEN side = LAG(side) OVER (PARTITION BY index_name ORDER BY session_date) THEN 0 ELSE 1 END AS starts\n        FROM sides) s\n),\nstreaks AS (\n  SELECT runs.*, ROW_NUMBER() OVER (PARTITION BY index_name, run ORDER BY session_date) AS day_of_run,\n         AVG(net) OVER ten AS average, COUNT(*) OVER ten AS averaged\n  FROM runs\n  WINDOW ten AS (PARTITION BY index_name ORDER BY session_date ROWS BETWEEN 9 PRECEDING AND CURRENT ROW)\n)\nSELECT s.index_name AS \"Index\",\n       CAST(strftime('%d', s.session_date) AS INTEGER) || ' '\n         || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', s.session_date) AS INTEGER) - 1) * 3 + 1, 3)\n         || ' ' || strftime('%Y', s.session_date) AS \"As of\",\n       s.net AS \"Net new highs\",\n       CASE WHEN s.averaged = 10 THEN ROUND(s.average, 1) END AS \"10-day average\",\n       s.highs AS \"New 52-week highs\",\n       s.lows AS \"New 52-week lows\",\n       CASE WHEN s.side = 1 AND s.day_of_run >= 3 THEN 'Positive bias'\n            WHEN s.side = -1 AND s.day_of_run >= 3 THEN 'Negative bias'\n            ELSE 'None' END AS \"Bias\",\n       CASE WHEN s.side = 1 THEN s.day_of_run || ' with more highs'\n            WHEN s.side = -1 THEN s.day_of_run || ' with more lows'\n            ELSE s.day_of_run || ' even' END AS \"Sessions in a row\",\n       s.counted AS \"Members counted\",\n       COALESCE((SELECT printf('%.1f', x.rsi14) FROM index_bar x WHERE x.index_name = s.index_name\n                 ORDER BY x.session_date DESC LIMIT 1), '') AS \"Index RSI (14)\"\nFROM streaks s\nJOIN positions p ON p.index_name = s.index_name\nWHERE s.session_date = (SELECT MAX(d.session_date) FROM days d WHERE d.index_name = s.index_name)\nORDER BY p.position, s.index_name",
-          "queryText": "WITH picked AS (\n  SELECT DISTINCT m.index_name, i.id AS instrument_id\n  FROM index_member m\n  JOIN instrument i ON i.symbol = m.symbol AND i.exchange = m.exchange AND i.segment = 'CASH'\n  WHERE m.index_name IN (${index:sqlstring})\n),\npositions AS (\n  SELECT index_name, MIN(index_position) AS position FROM index_member GROUP BY index_name\n  UNION ALL\n  SELECT 'Whole Market', -1\n),\nstocks AS (SELECT DISTINCT instrument_id FROM picked),\nlisted AS (\n  SELECT b.instrument_id, julianday(MIN(b.session_date)) AS first_day\n  FROM daily_bar b\n  JOIN stocks s ON s.instrument_id = b.instrument_id\n  GROUP BY b.instrument_id\n),\nlatest AS (\n  SELECT MAX(b.session_date) AS last_day FROM daily_bar b JOIN stocks s ON s.instrument_id = b.instrument_id\n),\nbars AS (\n  SELECT b.instrument_id, b.session_date, julianday(b.session_date) AS day, b.high, b.low\n  FROM daily_bar b\n  JOIN stocks s ON s.instrument_id = b.instrument_id\n  CROSS JOIN latest\n  WHERE b.session_date >= date(latest.last_day, '-460 days')\n),\nmarked AS (\n  SELECT y.instrument_id, y.session_date, y.high > y.year_high AS new_high, y.low < y.year_low AS new_low\n  FROM (SELECT bars.*, MAX(high) OVER last_year AS year_high, MIN(low) OVER last_year AS year_low\n        FROM bars\n        WINDOW last_year AS (PARTITION BY instrument_id ORDER BY day RANGE BETWEEN 364 PRECEDING AND 1 PRECEDING)) y\n  JOIN listed l ON l.instrument_id = y.instrument_id\n  CROSS JOIN latest\n  WHERE y.day - l.first_day >= 364 AND y.session_date >= date(latest.last_day, '-96 days')\n),\ndays AS (\n  SELECT p.index_name, k.session_date, SUM(k.new_high) AS highs, SUM(k.new_low) AS lows, COUNT(*) AS counted\n  FROM marked k\n  JOIN picked p ON p.instrument_id = k.instrument_id\n  GROUP BY p.index_name, k.session_date\n  UNION ALL\n  -- The whole market as the evening batch counted it, over the same three months.\n  SELECT 'Whole Market', session_date, new_highs, new_lows, year_counted\n  FROM market_session\n  WHERE year_counted > 0\n    AND session_date >= date((SELECT MAX(session_date) FROM market_session), '-96 days')\n),\nsides AS (\n  SELECT d.*, highs - lows AS net,\n         CASE WHEN highs > lows THEN 1 WHEN highs < lows THEN -1 ELSE 0 END AS side\n  FROM days d\n),\nruns AS (\n  SELECT s.*, SUM(starts) OVER (PARTITION BY index_name ORDER BY session_date) AS run\n  FROM (SELECT sides.*,\n               CASE WHEN side = LAG(side) OVER (PARTITION BY index_name ORDER BY session_date) THEN 0 ELSE 1 END AS starts\n        FROM sides) s\n),\nstreaks AS (\n  SELECT runs.*, ROW_NUMBER() OVER (PARTITION BY index_name, run ORDER BY session_date) AS day_of_run,\n         AVG(net) OVER ten AS average, COUNT(*) OVER ten AS averaged\n  FROM runs\n  WINDOW ten AS (PARTITION BY index_name ORDER BY session_date ROWS BETWEEN 9 PRECEDING AND CURRENT ROW)\n)\nSELECT s.index_name AS \"Index\",\n       CAST(strftime('%d', s.session_date) AS INTEGER) || ' '\n         || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', s.session_date) AS INTEGER) - 1) * 3 + 1, 3)\n         || ' ' || strftime('%Y', s.session_date) AS \"As of\",\n       s.net AS \"Net new highs\",\n       CASE WHEN s.averaged = 10 THEN ROUND(s.average, 1) END AS \"10-day average\",\n       s.highs AS \"New 52-week highs\",\n       s.lows AS \"New 52-week lows\",\n       CASE WHEN s.side = 1 AND s.day_of_run >= 3 THEN 'Positive bias'\n            WHEN s.side = -1 AND s.day_of_run >= 3 THEN 'Negative bias'\n            ELSE 'None' END AS \"Bias\",\n       CASE WHEN s.side = 1 THEN s.day_of_run || ' with more highs'\n            WHEN s.side = -1 THEN s.day_of_run || ' with more lows'\n            ELSE s.day_of_run || ' even' END AS \"Sessions in a row\",\n       s.counted AS \"Members counted\",\n       COALESCE((SELECT printf('%.1f', x.rsi14) FROM index_bar x WHERE x.index_name = s.index_name\n                 ORDER BY x.session_date DESC LIMIT 1), '') AS \"Index RSI (14)\"\nFROM streaks s\nJOIN positions p ON p.index_name = s.index_name\nWHERE s.session_date = (SELECT MAX(d.session_date) FROM days d WHERE d.index_name = s.index_name)\nORDER BY p.position, s.index_name"
+          "rawQueryText": "WITH picked AS (\n  SELECT DISTINCT m.index_name, i.id AS instrument_id\n  FROM index_member m\n  JOIN instrument i ON i.symbol = m.symbol AND i.exchange = m.exchange AND i.segment = 'CASH'\n  WHERE m.index_name IN (${index:sqlstring})\n),\npositions AS (\n  SELECT index_name, MIN(index_position) AS position FROM index_member GROUP BY index_name\n  UNION ALL\n  SELECT 'Whole Market', -1\n),\nstocks AS (SELECT DISTINCT instrument_id FROM picked),\nlisted AS (\n  SELECT b.instrument_id, julianday(MIN(b.session_date)) AS first_day\n  FROM daily_bar b\n  JOIN stocks s ON s.instrument_id = b.instrument_id\n  GROUP BY b.instrument_id\n),\nlatest AS (\n  SELECT MAX(b.session_date) AS last_day FROM daily_bar b JOIN stocks s ON s.instrument_id = b.instrument_id\n),\nbars AS (\n  SELECT b.instrument_id, b.session_date, julianday(b.session_date) AS day, b.high, b.low\n  FROM daily_bar b\n  JOIN stocks s ON s.instrument_id = b.instrument_id\n  CROSS JOIN latest\n  WHERE b.session_date >= date(latest.last_day, '-460 days')\n),\nmarked AS (\n  SELECT y.instrument_id, y.session_date, y.high > y.year_high AS new_high, y.low < y.year_low AS new_low\n  FROM (SELECT bars.*, MAX(high) OVER last_year AS year_high, MIN(low) OVER last_year AS year_low\n        FROM bars\n        WINDOW last_year AS (PARTITION BY instrument_id ORDER BY day RANGE BETWEEN 364 PRECEDING AND 1 PRECEDING)) y\n  JOIN listed l ON l.instrument_id = y.instrument_id\n  CROSS JOIN latest\n  WHERE y.day - l.first_day >= 364 AND y.session_date >= date(latest.last_day, '-96 days')\n),\ndays AS (\n  SELECT p.index_name, k.session_date, SUM(k.new_high) AS highs, SUM(k.new_low) AS lows, COUNT(*) AS counted\n  FROM marked k\n  JOIN picked p ON p.instrument_id = k.instrument_id\n  GROUP BY p.index_name, k.session_date\n  UNION ALL\n  -- The whole market as the evening batch counted it, over the same three months.\n  SELECT 'Whole Market', session_date, new_highs, new_lows, year_counted\n  FROM market_session\n  WHERE year_counted > 0\n    AND session_date >= date((SELECT MAX(session_date) FROM market_session), '-96 days')\n),\nsides AS (\n  SELECT d.*, highs - lows AS net,\n         CASE WHEN highs > lows THEN 1 WHEN highs < lows THEN -1 ELSE 0 END AS side\n  FROM days d\n),\nruns AS (\n  SELECT s.*, SUM(starts) OVER (PARTITION BY index_name ORDER BY session_date) AS run\n  FROM (SELECT sides.*,\n               CASE WHEN side = LAG(side) OVER (PARTITION BY index_name ORDER BY session_date) THEN 0 ELSE 1 END AS starts\n        FROM sides) s\n),\nstreaks AS (\n  SELECT runs.*, ROW_NUMBER() OVER (PARTITION BY index_name, run ORDER BY session_date) AS day_of_run,\n         AVG(net) OVER ten AS average, COUNT(*) OVER ten AS averaged\n  FROM runs\n  WINDOW ten AS (PARTITION BY index_name ORDER BY session_date ROWS BETWEEN 9 PRECEDING AND CURRENT ROW)\n)\nSELECT s.index_name AS \"Index\",\n       CAST(strftime('%d', s.session_date) AS INTEGER) || ' '\n         || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', s.session_date) AS INTEGER) - 1) * 3 + 1, 3)\n           AS \"As of\",\n       s.net AS \"Net new highs\",\n       CASE WHEN s.averaged = 10 THEN ROUND(s.average, 1) END AS \"10-day average\",\n       s.highs AS \"New 52-week highs\",\n       s.lows AS \"New 52-week lows\",\n       CASE WHEN s.side = 1 AND s.day_of_run >= 3 THEN 'Positive'\n            WHEN s.side = -1 AND s.day_of_run >= 3 THEN 'Negative'\n            ELSE 'None' END AS \"Bias\",\n       CASE WHEN s.side = 1 THEN s.day_of_run || ' highs'\n            WHEN s.side = -1 THEN s.day_of_run || ' lows'\n            ELSE s.day_of_run || ' even' END AS \"Sessions in a row\",\n       s.counted AS \"Members counted\",\n       COALESCE((SELECT printf('%.1f', x.rsi14) FROM index_bar x WHERE x.index_name = s.index_name\n                 ORDER BY x.session_date DESC LIMIT 1), '') AS \"Index RSI (14)\"\nFROM streaks s\nJOIN positions p ON p.index_name = s.index_name\nWHERE s.session_date = (SELECT MAX(d.session_date) FROM days d WHERE d.index_name = s.index_name)\nORDER BY p.position, s.index_name",
+          "queryText": "WITH picked AS (\n  SELECT DISTINCT m.index_name, i.id AS instrument_id\n  FROM index_member m\n  JOIN instrument i ON i.symbol = m.symbol AND i.exchange = m.exchange AND i.segment = 'CASH'\n  WHERE m.index_name IN (${index:sqlstring})\n),\npositions AS (\n  SELECT index_name, MIN(index_position) AS position FROM index_member GROUP BY index_name\n  UNION ALL\n  SELECT 'Whole Market', -1\n),\nstocks AS (SELECT DISTINCT instrument_id FROM picked),\nlisted AS (\n  SELECT b.instrument_id, julianday(MIN(b.session_date)) AS first_day\n  FROM daily_bar b\n  JOIN stocks s ON s.instrument_id = b.instrument_id\n  GROUP BY b.instrument_id\n),\nlatest AS (\n  SELECT MAX(b.session_date) AS last_day FROM daily_bar b JOIN stocks s ON s.instrument_id = b.instrument_id\n),\nbars AS (\n  SELECT b.instrument_id, b.session_date, julianday(b.session_date) AS day, b.high, b.low\n  FROM daily_bar b\n  JOIN stocks s ON s.instrument_id = b.instrument_id\n  CROSS JOIN latest\n  WHERE b.session_date >= date(latest.last_day, '-460 days')\n),\nmarked AS (\n  SELECT y.instrument_id, y.session_date, y.high > y.year_high AS new_high, y.low < y.year_low AS new_low\n  FROM (SELECT bars.*, MAX(high) OVER last_year AS year_high, MIN(low) OVER last_year AS year_low\n        FROM bars\n        WINDOW last_year AS (PARTITION BY instrument_id ORDER BY day RANGE BETWEEN 364 PRECEDING AND 1 PRECEDING)) y\n  JOIN listed l ON l.instrument_id = y.instrument_id\n  CROSS JOIN latest\n  WHERE y.day - l.first_day >= 364 AND y.session_date >= date(latest.last_day, '-96 days')\n),\ndays AS (\n  SELECT p.index_name, k.session_date, SUM(k.new_high) AS highs, SUM(k.new_low) AS lows, COUNT(*) AS counted\n  FROM marked k\n  JOIN picked p ON p.instrument_id = k.instrument_id\n  GROUP BY p.index_name, k.session_date\n  UNION ALL\n  -- The whole market as the evening batch counted it, over the same three months.\n  SELECT 'Whole Market', session_date, new_highs, new_lows, year_counted\n  FROM market_session\n  WHERE year_counted > 0\n    AND session_date >= date((SELECT MAX(session_date) FROM market_session), '-96 days')\n),\nsides AS (\n  SELECT d.*, highs - lows AS net,\n         CASE WHEN highs > lows THEN 1 WHEN highs < lows THEN -1 ELSE 0 END AS side\n  FROM days d\n),\nruns AS (\n  SELECT s.*, SUM(starts) OVER (PARTITION BY index_name ORDER BY session_date) AS run\n  FROM (SELECT sides.*,\n               CASE WHEN side = LAG(side) OVER (PARTITION BY index_name ORDER BY session_date) THEN 0 ELSE 1 END AS starts\n        FROM sides) s\n),\nstreaks AS (\n  SELECT runs.*, ROW_NUMBER() OVER (PARTITION BY index_name, run ORDER BY session_date) AS day_of_run,\n         AVG(net) OVER ten AS average, COUNT(*) OVER ten AS averaged\n  FROM runs\n  WINDOW ten AS (PARTITION BY index_name ORDER BY session_date ROWS BETWEEN 9 PRECEDING AND CURRENT ROW)\n)\nSELECT s.index_name AS \"Index\",\n       CAST(strftime('%d', s.session_date) AS INTEGER) || ' '\n         || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', s.session_date) AS INTEGER) - 1) * 3 + 1, 3)\n           AS \"As of\",\n       s.net AS \"Net new highs\",\n       CASE WHEN s.averaged = 10 THEN ROUND(s.average, 1) END AS \"10-day average\",\n       s.highs AS \"New 52-week highs\",\n       s.lows AS \"New 52-week lows\",\n       CASE WHEN s.side = 1 AND s.day_of_run >= 3 THEN 'Positive'\n            WHEN s.side = -1 AND s.day_of_run >= 3 THEN 'Negative'\n            ELSE 'None' END AS \"Bias\",\n       CASE WHEN s.side = 1 THEN s.day_of_run || ' highs'\n            WHEN s.side = -1 THEN s.day_of_run || ' lows'\n            ELSE s.day_of_run || ' even' END AS \"Sessions in a row\",\n       s.counted AS \"Members counted\",\n       COALESCE((SELECT printf('%.1f', x.rsi14) FROM index_bar x WHERE x.index_name = s.index_name\n                 ORDER BY x.session_date DESC LIMIT 1), '') AS \"Index RSI (14)\"\nFROM streaks s\nJOIN positions p ON p.index_name = s.index_name\nWHERE s.session_date = (SELECT MAX(d.session_date) FROM days d WHERE d.index_name = s.index_name)\nORDER BY p.position, s.index_name"
         }
       ]
     },
@@ -1517,8 +1517,8 @@
       },
       "gridPos": {
         "h": 9,
-        "w": 9,
-        "x": 15,
+        "w": 12,
+        "x": 12,
         "y": 15
       },
       "options": {
