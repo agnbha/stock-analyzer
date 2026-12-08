@@ -543,9 +543,9 @@ are doing with Indian shares: foreign portfolio investors (FPIs; NSE calls them 
 mutual funds, insurers, banks, pension funds). Buttons across the top open NSE's FII/DII page and NSDL's latest and
 archived FPI reports. Under them, each FPI flow's net buying in rupees crore on its latest day, and summed over the last
 five days, the month and the year (green buying, red selling); FPI equity a day with its 20-day sum; FPI equity a month,
-on the exchanges and through the primary market (IPOs, placements) stacked; FPI debt a month; and, from the index
-futures each group holds at a day's end, the share held long (above 50, net long) for FIIs, DIIs, proprietary traders
-and clients. `CanSlimMain markets` reads them in the same step as the yields and prices: NSDL's daily FPI figures from
+on the exchanges and through the primary market (IPOs, placements) stacked; FPI debt a month, beside FPI equity a
+fortnight by sector (below); and, from the index futures each group holds at a day's end, the share held long (above 50,
+net long) for FIIs, DIIs, proprietary traders and clients. `CanSlimMain markets` reads them in the same step as the yields and prices: NSDL's daily FPI figures from
 its archive a month at a time (two years back the first time; a reporting day covers the trading day before it); and
 NSE's participant-wise open interest file for each trading day (a year back the first time,
 `markets.participant.oi.history.days`), which NSE posts in the evening, so `flows.sh` reads it again at 19:30 and 22:00
@@ -556,13 +556,14 @@ NSE's provisional FII and DII cash-market figures are not read: NSE shows them o
 automated collection (the button at the top opens NSE's page). The days read before December 2026 stay in
 `market_series` (`FII_CASH_*`, `DII_CASH_*`) but no panel shows them.
 
-At the bottom, the same flows **by sector**, the NSE's 22 that the CAN SLIM page filters by. First NSDL's fortnightly
+The same flows **by sector**, the NSE's 22 that the CAN SLIM page filters by. At the bottom, two tables side by side.
+On the left NSDL's fortnightly
 report of FPI investment by sector: what FPIs bought less sold of each sector's shares in the latest fortnight, the one
 before, the last three months and the last twelve, what they held at its end and that sector's share of it, with all 22
-together on the first row beside the report's date (NSDL publishes a report a few days after each 15th and month end;
-the run reads each new one once, two years back the first time). Then each fortnight's buying and selling stacked by
-sector, buying above the line and selling below; click a sector in the legend to see it alone. Last, an **estimate** for
-both FIIs and DIIs, since nobody reports domestic institutions by sector: from each company's shareholding pattern on
+together on the first row, which names the report's date (NSDL publishes a report a few days after each 15th and month end;
+the run reads each new one once, two years back the first time). The chart beside FPI debt higher up stacks each
+fortnight's buying and selling by sector, buying above the line and selling below; click a sector in the legend to see
+it alone. On the right, an **estimate** for both FIIs and DIIs, since nobody reports domestic institutions by sector: from each company's shareholding pattern on
 its screener.in page, the sector's FII and DII share at the end of the latest quarter most companies have filed (weighted
 by market value), how many points it moved over the quarter, and the change times each company's market value added up,
 roughly what changed hands at today's prices. Only companies whose page has been read count, and their own FII category

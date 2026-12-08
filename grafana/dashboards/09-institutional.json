@@ -507,10 +507,10 @@
         "uid": "stock-analyzer-sqlite"
       },
       "gridPos": {
+        "h": 12,
+        "w": 12,
         "x": 0,
-        "y": 18,
-        "w": 24,
-        "h": 10
+        "y": 18
       },
       "targets": [
         {
@@ -587,6 +587,91 @@
       }
     },
     {
+      "id": 11,
+      "type": "timeseries",
+      "title": "FPI net investment in equity a fortnight, by sector (₹ crore, NSDL)",
+      "gridPos": {
+        "h": 12,
+        "w": 12,
+        "x": 12,
+        "y": 18
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "targets": [
+        {
+          "timeColumns": [
+            "time"
+          ],
+          "refId": "A",
+          "queryType": "table",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "rawQueryText": "SELECT CAST(strftime('%s', m.observed_on) AS INTEGER) AS time,\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0101' THEN m.value END)) AS \"Chemicals\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0102' THEN m.value END)) AS \"Construction Materials\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0103' THEN m.value END)) AS \"Metals & Mining\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0104' THEN m.value END)) AS \"Forest Materials\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0201' THEN m.value END)) AS \"Automobile and Auto Components\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0202' THEN m.value END)) AS \"Consumer Durables\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0203' THEN m.value END)) AS \"Textiles\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0204' THEN m.value END)) AS \"Media, Entertainment & Publication\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0205' THEN m.value END)) AS \"Realty\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0206' THEN m.value END)) AS \"Consumer Services\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0301' THEN m.value END)) AS \"Oil, Gas & Consumable Fuels\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0401' THEN m.value END)) AS \"Fast Moving Consumer Goods\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0501' THEN m.value END)) AS \"Financial Services\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0601' THEN m.value END)) AS \"Healthcare\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0701' THEN m.value END)) AS \"Construction\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0702' THEN m.value END)) AS \"Capital Goods\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0801' THEN m.value END)) AS \"Information Technology\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0901' THEN m.value END)) AS \"Services\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN1001' THEN m.value END)) AS \"Telecommunication\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN1101' THEN m.value END)) AS \"Power\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN1102' THEN m.value END)) AS \"Utilities\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN1201' THEN m.value END)) AS \"Diversified\"\nFROM market_series m\nWHERE m.series LIKE 'SECTOR_FPI_NET_%'\n  AND m.observed_on >= date($__from/1000, 'unixepoch', '-16 days')\nGROUP BY m.observed_on\nORDER BY 1",
+          "queryText": "SELECT CAST(strftime('%s', m.observed_on) AS INTEGER) AS time,\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0101' THEN m.value END)) AS \"Chemicals\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0102' THEN m.value END)) AS \"Construction Materials\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0103' THEN m.value END)) AS \"Metals & Mining\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0104' THEN m.value END)) AS \"Forest Materials\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0201' THEN m.value END)) AS \"Automobile and Auto Components\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0202' THEN m.value END)) AS \"Consumer Durables\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0203' THEN m.value END)) AS \"Textiles\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0204' THEN m.value END)) AS \"Media, Entertainment & Publication\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0205' THEN m.value END)) AS \"Realty\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0206' THEN m.value END)) AS \"Consumer Services\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0301' THEN m.value END)) AS \"Oil, Gas & Consumable Fuels\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0401' THEN m.value END)) AS \"Fast Moving Consumer Goods\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0501' THEN m.value END)) AS \"Financial Services\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0601' THEN m.value END)) AS \"Healthcare\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0701' THEN m.value END)) AS \"Construction\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0702' THEN m.value END)) AS \"Capital Goods\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0801' THEN m.value END)) AS \"Information Technology\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0901' THEN m.value END)) AS \"Services\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN1001' THEN m.value END)) AS \"Telecommunication\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN1101' THEN m.value END)) AS \"Power\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN1102' THEN m.value END)) AS \"Utilities\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN1201' THEN m.value END)) AS \"Diversified\"\nFROM market_series m\nWHERE m.series LIKE 'SECTOR_FPI_NET_%'\n  AND m.observed_on >= date($__from/1000, 'unixepoch', '-16 days')\nGROUP BY m.observed_on\nORDER BY 1"
+        }
+      ],
+      "description": "Each fortnight's FPI equity buying less selling, stacked by sector: buying above the line, selling below it, so a bar's height above or below shows how one-sided a fortnight was and the colours show where it went. Click a sector in the legend to show it alone (ctrl/cmd-click to add more); the legend's total is over the time range picked.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 80,
+            "showPoints": "never",
+            "spanNulls": true,
+            "drawStyle": "bars",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "barWidthFactor": 0.8,
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "text",
+                "value": 0
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "calcs": [
+            "sum"
+          ],
+          "sortBy": "Total",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
       "id": 7,
       "type": "timeseries",
       "title": "Index futures: the share of each side's open contracts held long (%)",
@@ -597,7 +682,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 28,
+        "y": 30,
         "w": 24,
         "h": 10
       },
@@ -765,10 +850,10 @@
       "type": "table",
       "title": "FPI equity investment by sector, ₹ crore (NSDL, a report a fortnight)",
       "gridPos": {
+        "h": 18,
+        "w": 12,
         "x": 0,
-        "y": 38,
-        "w": 24,
-        "h": 18
+        "y": 40
       },
       "datasource": {
         "type": "frser-sqlite-datasource",
@@ -785,11 +870,11 @@
             "type": "frser-sqlite-datasource",
             "uid": "stock-analyzer-sqlite"
           },
-          "rawQueryText": "WITH latest AS (\n  SELECT MAX(observed_on) AS day FROM market_series WHERE series LIKE 'SECTOR_FPI_NET_%'),\nbefore AS (\n  SELECT MAX(m.observed_on) AS day FROM market_series m, latest\n  WHERE m.series LIKE 'SECTOR_FPI_NET_%' AND m.observed_on < latest.day),\nnet AS (\n  SELECT substr(series, 16) AS code, observed_on AS day, value FROM market_series WHERE series LIKE 'SECTOR_FPI_NET_%'),\nheld AS (\n  SELECT substr(m.series, 16) AS code, m.value FROM market_series m, latest\n  WHERE m.series LIKE 'SECTOR_FPI_AUC_%' AND m.observed_on = latest.day),\nrows AS (\n  SELECT s.name AS sector, 1 AS position, s.code AS code FROM sector s\n  UNION ALL SELECT 'All 22 sectors', 0, NULL)\nSELECT r.sector AS \"Sector\",\n       CASE WHEN r.position = 0 THEN\n         CAST(strftime('%d', latest.day) AS INTEGER) || ' '\n           || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', latest.day) AS INTEGER) - 1) * 3 + 1, 3)\n           || ' ' || strftime('%Y', latest.day)\n       ELSE '' END AS \"Fortnight to\",\n       (SELECT ROUND(SUM(n.value)) FROM net n WHERE (r.code IS NULL OR n.code = r.code) AND n.day = latest.day)\n         AS \"Latest fortnight\",\n       (SELECT ROUND(SUM(n.value)) FROM net n, before WHERE (r.code IS NULL OR n.code = r.code) AND n.day = before.day)\n         AS \"Fortnight before\",\n       (SELECT ROUND(SUM(n.value)) FROM net n WHERE (r.code IS NULL OR n.code = r.code)\n          AND n.day > date(latest.day, '-3 months')) AS \"Last 3 months\",\n       (SELECT ROUND(SUM(n.value)) FROM net n WHERE (r.code IS NULL OR n.code = r.code)\n          AND n.day > date(latest.day, '-12 months')) AS \"Last 12 months\",\n       (SELECT ROUND(SUM(h.value)) FROM held h WHERE r.code IS NULL OR h.code = r.code) AS \"Held\",\n       ROUND(100.0 * (SELECT SUM(h.value) FROM held h WHERE r.code IS NULL OR h.code = r.code)\n         / (SELECT SUM(h.value) FROM held h), 1) AS \"Share of what FPIs hold %\"\nFROM rows r, latest\nWHERE latest.day IS NOT NULL\nORDER BY r.position, \"Latest fortnight\" DESC",
-          "queryText": "WITH latest AS (\n  SELECT MAX(observed_on) AS day FROM market_series WHERE series LIKE 'SECTOR_FPI_NET_%'),\nbefore AS (\n  SELECT MAX(m.observed_on) AS day FROM market_series m, latest\n  WHERE m.series LIKE 'SECTOR_FPI_NET_%' AND m.observed_on < latest.day),\nnet AS (\n  SELECT substr(series, 16) AS code, observed_on AS day, value FROM market_series WHERE series LIKE 'SECTOR_FPI_NET_%'),\nheld AS (\n  SELECT substr(m.series, 16) AS code, m.value FROM market_series m, latest\n  WHERE m.series LIKE 'SECTOR_FPI_AUC_%' AND m.observed_on = latest.day),\nrows AS (\n  SELECT s.name AS sector, 1 AS position, s.code AS code FROM sector s\n  UNION ALL SELECT 'All 22 sectors', 0, NULL)\nSELECT r.sector AS \"Sector\",\n       CASE WHEN r.position = 0 THEN\n         CAST(strftime('%d', latest.day) AS INTEGER) || ' '\n           || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', latest.day) AS INTEGER) - 1) * 3 + 1, 3)\n           || ' ' || strftime('%Y', latest.day)\n       ELSE '' END AS \"Fortnight to\",\n       (SELECT ROUND(SUM(n.value)) FROM net n WHERE (r.code IS NULL OR n.code = r.code) AND n.day = latest.day)\n         AS \"Latest fortnight\",\n       (SELECT ROUND(SUM(n.value)) FROM net n, before WHERE (r.code IS NULL OR n.code = r.code) AND n.day = before.day)\n         AS \"Fortnight before\",\n       (SELECT ROUND(SUM(n.value)) FROM net n WHERE (r.code IS NULL OR n.code = r.code)\n          AND n.day > date(latest.day, '-3 months')) AS \"Last 3 months\",\n       (SELECT ROUND(SUM(n.value)) FROM net n WHERE (r.code IS NULL OR n.code = r.code)\n          AND n.day > date(latest.day, '-12 months')) AS \"Last 12 months\",\n       (SELECT ROUND(SUM(h.value)) FROM held h WHERE r.code IS NULL OR h.code = r.code) AS \"Held\",\n       ROUND(100.0 * (SELECT SUM(h.value) FROM held h WHERE r.code IS NULL OR h.code = r.code)\n         / (SELECT SUM(h.value) FROM held h), 1) AS \"Share of what FPIs hold %\"\nFROM rows r, latest\nWHERE latest.day IS NOT NULL\nORDER BY r.position, \"Latest fortnight\" DESC"
+          "rawQueryText": "WITH latest AS (\n  SELECT MAX(observed_on) AS day FROM market_series WHERE series LIKE 'SECTOR_FPI_NET_%'),\nbefore AS (\n  SELECT MAX(m.observed_on) AS day FROM market_series m, latest\n  WHERE m.series LIKE 'SECTOR_FPI_NET_%' AND m.observed_on < latest.day),\nnet AS (\n  SELECT substr(series, 16) AS code, observed_on AS day, value FROM market_series WHERE series LIKE 'SECTOR_FPI_NET_%'),\nheld AS (\n  SELECT substr(m.series, 16) AS code, m.value FROM market_series m, latest\n  WHERE m.series LIKE 'SECTOR_FPI_AUC_%' AND m.observed_on = latest.day),\nrows AS (\n  SELECT s.name AS sector, 1 AS position, s.code AS code FROM sector s\n  UNION ALL SELECT 'All 22 sectors', 0, NULL)\nSELECT r.sector || CASE WHEN r.position = 0 THEN\n         ' to ' || CAST(strftime('%d', latest.day) AS INTEGER) || ' '\n           || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', latest.day) AS INTEGER) - 1) * 3 + 1, 3)\n           || ' ' || strftime('%Y', latest.day)\n       ELSE '' END AS \"Sector\",\n       (SELECT ROUND(SUM(n.value)) FROM net n WHERE (r.code IS NULL OR n.code = r.code) AND n.day = latest.day)\n         AS \"Latest fortnight\",\n       (SELECT ROUND(SUM(n.value)) FROM net n, before WHERE (r.code IS NULL OR n.code = r.code) AND n.day = before.day)\n         AS \"Fortnight before\",\n       (SELECT ROUND(SUM(n.value)) FROM net n WHERE (r.code IS NULL OR n.code = r.code)\n          AND n.day > date(latest.day, '-3 months')) AS \"Last 3 months\",\n       (SELECT ROUND(SUM(n.value)) FROM net n WHERE (r.code IS NULL OR n.code = r.code)\n          AND n.day > date(latest.day, '-12 months')) AS \"Last 12 months\",\n       (SELECT ROUND(SUM(h.value)) FROM held h WHERE r.code IS NULL OR h.code = r.code) AS \"Held\",\n       ROUND(100.0 * (SELECT SUM(h.value) FROM held h WHERE r.code IS NULL OR h.code = r.code)\n         / (SELECT SUM(h.value) FROM held h), 1) AS \"Share of what FPIs hold %\"\nFROM rows r, latest\nWHERE latest.day IS NOT NULL\nORDER BY r.position, \"Latest fortnight\" DESC",
+          "queryText": "WITH latest AS (\n  SELECT MAX(observed_on) AS day FROM market_series WHERE series LIKE 'SECTOR_FPI_NET_%'),\nbefore AS (\n  SELECT MAX(m.observed_on) AS day FROM market_series m, latest\n  WHERE m.series LIKE 'SECTOR_FPI_NET_%' AND m.observed_on < latest.day),\nnet AS (\n  SELECT substr(series, 16) AS code, observed_on AS day, value FROM market_series WHERE series LIKE 'SECTOR_FPI_NET_%'),\nheld AS (\n  SELECT substr(m.series, 16) AS code, m.value FROM market_series m, latest\n  WHERE m.series LIKE 'SECTOR_FPI_AUC_%' AND m.observed_on = latest.day),\nrows AS (\n  SELECT s.name AS sector, 1 AS position, s.code AS code FROM sector s\n  UNION ALL SELECT 'All 22 sectors', 0, NULL)\nSELECT r.sector || CASE WHEN r.position = 0 THEN\n         ' to ' || CAST(strftime('%d', latest.day) AS INTEGER) || ' '\n           || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', latest.day) AS INTEGER) - 1) * 3 + 1, 3)\n           || ' ' || strftime('%Y', latest.day)\n       ELSE '' END AS \"Sector\",\n       (SELECT ROUND(SUM(n.value)) FROM net n WHERE (r.code IS NULL OR n.code = r.code) AND n.day = latest.day)\n         AS \"Latest fortnight\",\n       (SELECT ROUND(SUM(n.value)) FROM net n, before WHERE (r.code IS NULL OR n.code = r.code) AND n.day = before.day)\n         AS \"Fortnight before\",\n       (SELECT ROUND(SUM(n.value)) FROM net n WHERE (r.code IS NULL OR n.code = r.code)\n          AND n.day > date(latest.day, '-3 months')) AS \"Last 3 months\",\n       (SELECT ROUND(SUM(n.value)) FROM net n WHERE (r.code IS NULL OR n.code = r.code)\n          AND n.day > date(latest.day, '-12 months')) AS \"Last 12 months\",\n       (SELECT ROUND(SUM(h.value)) FROM held h WHERE r.code IS NULL OR h.code = r.code) AS \"Held\",\n       ROUND(100.0 * (SELECT SUM(h.value) FROM held h WHERE r.code IS NULL OR h.code = r.code)\n         / (SELECT SUM(h.value) FROM held h), 1) AS \"Share of what FPIs hold %\"\nFROM rows r, latest\nWHERE latest.day IS NOT NULL\nORDER BY r.position, \"Latest fortnight\" DESC"
         }
       ],
-      "description": "NSDL's fortnightly report of foreign portfolio investment by sector: what FPIs bought less sold of each sector's shares over a fortnight (green buying, red selling), and what they held at its end. The 22 sectors are the NSE's, the same ones the CAN SLIM page filters by.\n\n- **Latest fortnight** is the report dated in *Fortnight to*; NSDL publishes it a few days after the 15th and the month end. **Last 3 months** and **Last 12 months** add up the fortnights since.\n- **Held** is FPIs' equity in the sector at that day's prices (assets under custody); **Share of what FPIs hold** is its part of the 22 sectors together.\n- Equity only: the report's debt, hybrid, mutual fund and AIF columns, and its sovereign and other rows, are left out. Read with the other flows each evening; a report is final once out.",
+      "description": "NSDL's fortnightly report of foreign portfolio investment by sector: what FPIs bought less sold of each sector's shares over a fortnight (green buying, red selling), and what they held at its end. The 22 sectors are the NSE's, the same ones the CAN SLIM page filters by.\n\n- **Latest** is the report to the date on the first row; NSDL publishes it a few days after the 15th and the month end. **Before** is the report before it; **3 months** and **12 months** add up the fortnights of the last 3 and 12 months.\n- **Held** is FPIs' equity in the sector at that day's prices (assets under custody); **Share %** is its part of the 22 sectors together.\n- Equity only: the report's debt, hybrid, mutual fund and AIF columns, and its sovereign and other rows, are left out. Read with the other flows each evening; a report is final once out.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -849,8 +934,8 @@
             },
             "properties": [
               {
-                "id": "custom.width",
-                "value": 300
+                "id": "custom.minWidth",
+                "value": 180
               }
             ]
           },
@@ -873,6 +958,10 @@
                 "value": {
                   "type": "auto"
                 }
+              },
+              {
+                "id": "custom.width",
+                "value": 84
               }
             ]
           },
@@ -895,6 +984,78 @@
                 "value": {
                   "type": "auto"
                 }
+              },
+              {
+                "id": "displayName",
+                "value": "Share %"
+              },
+              {
+                "id": "custom.width",
+                "value": 74
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Latest fortnight"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Latest"
+              },
+              {
+                "id": "custom.width",
+                "value": 68
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Fortnight before"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Before"
+              },
+              {
+                "id": "custom.width",
+                "value": 68
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last 3 months"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "3 months"
+              },
+              {
+                "id": "custom.width",
+                "value": 84
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last 12 months"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "12 months"
+              },
+              {
+                "id": "custom.width",
+                "value": 92
               }
             ]
           }
@@ -906,99 +1067,14 @@
       }
     },
     {
-      "id": 11,
-      "type": "timeseries",
-      "title": "FPI net investment in equity a fortnight, by sector (₹ crore, NSDL)",
-      "gridPos": {
-        "x": 0,
-        "y": 56,
-        "w": 24,
-        "h": 12
-      },
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "stock-analyzer-sqlite"
-      },
-      "targets": [
-        {
-          "timeColumns": [
-            "time"
-          ],
-          "refId": "A",
-          "queryType": "table",
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "stock-analyzer-sqlite"
-          },
-          "rawQueryText": "SELECT CAST(strftime('%s', m.observed_on) AS INTEGER) AS time,\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0101' THEN m.value END)) AS \"Chemicals\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0102' THEN m.value END)) AS \"Construction Materials\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0103' THEN m.value END)) AS \"Metals & Mining\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0104' THEN m.value END)) AS \"Forest Materials\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0201' THEN m.value END)) AS \"Automobile and Auto Components\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0202' THEN m.value END)) AS \"Consumer Durables\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0203' THEN m.value END)) AS \"Textiles\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0204' THEN m.value END)) AS \"Media, Entertainment & Publication\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0205' THEN m.value END)) AS \"Realty\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0206' THEN m.value END)) AS \"Consumer Services\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0301' THEN m.value END)) AS \"Oil, Gas & Consumable Fuels\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0401' THEN m.value END)) AS \"Fast Moving Consumer Goods\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0501' THEN m.value END)) AS \"Financial Services\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0601' THEN m.value END)) AS \"Healthcare\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0701' THEN m.value END)) AS \"Construction\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0702' THEN m.value END)) AS \"Capital Goods\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0801' THEN m.value END)) AS \"Information Technology\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0901' THEN m.value END)) AS \"Services\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN1001' THEN m.value END)) AS \"Telecommunication\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN1101' THEN m.value END)) AS \"Power\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN1102' THEN m.value END)) AS \"Utilities\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN1201' THEN m.value END)) AS \"Diversified\"\nFROM market_series m\nWHERE m.series LIKE 'SECTOR_FPI_NET_%'\n  AND m.observed_on >= date($__from/1000, 'unixepoch', '-16 days')\nGROUP BY m.observed_on\nORDER BY 1",
-          "queryText": "SELECT CAST(strftime('%s', m.observed_on) AS INTEGER) AS time,\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0101' THEN m.value END)) AS \"Chemicals\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0102' THEN m.value END)) AS \"Construction Materials\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0103' THEN m.value END)) AS \"Metals & Mining\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0104' THEN m.value END)) AS \"Forest Materials\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0201' THEN m.value END)) AS \"Automobile and Auto Components\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0202' THEN m.value END)) AS \"Consumer Durables\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0203' THEN m.value END)) AS \"Textiles\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0204' THEN m.value END)) AS \"Media, Entertainment & Publication\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0205' THEN m.value END)) AS \"Realty\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0206' THEN m.value END)) AS \"Consumer Services\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0301' THEN m.value END)) AS \"Oil, Gas & Consumable Fuels\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0401' THEN m.value END)) AS \"Fast Moving Consumer Goods\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0501' THEN m.value END)) AS \"Financial Services\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0601' THEN m.value END)) AS \"Healthcare\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0701' THEN m.value END)) AS \"Construction\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0702' THEN m.value END)) AS \"Capital Goods\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0801' THEN m.value END)) AS \"Information Technology\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN0901' THEN m.value END)) AS \"Services\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN1001' THEN m.value END)) AS \"Telecommunication\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN1101' THEN m.value END)) AS \"Power\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN1102' THEN m.value END)) AS \"Utilities\",\n       ROUND(SUM(CASE WHEN m.series = 'SECTOR_FPI_NET_IN1201' THEN m.value END)) AS \"Diversified\"\nFROM market_series m\nWHERE m.series LIKE 'SECTOR_FPI_NET_%'\n  AND m.observed_on >= date($__from/1000, 'unixepoch', '-16 days')\nGROUP BY m.observed_on\nORDER BY 1"
-        }
-      ],
-      "description": "Each fortnight's FPI equity buying less selling, stacked by sector: buying above the line, selling below it, so a bar's height above or below shows how one-sided a fortnight was and the colours show where it went. Click a sector in the legend to show it alone (ctrl/cmd-click to add more); the legend's total is over the time range picked.",
-      "fieldConfig": {
-        "defaults": {
-          "unit": "locale",
-          "decimals": 0,
-          "custom": {
-            "lineWidth": 1,
-            "fillOpacity": 80,
-            "showPoints": "never",
-            "spanNulls": true,
-            "drawStyle": "bars",
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            },
-            "barWidthFactor": 0.8,
-            "thresholdsStyle": {
-              "mode": "line"
-            }
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "transparent",
-                "value": null
-              },
-              {
-                "color": "text",
-                "value": 0
-              }
-            ]
-          },
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "right",
-          "showLegend": true,
-          "calcs": [
-            "sum"
-          ],
-          "sortBy": "Total",
-          "sortDesc": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
       "id": 12,
       "type": "table",
-      "title": "FII and DII holdings by sector, the latest quarter: an estimate from the companies' shareholding (₹ crore)",
+      "title": "FII and DII holdings by sector, the latest quarter: an estimate (₹ crore)",
       "gridPos": {
-        "x": 0,
-        "y": 68,
-        "w": 24,
-        "h": 18
+        "h": 18,
+        "w": 12,
+        "x": 12,
+        "y": 40
       },
       "datasource": {
         "type": "frser-sqlite-datasource",
@@ -1015,11 +1091,11 @@
             "type": "frser-sqlite-datasource",
             "uid": "stock-analyzer-sqlite"
           },
-          "rawQueryText": "WITH counts AS (SELECT period, COUNT(*) AS n FROM company_holding GROUP BY period),\nquarter AS (\n  SELECT period AS q, substr(date(period || '-01', '-3 months'), 1, 7) AS before\n  FROM counts WHERE n * 2 >= (SELECT MAX(n) FROM counts) ORDER BY period DESC LIMIT 1),\nheld AS (\n  SELECT v.sector, p.market_cap_cr AS cap, h.fiis, h.diis, b.fiis AS fiis_before, b.diis AS diis_before\n  FROM quarter\n  JOIN company_holding h ON h.period = quarter.q\n  JOIN company_holding b ON b.instrument_id = h.instrument_id AND b.period = quarter.before\n  JOIN company_profile p ON p.instrument_id = h.instrument_id\n  JOIN v_instrument_sector v ON v.instrument_id = h.instrument_id\n  WHERE p.market_cap_cr > 0 AND h.fiis IS NOT NULL AND b.fiis IS NOT NULL AND h.diis IS NOT NULL AND b.diis IS NOT NULL\n    AND v.sector <> 'Unclassified')\nSELECT sector AS \"Sector\",\n       (SELECT q FROM quarter) AS \"Quarter\",\n       COUNT(*) AS \"Companies\",\n       ROUND(SUM(cap)) AS \"Market value\",\n       ROUND(100.0 * SUM(cap * fiis / 100) / SUM(cap), 2) AS \"FII held %\",\n       ROUND(100.0 * SUM(cap * (fiis - fiis_before) / 100) / SUM(cap), 2) AS \"FII change, points\",\n       ROUND(SUM(cap * (fiis - fiis_before) / 100)) AS \"FII bought less sold (estimate)\",\n       ROUND(100.0 * SUM(cap * diis / 100) / SUM(cap), 2) AS \"DII held %\",\n       ROUND(100.0 * SUM(cap * (diis - diis_before) / 100) / SUM(cap), 2) AS \"DII change, points\",\n       ROUND(SUM(cap * (diis - diis_before) / 100)) AS \"DII bought less sold (estimate)\"\nFROM held GROUP BY sector ORDER BY SUM(cap) DESC",
-          "queryText": "WITH counts AS (SELECT period, COUNT(*) AS n FROM company_holding GROUP BY period),\nquarter AS (\n  SELECT period AS q, substr(date(period || '-01', '-3 months'), 1, 7) AS before\n  FROM counts WHERE n * 2 >= (SELECT MAX(n) FROM counts) ORDER BY period DESC LIMIT 1),\nheld AS (\n  SELECT v.sector, p.market_cap_cr AS cap, h.fiis, h.diis, b.fiis AS fiis_before, b.diis AS diis_before\n  FROM quarter\n  JOIN company_holding h ON h.period = quarter.q\n  JOIN company_holding b ON b.instrument_id = h.instrument_id AND b.period = quarter.before\n  JOIN company_profile p ON p.instrument_id = h.instrument_id\n  JOIN v_instrument_sector v ON v.instrument_id = h.instrument_id\n  WHERE p.market_cap_cr > 0 AND h.fiis IS NOT NULL AND b.fiis IS NOT NULL AND h.diis IS NOT NULL AND b.diis IS NOT NULL\n    AND v.sector <> 'Unclassified')\nSELECT sector AS \"Sector\",\n       (SELECT q FROM quarter) AS \"Quarter\",\n       COUNT(*) AS \"Companies\",\n       ROUND(SUM(cap)) AS \"Market value\",\n       ROUND(100.0 * SUM(cap * fiis / 100) / SUM(cap), 2) AS \"FII held %\",\n       ROUND(100.0 * SUM(cap * (fiis - fiis_before) / 100) / SUM(cap), 2) AS \"FII change, points\",\n       ROUND(SUM(cap * (fiis - fiis_before) / 100)) AS \"FII bought less sold (estimate)\",\n       ROUND(100.0 * SUM(cap * diis / 100) / SUM(cap), 2) AS \"DII held %\",\n       ROUND(100.0 * SUM(cap * (diis - diis_before) / 100) / SUM(cap), 2) AS \"DII change, points\",\n       ROUND(SUM(cap * (diis - diis_before) / 100)) AS \"DII bought less sold (estimate)\"\nFROM held GROUP BY sector ORDER BY SUM(cap) DESC"
+          "rawQueryText": "WITH counts AS (SELECT period, COUNT(*) AS n FROM company_holding GROUP BY period),\nquarter AS (\n  SELECT period AS q, substr(date(period || '-01', '-3 months'), 1, 7) AS before\n  FROM counts WHERE n * 2 >= (SELECT MAX(n) FROM counts) ORDER BY period DESC LIMIT 1),\nheld AS (\n  SELECT v.sector, p.market_cap_cr AS cap, h.fiis, h.diis, b.fiis AS fiis_before, b.diis AS diis_before\n  FROM quarter\n  JOIN company_holding h ON h.period = quarter.q\n  JOIN company_holding b ON b.instrument_id = h.instrument_id AND b.period = quarter.before\n  JOIN company_profile p ON p.instrument_id = h.instrument_id\n  JOIN v_instrument_sector v ON v.instrument_id = h.instrument_id\n  WHERE p.market_cap_cr > 0 AND h.fiis IS NOT NULL AND b.fiis IS NOT NULL AND h.diis IS NOT NULL AND b.diis IS NOT NULL\n    AND v.sector <> 'Unclassified')\nSELECT sector AS \"Sector\",\n       ROUND(100.0 * SUM(cap * fiis / 100) / SUM(cap), 2) AS \"FII held %\",\n       ROUND(100.0 * SUM(cap * (fiis - fiis_before) / 100) / SUM(cap), 2) AS \"FII change, points\",\n       ROUND(SUM(cap * (fiis - fiis_before) / 100)) AS \"FII bought less sold (estimate)\",\n       ROUND(100.0 * SUM(cap * diis / 100) / SUM(cap), 2) AS \"DII held %\",\n       ROUND(100.0 * SUM(cap * (diis - diis_before) / 100) / SUM(cap), 2) AS \"DII change, points\",\n       ROUND(SUM(cap * (diis - diis_before) / 100)) AS \"DII bought less sold (estimate)\",\n       ROUND(SUM(cap)) AS \"Market value\",\n       COUNT(*) AS \"Companies\",\n       (SELECT q FROM quarter) AS \"Quarter\"\nFROM held GROUP BY sector ORDER BY SUM(cap) DESC",
+          "queryText": "WITH counts AS (SELECT period, COUNT(*) AS n FROM company_holding GROUP BY period),\nquarter AS (\n  SELECT period AS q, substr(date(period || '-01', '-3 months'), 1, 7) AS before\n  FROM counts WHERE n * 2 >= (SELECT MAX(n) FROM counts) ORDER BY period DESC LIMIT 1),\nheld AS (\n  SELECT v.sector, p.market_cap_cr AS cap, h.fiis, h.diis, b.fiis AS fiis_before, b.diis AS diis_before\n  FROM quarter\n  JOIN company_holding h ON h.period = quarter.q\n  JOIN company_holding b ON b.instrument_id = h.instrument_id AND b.period = quarter.before\n  JOIN company_profile p ON p.instrument_id = h.instrument_id\n  JOIN v_instrument_sector v ON v.instrument_id = h.instrument_id\n  WHERE p.market_cap_cr > 0 AND h.fiis IS NOT NULL AND b.fiis IS NOT NULL AND h.diis IS NOT NULL AND b.diis IS NOT NULL\n    AND v.sector <> 'Unclassified')\nSELECT sector AS \"Sector\",\n       ROUND(100.0 * SUM(cap * fiis / 100) / SUM(cap), 2) AS \"FII held %\",\n       ROUND(100.0 * SUM(cap * (fiis - fiis_before) / 100) / SUM(cap), 2) AS \"FII change, points\",\n       ROUND(SUM(cap * (fiis - fiis_before) / 100)) AS \"FII bought less sold (estimate)\",\n       ROUND(100.0 * SUM(cap * diis / 100) / SUM(cap), 2) AS \"DII held %\",\n       ROUND(100.0 * SUM(cap * (diis - diis_before) / 100) / SUM(cap), 2) AS \"DII change, points\",\n       ROUND(SUM(cap * (diis - diis_before) / 100)) AS \"DII bought less sold (estimate)\",\n       ROUND(SUM(cap)) AS \"Market value\",\n       COUNT(*) AS \"Companies\",\n       (SELECT q FROM quarter) AS \"Quarter\"\nFROM held GROUP BY sector ORDER BY SUM(cap) DESC"
         }
       ],
-      "description": "**An estimate**, worked out here, not reported by anyone: NSDL reports FPIs by sector, but nobody reports domestic institutions that way. Each company's shareholding pattern (from its screener.in page) gives the share FIIs and DIIs held at the end of the latest quarter most companies have filed (*Quarter*) and the one before.\n\n- **held %** is the sector's FII or DII share weighted by each company's market value; **change, points** how much that moved over the quarter.\n- **bought less sold (estimate)** is each company's change in share times its market value, added up: roughly what changed hands, at today's prices rather than the quarter's.\n- Only companies whose page has been read, with both quarters filed; Unclassified ones are left out. FIIs here are the companies' own category (FPIs and others), so they will not match NSDL's figures above.",
+      "description": "**An estimate**, worked out here, not reported by anyone: NSDL reports FPIs by sector, but nobody reports domestic institutions that way. Each company's shareholding pattern (from its screener.in page) gives the share FIIs and DIIs held at the end of the latest quarter most companies have filed (*Quarter*) and the one before.\n\n- **FII %** and **DII %** are the sector's FII and DII share held, weighted by each company's market value; **chg** how many points that moved over the quarter.\n- **net**, bought less sold (an estimate), is each company's change in share times its market value, added up: roughly what changed hands, at today's prices rather than the quarter's.\n- **Mkt value** is the market value of the sector's companies counted, **Cos** their number.\n- Only companies whose page has been read, with both quarters filed; Unclassified ones are left out. FIIs here are the companies' own category (FPIs and others), so they will not match NSDL's figures above.",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -1057,8 +1133,8 @@
             },
             "properties": [
               {
-                "id": "custom.width",
-                "value": 300
+                "id": "custom.minWidth",
+                "value": 150
               }
             ]
           },
@@ -1075,6 +1151,14 @@
               {
                 "id": "unit",
                 "value": "none"
+              },
+              {
+                "id": "displayName",
+                "value": "FII %"
+              },
+              {
+                "id": "custom.width",
+                "value": 52
               }
             ]
           },
@@ -1091,6 +1175,14 @@
               {
                 "id": "unit",
                 "value": "none"
+              },
+              {
+                "id": "displayName",
+                "value": "DII %"
+              },
+              {
+                "id": "custom.width",
+                "value": 52
               }
             ]
           },
@@ -1129,6 +1221,14 @@
                     }
                   ]
                 }
+              },
+              {
+                "id": "displayName",
+                "value": "FII chg"
+              },
+              {
+                "id": "custom.width",
+                "value": 64
               }
             ]
           },
@@ -1167,6 +1267,14 @@
                     }
                   ]
                 }
+              },
+              {
+                "id": "displayName",
+                "value": "DII chg"
+              },
+              {
+                "id": "custom.width",
+                "value": 66
               }
             ]
           },
@@ -1197,6 +1305,14 @@
                     }
                   ]
                 }
+              },
+              {
+                "id": "displayName",
+                "value": "FII net"
+              },
+              {
+                "id": "custom.width",
+                "value": 66
               }
             ]
           },
@@ -1227,6 +1343,58 @@
                     }
                   ]
                 }
+              },
+              {
+                "id": "displayName",
+                "value": "DII net"
+              },
+              {
+                "id": "custom.width",
+                "value": 66
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Market value"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Mkt value"
+              },
+              {
+                "id": "custom.width",
+                "value": 84
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Companies"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cos"
+              },
+              {
+                "id": "custom.width",
+                "value": 50
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Quarter"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
               }
             ]
           }

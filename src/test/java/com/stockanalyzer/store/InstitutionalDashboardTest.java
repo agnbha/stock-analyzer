@@ -210,7 +210,27 @@ class InstitutionalDashboardTest {
     }
 
     @Test
-    @DisplayName("FPI equity by sector: all 22 first with the report's date, then each sector, most bought first")
+    @DisplayName("the layout: debt beside the fortnight's sectors, and the two sector tables side by side, halves of a row")
+    void sideBySide() throws IOException {
+        Map<Integer, JsonNode> at = new LinkedHashMap<>();
+        dashboard(PAGE).path("panels").forEach(p -> at.put(p.path("id").asInt(), p.path("gridPos")));
+        assertEquals(List.of(1, 90, 2, 4, 5, 6, 11, 7, 10, 12), List.copyOf(at.keySet()));
+        for (List<Integer> pair : List.of(List.of(6, 11), List.of(10, 12))) {
+            JsonNode left = at.get(pair.get(0));
+            JsonNode right = at.get(pair.get(1));
+            assertEquals(List.of(0, 12, 12, 12), List.of(left.path("x").asInt(), left.path("w").asInt(),
+                    right.path("x").asInt(), right.path("w").asInt()), "panels " + pair + " take half each");
+            assertEquals(left.path("y").asInt(), right.path("y").asInt(), "panels " + pair + " on one row");
+            assertEquals(left.path("h").asInt(), right.path("h").asInt(), "panels " + pair + " are as tall");
+        }
+        assertEquals(at.get(6).path("y").asInt() + at.get(6).path("h").asInt(), at.get(7).path("y").asInt(),
+                "the index futures follow the charts with no gap");
+        assertEquals(at.get(7).path("y").asInt() + at.get(7).path("h").asInt(), at.get(10).path("y").asInt(),
+                "the sector tables follow the index futures with no gap");
+    }
+
+    @Test
+    @DisplayName("FPI equity by sector: all 22 first, naming the report's date, then each sector, most bought first")
     void bySector() throws IOException {
         // Financial Services (IN0501) and Chemicals (IN0101); the other sectors have no readings.
         store("SECTOR_FPI_NET_IN0501", "2025-11-15=-900", "2025-11-30=100", "2026-08-15=-50", "2026-08-31=200",
@@ -223,8 +243,7 @@ class InstitutionalDashboardTest {
 
         assertEquals(23, rows.size(), "all 22, then every sector, with readings or not");
         Map<String, Object> all = rows.getFirst();
-        assertEquals("All 22 sectors", all.get("Sector"));
-        assertEquals("15 Nov 2026", all.get("Fortnight to"), "the date once, on the first row");
+        assertEquals("All 22 sectors to 15 Nov 2026", all.get("Sector"), "the report's date once, on the first row");
         assertEquals(940.0, number(all, "Latest fortnight"));
         assertEquals(-260.0, number(all, "Fortnight before"));
         assertEquals(8000.0, number(all, "Held"), "6000 + 2000");
@@ -232,7 +251,6 @@ class InstitutionalDashboardTest {
 
         Map<String, Object> financial = rows.get(1);
         assertEquals("Financial Services", financial.get("Sector"), "the most bought in the latest fortnight first");
-        assertEquals("", financial.get("Fortnight to"), "text, never null: a null in a text column breaks the table");
         assertEquals(1000.0, number(financial, "Latest fortnight"));
         assertEquals(-300.0, number(financial, "Fortnight before"));
         assertEquals(900.0, number(financial, "Last 3 months"), "31 Aug to 15 Nov: 15 Aug is three months back");
