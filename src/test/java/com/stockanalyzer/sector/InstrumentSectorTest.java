@@ -68,6 +68,25 @@ class InstrumentSectorTest {
                 + "Unclassified");
     }
 
+    private void save(String symbol, String exchange, String classification, double marketCapCr) {
+        profiles.save(instruments.findOrCreate(symbol, exchange, "CASH"), new CompanyProfile(null, classification,
+                marketCapCr, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, List.of(), List.of(), List.of(), List.of()), 1_000);
+    }
+
+    @Test
+    @DisplayName("a sector's listings above a market capitalisation: not the smaller ones, nor another sector's")
+    void listingsInSector() {
+        save("LOOM", "NSE", "Garments & Apparels", 4_000);
+        save("SPINNER", "BSE", "Other Textile Products", 1_001);
+        save("TAILOR", "NSE", "Garments & Apparels", 1_000);
+        save("BANKER", "NSE", "Private Sector Bank", 9_000);
+
+        assertEquals(java.util.Set.of("LOOM@NSE", "SPINNER@BSE"),
+                profiles.listingsInSector("Textiles", "CASH", 1_000));
+        assertEquals(java.util.Set.of(), profiles.listingsInSector("Textile", "CASH", 1_000));
+    }
+
     @Test
     @DisplayName("a page read again with another classification moves the company to that sector")
     void reread() {

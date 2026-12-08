@@ -707,6 +707,15 @@ public final class AppConfig {
         return Double.parseDouble(get("canslim.market.min.market.cap.cr", "1000"));
     }
 
+    /** Sectors whose every company above the market-cap floor a market scan scores, whatever its rank. Separated by
+     * semicolons, since a sector's name can hold a comma. */
+    public List<String> canSlimMarketFullSectors() {
+        return java.util.Arrays.stream(get("canslim.market.full.sectors", "").split(";"))
+                .map(String::trim)
+                .filter(value -> !value.isEmpty())
+                .toList();
+    }
+
     public int canSlimMarketKeepRuns() {
         return Integer.parseInt(get("canslim.market.keep.runs", "30"));
     }

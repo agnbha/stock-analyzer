@@ -1,8 +1,10 @@
 package com.stockanalyzer.canslim;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * The "L" of CAN SLIM as a 1-99 percentile, like IBD's RS rating: 99 means the
@@ -35,5 +37,18 @@ public final class RelativeStrength {
             ratings.put(entry.getKey(), (int) Math.round(1 + 98.0 * beaten / (n - 1)));
         }
         return ratings;
+    }
+
+    /**
+     * The rating a stock would have if it joined the field, for one shown beside the field without moving anybody
+     * else's rating. Null without a weighted return, or with nothing to rank against.
+     */
+    public static Integer against(Double weightedReturn, Collection<Double> field) {
+        List<Double> known = field.stream().filter(Objects::nonNull).toList();
+        if (weightedReturn == null || known.isEmpty()) {
+            return null;
+        }
+        long beaten = known.stream().filter(other -> other < weightedReturn).count();
+        return (int) Math.round(1 + 98.0 * beaten / known.size());
     }
 }

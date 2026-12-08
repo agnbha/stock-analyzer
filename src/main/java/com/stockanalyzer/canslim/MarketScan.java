@@ -2,6 +2,7 @@ package com.stockanalyzer.canslim;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The whole-market part of a scan: every listed symbol to price, and the rules for which of them
@@ -26,16 +27,32 @@ import java.util.List;
  *                          at or below the floor is remembered and dropped from the ranking
  * @param rejectDays        how long a listing that Groww refused (an unknown symbol, or no bars at all) is left
  *                          unasked before it is tried again; 0 asks about every listing every scan
+ * @param inFull            listings, as {@code SYMBOL@EXCHANGE}, scored whatever their rank: the companies above
+ *                          the market-cap floor in the sectors asked to be listed in full. One that does not
+ *                          meet the ranking's own tests (history, price, turnover) is rated against the field
+ *                          without joining it, and is never given a buy signal
  */
 public record MarketScan(List<MarketListing> listings, int minSessions, double minPrice, double minTurnover,
                          int maxStaleDays, int fundamentalsMinRs, int keepRuns, double minMarketCapCr,
-                         int rejectDays) {
+                         int rejectDays, Set<String> inFull) {
+
+    /** A scan that lists no sector in full. */
+    public MarketScan(List<MarketListing> listings, int minSessions, double minPrice, double minTurnover,
+                      int maxStaleDays, int fundamentalsMinRs, int keepRuns, double minMarketCapCr,
+                      int rejectDays) {
+        this(listings, minSessions, minPrice, minTurnover, maxStaleDays, fundamentalsMinRs, keepRuns,
+                minMarketCapCr, rejectDays, Set.of());
+    }
 
     /** A scan that remembers nothing it was refused. */
     public MarketScan(List<MarketListing> listings, int minSessions, double minPrice, double minTurnover,
                       int maxStaleDays, int fundamentalsMinRs, int keepRuns, double minMarketCapCr) {
         this(listings, minSessions, minPrice, minTurnover, maxStaleDays, fundamentalsMinRs, keepRuns,
                 minMarketCapCr, 0);
+    }
+
+    boolean listedInFull(String symbol, String exchange) {
+        return inFull.contains(symbol + "@" + exchange);
     }
 
     /** True when the figure is known and does not clear the floor. An unknown one is not "below". */

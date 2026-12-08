@@ -8,7 +8,9 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Types;
 import java.time.YearMonth;
+import java.util.LinkedHashSet;
 import java.util.Optional;
+import java.util.Set;
 
 public final class SqliteCompanyProfileRepository implements CompanyProfileRepository {
 
@@ -27,6 +29,30 @@ public final class SqliteCompanyProfileRepository implements CompanyProfileRepos
 
     public SqliteCompanyProfileRepository(Database database) {
         this.database = database;
+    }
+
+    @Override
+    public Set<String> listingsInSector(String sector, String segment, double aboveMarketCapCr) {
+        return database.read(connection -> {
+            try (PreparedStatement query = connection.prepareStatement("""
+                    SELECT i.symbol || '@' || i.exchange
+                    FROM company_profile p
+                    JOIN instrument i ON i.id = p.instrument_id
+                    JOIN sector s ON s.code = p.sector_code
+                    WHERE s.name = ? AND i.segment = ? AND p.market_cap_cr > ?
+                    ORDER BY i.symbol""")) {
+                query.setString(1, sector);
+                query.setString(2, segment);
+                query.setDouble(3, aboveMarketCapCr);
+                Set<String> listings = new LinkedHashSet<>();
+                try (ResultSet rows = query.executeQuery()) {
+                    while (rows.next()) {
+                        listings.add(rows.getString(1));
+                    }
+                }
+                return listings;
+            }
+        });
     }
 
     @Override
