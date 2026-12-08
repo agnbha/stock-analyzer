@@ -238,7 +238,7 @@ the generic one they stand for (`UP` is `BULLISH`, `DOWN` is `BEARISH`, `LEVEL` 
 stored without a symbol until you give it one with `chartnotes assign`. `grafana.db.path` says where Grafana's database
 is (under Docker, point it at a copy). The *notes written on the charts* table on Candles and Calls lists them.
 A note given its symbol by hand is drawn on every chart that draws notes; `chartnotes draw` keeps one symbol's to the
-dashboards you name (`overview`, `candles`, `reasons`, `trend`, `canslim`), and
+dashboards you name (`overview`, `candles`, `reasons`, `trend`, `canslim`, `wedgepop`), and
 `chartnotes draw` with no symbol lists the ones kept so.
 
 ### Part 6 - dashboards
@@ -291,6 +291,17 @@ symbols first, and `--top N` sets how many of the strongest by RS the report lis
 The **CAN SLIM** dashboard shows the market, both lists, and each stock's daily
 chart with its pivot. The rules, the thresholds and what is approximated are in
 [docs/CANSLIM.md](docs/CANSLIM.md).
+
+### Wedge Pop
+
+```bash
+java $JOPTS -cp $CP com.stockanalyzer.WedgePopMain scan          # after CanSlimMain scan --market has stored the bars
+java $JOPTS -cp $CP com.stockanalyzer.WedgePopMain scan --all    # list every stock with something to show
+```
+
+Oliver Kell's Wedge Pop, read from the daily bars held for every stock that trades enough: the stocks near a wedge's
+pivot, the pops of the last 10 sessions, the ones in the buy range, the sell signals, and each pop's expected top. The
+nightly `evening.sh` runs it after the CAN SLIM scan. Rules and thresholds: [docs/WEDGEPOP.md](docs/WEDGEPOP.md).
 
 ### The original ML growth report
 

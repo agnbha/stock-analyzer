@@ -13,6 +13,7 @@
 #   7. CAN SLIM scan           - needs the day's closing daily bar, so after the close
 #   8. Market Watch            - the indices' members and own bars, the span of bars the scan's 400 days leave
 #                                short, and the market's breadth
+#   9. Wedge Pop               - reads every stock's daily bars, so after the scan and Market Watch have stored them
 #
 # Every step is idempotent. If the daemon already reconciled the session, step 1
 # finds nothing missing and does nothing; if the daemon never ran, step 1 is what
@@ -92,5 +93,8 @@ run_step "CAN SLIM scan" com.stockanalyzer.CanSlimMain scan --market
 # the scan, which has just read 400 days of every listed stock: the first run reads about 2,800 stocks (some 25
 # minutes); later nights only the newly listed, and ten requests for the indices.
 run_step "Market Watch: members, bars, breadth" com.stockanalyzer.CanSlimMain marketwatch
+# Wedge Pop: Oliver Kell's pattern, read from the daily bars the two steps above have just stored, for every stock that
+# trades enough. Only the database: no broker, no website, a minute or so.
+run_step "Wedge Pop scan" com.stockanalyzer.WedgePopMain scan
 
 finish
