@@ -774,24 +774,24 @@ class MarketWatchDashboardTest {
         // NEWLY has no year behind it). Over the last ten: OUTSIDE alone, three days of all three, OUTSIDE alone, three
         // of ONE's new lows against OUTSIDE's new highs, and the two of them up.
         Map<String, Object> market = rows.get(0);
-        assertEquals(Arrays.asList(format(days.get(288)), 2, 1.6, 2, 0, "None", "1 with more highs", 2, ""),
+        assertEquals(Arrays.asList(format(days.get(288)), 2, 1.6, 2, 0, "None", "1 highs", 2, ""),
                 Arrays.asList(market.get("As of"), market.get("Net new highs"), market.get("10-day average"),
                         market.get("New 52-week highs"), market.get("New 52-week lows"), market.get("Bias"),
                         market.get("Sessions in a row"), market.get("Members counted"), market.get("Index RSI (14)")),
                 "the whole market is no index: no RSI");
         Map<String, Object> up = rows.get(1);
-        assertEquals(Arrays.asList(format(days.get(283)), 1, 0.4, 1, 0, "Positive bias", "4 with more highs", 1),
+        assertEquals(Arrays.asList(format(days.get(283)), 1, 0.4, 1, 0, "Positive", "4 highs", 1),
                 Arrays.asList(up.get("As of"), up.get("Net new highs"), up.get("10-day average"), up.get("New 52-week highs"),
                         up.get("New 52-week lows"), up.get("Bias"), up.get("Sessions in a row"), up.get("Members counted")));
         Map<String, Object> test = rows.get(2);
-        assertEquals(Arrays.asList(format(days.get(288)), 1, 0.2, "None", "1 with more highs"),
+        assertEquals(Arrays.asList(format(days.get(288)), 1, 0.2, "None", "1 highs"),
                 Arrays.asList(test.get("As of"), test.get("Net new highs"), test.get("10-day average"), test.get("Bias"),
                         test.get("Sessions in a row")));
     }
 
     private static String format(LocalDate day) {
         return day.getDayOfMonth() + " " + day.getMonth().getDisplayName(java.time.format.TextStyle.SHORT,
-                java.util.Locale.ENGLISH) + " " + day.getYear();
+                java.util.Locale.ENGLISH);
     }
 
     @Test
@@ -939,8 +939,8 @@ class MarketWatchDashboardTest {
         int below = at.get(7).path("y").asInt() + at.get(7).path("h").asInt();
         // Left and right panel of each row, top to bottom: the averages table and chart, the net new highs table and
         // chart, then the advances a session and today's a minute at a time.
-        // The net new highs table has ten columns, so it takes a little more than half of its row.
-        for (List<Integer> pair : List.of(List.of(5, 8, 12), List.of(2, 3, 15), List.of(10, 11, 12))) {
+        // Every pair halves its row.
+        for (List<Integer> pair : List.of(List.of(5, 8, 12), List.of(2, 3, 12), List.of(10, 11, 12))) {
             int split = pair.get(2);
             JsonNode left = at.get(pair.get(0));
             JsonNode right = at.get(pair.get(1));
