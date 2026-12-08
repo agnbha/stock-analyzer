@@ -45,7 +45,12 @@ used.
      (`spread.shrink`) their widest in the ten sessions up to the low;
    - the **pivot**, the highest high since the low, stands no more than 5% above the higher EMA
      (`pivot.over.ema.pct`): it formed against the averages, not above them;
-   - the wedge from its low to its pivot is no more than 25% deep (`max.depth.pct`).
+   - the wedge from its low to its pivot is no more than 25% deep (`max.depth.pct`);
+   - volume has dried up: the average daily volume from the day after the low to the wedge's last day is no more
+     than the average of the 50 sessions before the low (`dry.up.volume.ratio`, 1.0). The description mentions volume
+     only for the pop; a quiet consolidation before a loud pop is how chart readers usually see it, and the
+     near-pivot reason says how quiet (for example "on 0.62x the volume before the low"). A wedge that stops being
+     quiet stops being a wedge, so a pop out of it is not counted either.
 3. **The pop.** "Enter on a strong price bar with increased volume when the stock breaks through the pivot." It is
    the first close that is all of these:
    - above the pivot and above both EMAs;
@@ -89,7 +94,7 @@ the sell signals.
 
 The Sector box narrows the tiles and lists, as on CAN SLIM.
 
-The chart shows the stock's daily candles and both EMAs, with these marks:
+The chart shows the stock's daily candles, each day's volume along its bottom, and both EMAs, with these marks:
 
 - each wedge as a yellow box from its low to the day before the pop, with the pivot on top;
 - the pop;
@@ -101,7 +106,8 @@ A wedge still forming near its pivot is drawn up to the latest bar, with its exp
 Under the chart, on the same dates, the volume panel draws each day's volume (dark green on an up day, dark red on a
 down day, bright green on a pop day) with its 50-day average and a dashed line at 1.4 times it, the volume a close
 through the pivot needs to count as a pop. A pop day's bar reaches the dashed line; a quiet wedge's bars sit under
-the average. The table under them lists every pop found in the bars held and how each ended.
+the average. Buttons under them open the stock on Stock Trend, Company Details and Announcements, and the table
+under those lists every pop found in the bars held and how each ended.
 
 ## Storage
 

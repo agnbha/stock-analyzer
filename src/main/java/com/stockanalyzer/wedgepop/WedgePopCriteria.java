@@ -14,6 +14,8 @@ package com.stockanalyzer.wedgepop;
  * @param spreadShrink       and their gap then must be at most this fraction of their widest around the low: they tighten
  * @param pivotOverEmaPct    the pivot may stand at most this far above the higher EMA, in percent: it formed against them
  * @param maxDepthPct        the wedge, from its low to its pivot, at most this deep, in percent: a tight range
+ * @param dryUpVolumeRatio   the wedge's average volume, from the day after its low to its last day, at most this many
+ *                           times the 50-day average before the low: volume dries up while it consolidates
  * @param popVolumeRatio     the pop's volume against the 50-day average: "increased volume"
  * @param popClosePosition   where in the day's range the pop closes, 0 the low and 1 the high: "a strong price bar"
  * @param recentPopSessions  a pop is recent for this many sessions, and can be bought in them
@@ -23,11 +25,11 @@ package com.stockanalyzer.wedgepop;
  */
 public record WedgePopCriteria(int lowWindow, int minRetreat, int priorWindow, double minDeclinePct,
                                double maxEmaSpreadPct, double spreadShrink, double pivotOverEmaPct,
-                               double maxDepthPct, double popVolumeRatio, double popClosePosition,
+                               double maxDepthPct, double dryUpVolumeRatio, double popVolumeRatio, double popClosePosition,
                                int recentPopSessions, int recentSellSessions, double nearPivotPct,
                                double buyRangePct) {
 
     public static WedgePopCriteria defaults() {
-        return new WedgePopCriteria(30, 2, 60, 15, 3, 0.6, 5, 25, 1.4, 0.5, 10, 5, 5, 5);
+        return new WedgePopCriteria(30, 2, 60, 15, 3, 0.6, 5, 25, 1.0, 1.4, 0.5, 10, 5, 5, 5);
     }
 }

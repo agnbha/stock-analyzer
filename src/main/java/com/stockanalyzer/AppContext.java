@@ -779,6 +779,7 @@ public final class AppContext implements AutoCloseable {
                 config.wedgePop("spread.shrink", d.spreadShrink()),
                 config.wedgePop("pivot.over.ema.pct", d.pivotOverEmaPct()),
                 config.wedgePop("max.depth.pct", d.maxDepthPct()),
+                config.wedgePop("dry.up.volume.ratio", d.dryUpVolumeRatio()),
                 config.wedgePop("pop.volume.ratio", d.popVolumeRatio()),
                 config.wedgePop("pop.close.position", d.popClosePosition()),
                 (int) config.wedgePop("recent.pop.sessions", d.recentPopSessions()),
