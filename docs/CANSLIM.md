@@ -78,6 +78,14 @@ percentile of the *market*, not of a hand-picked field.
    429, and at most `canslim.fundamentals.max.pages.per.run` (60, about 12 minutes) in a scan. The
    first scans therefore fill in over several nights: holdings and the universe first, then the
    leaders, strongest RS first. Until a leader's page has been read its C, A and I show '?'.
+   **Sectors listed in full.** `canslim.market.full.sectors` (semicolon-separated, as table `sector`
+   spells them; `Textiles`) names sectors to be seen whole: every company the company pages read so far
+   put in one of them, above the market-cap floor, is scored **whatever its RS rating**, and its page is
+   read for C, A and I after the leaders' (within the same page budget). The rules for a buy do not
+   change - below RS 80, or without C and A passing, there is no signal. A company that would not have
+   been ranked (short history, low price, thin trading) is rated against the field without joining it, so
+   nobody else's rating moves, and is never given a buy signal. A company whose page the daily sweep
+   has not read yet appears once it has.
 6. **Report.** The usual signals, then the strongest stocks by RS rating, strongest first (`--top
    N`, 50 by default). The CAN SLIM dashboard's last table is ordered the same way. The report says how many
    listings are in the RS field, how many are selected, and how many are not yet checked.

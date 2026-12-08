@@ -476,6 +476,68 @@ class CanSlimServiceTest {
                 .collect(java.util.stream.Collectors.toSet()));
     }
 
+    private static MarketScan inFull(MarketScan scan, String... symbols) {
+        return new MarketScan(scan.listings(), scan.minSessions(), scan.minPrice(), scan.minTurnover(),
+                scan.maxStaleDays(), scan.fundamentalsMinRs(), scan.keepRuns(), scan.minMarketCapCr(),
+                scan.rejectDays(), java.util.Arrays.stream(symbols).map(s -> s + "@NSE")
+                .collect(java.util.stream.Collectors.toSet()));
+    }
+
+    @Test
+    @DisplayName("a listing asked for in full is scored whatever its rank, and one outside the field moves no rating")
+    void listedInFull() {
+        Map<String, Double> poor = new java.util.HashMap<>(WEAK);
+        poor.put(ScreenerRatios.MARKET_CAP, 5000.0);
+        CanSlimReport report = marketService(Map.of("500001", withCap(5000), "MID", poor,
+                "WEAK", withCap(800), "THIN", withCap(5000)))
+                .scan("q", inFull(wholeMarket(5, 80), "MID", "WEAK", "THIN"));
+
+        assertEquals(java.util.Set.of("BSEONLY", "MID", "WEAK", "THIN"), report.scores().stream()
+                .map(CanSlimScore::symbol).collect(java.util.stream.Collectors.toSet()));
+        assertEquals(List.of("500001", "MID", "WEAK", "THIN"), pagesRead,
+                "the leaders first, then the others asked for: the field's strongest first, those outside it last");
+        assertEquals(50, score(report, "MID").rsRating(), "third of the five in the field, THIN not among them");
+        assertEquals(99, score(report, "THIN").rsRating(), "rated against the field all the same");
+        assertEquals("earnings do not qualify (C fails, A fails)", score(report, "MID").reason());
+        assertEquals(CanSlimSignal.NONE, score(report, "WEAK").signal(),
+                "listed though an old page puts it under the floor, and no buy with its RS");
+        assertTrue(score(report, "WEAK").reason().contains("L (RS below"), score(report, "WEAK").reason());
+        assertTrue(report.fundamentalsNotice().contains("Sectors listed in full"), report.fundamentalsNotice());
+
+        MarketSummary summary = report.marketSummary();
+        assertEquals(5, summary.ranked());
+        assertEquals(4, summary.selected());
+        assertEquals(2, summary.unchecked(), "LEAD and FELL");
+        assertEquals(Map.of("illiquid", 1, "short history", 1), summary.unranked());
+    }
+
+    @Test
+    @DisplayName("a thinly traded listing asked for in full is shown, but a breakout there is not put forward as a buy")
+    void listedInFullButThin() {
+        now = Instant.parse("2025-05-12T13:00:00Z");
+        // breakoutOver(300) with a longer run-up, so that it ends on the same day as the others.
+        List<DailyBar> breakout = TestBars.from(100).trend(300, 90).range(276, 292, 38).add(304, 2000).build();
+        List<DailyBar> quiet = breakout.stream().map(b -> new DailyBar(b.date(), b.open(), b.high(), b.low(),
+                b.close(), b.volume() / 100)).toList();
+        Map<String, List<DailyBar>> prices = Map.of("IDX", TestBars.from(100).trend(130, 130).build(),
+                "QUIET", quiet, "BUSY", breakout, "SLOW", TestBars.from(100).trend(105, 130).build(),
+                "FLAT", TestBars.from(100).trend(101, 130).build(),
+                "SINK", TestBars.from(100).trend(80, 130).build(),
+                "SAG", TestBars.from(100).trend(90, 130).build(),
+                "DRIFT", TestBars.from(100).trend(103, 130).build());
+        List<MarketListing> listings = java.util.stream.Stream.of("QUIET", "BUSY", "SLOW", "FLAT", "SINK", "SAG", "DRIFT")
+                .map(symbol -> listing(symbol, "NSE", symbol)).toList();
+        MarketScan market = new MarketScan(listings, 100, 10.0, 50_000.0, 10, 80, 5, FLOOR);
+        CanSlimService service = service(noSession(),
+                pages(Map.of("QUIET", withCap(5000), "BUSY", withCap(5000))), prices, List.of(), List.of());
+
+        CanSlimReport report = service.scan("q", inFull(market, "QUIET"));
+
+        assertEquals(CanSlimSignal.BUY_BREAKOUT, score(report, "BUSY").signal(), "the same chart, traded enough");
+        assertEquals(CanSlimSignal.NONE, score(report, "QUIET").signal());
+        assertEquals("listed for its sector only, no buy signal: illiquid", score(report, "QUIET").reason());
+    }
+
     @Test
     @DisplayName("nobody holds a market listing, so a breakout that fell back is not a sell")
     void listingsNeverGetSellSignals() {

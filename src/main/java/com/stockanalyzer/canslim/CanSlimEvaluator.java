@@ -87,10 +87,10 @@ public final class CanSlimEvaluator {
             return sell;
         }
         if (listing && !(Boolean.TRUE.equals(letters.c()) && Boolean.TRUE.equals(letters.a()))) {
-            return new Decision(CanSlimSignal.NONE, Boolean.FALSE.equals(letters.l())
-                    ? "below the RS bar, so its earnings were not looked up"
-                    : letters.c() == null && letters.a() == null ? "no fundamentals available"
-                    : "earnings do not qualify (C " + passFail(letters.c()) + ", A " + passFail(letters.a()) + ")");
+            return new Decision(CanSlimSignal.NONE, letters.c() != null || letters.a() != null
+                    ? "earnings do not qualify (C " + passFail(letters.c()) + ", A " + passFail(letters.a()) + ")"
+                    : Boolean.FALSE.equals(letters.l()) ? "below the RS bar, so its earnings were not looked up"
+                    : "no fundamentals available");
         }
         // A screener result already passed the earnings query. Anything else is a buy candidate only
         // if its own fundamentals show both C and A passing - not merely nothing failing.

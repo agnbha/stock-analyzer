@@ -23,6 +23,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -129,8 +130,9 @@ public final class CanSlimService {
      * @param wide every listed symbol to price and rank as well, or null for the usual scan. Those
      *             symbols are ranked together with the rest, so the RS rating becomes a percentile of
      *             the market rather than of a hand-picked field; their fundamentals are looked up only
-     *             once they rank high enough to matter. Market symbols are never given sell signals:
-     *             nobody holds them.
+     *             once they rank high enough to matter - except the listings it asks for in full
+     *             ({@link MarketScan#inFull()}), which are scored whatever their rank. Market symbols are
+     *             never given sell signals: nobody holds them.
      */
     public CanSlimReport scan(String query, MarketScan wide) {
         Map<String, ScreenedStock> screened = new LinkedHashMap<>();
@@ -244,6 +246,9 @@ public final class CanSlimService {
         Map<String, PriceAction> actions = new HashMap<>();
         Map<String, Double> weightedReturns = new HashMap<>();
         Map<String, String> unranked = new LinkedHashMap<>();
+        // Listings asked for in full, and among them the ones that fail the ranking's tests, with the test failed.
+        Set<String> full = new LinkedHashSet<>();
+        Map<String, String> outsideField = new LinkedHashMap<>();
         // What an earlier scan already learned about a listing's size is kept with its company page.
         Map<String, Double> knownCap = wide == null ? Map.of() : knownMarketCaps(sources, exchangeOf);
         for (String symbol : sources.keySet()) {
@@ -251,10 +256,20 @@ public final class CanSlimService {
             PriceAction action = p == null ? null : p.action();
             boolean listed = sources.get(symbol) == CanSlimScore.Source.MARKET;
             if (listed) {
+                boolean asked = wide.listedInFull(symbol, exchangeOf.get(symbol));
                 String reason = action == null ? "no prices"
                         : wide.unrankedReason(p.sessions(), action.close(), p.avgTurnover(), p.lastBar(), today);
-                if (reason == null && wide.belowFloor(knownCap.get(symbol))) {
+                // A listing asked for in full is already known to be above the floor, from its company page.
+                if (reason == null && !asked && wide.belowFloor(knownCap.get(symbol))) {
                     reason = wide.belowFloorReason();
+                }
+                if (asked && action != null) {
+                    full.add(symbol);
+                    if (reason != null) {
+                        outsideField.put(symbol, reason);
+                        actions.put(symbol, action);
+                        continue;
+                    }
                 }
                 if (reason != null) {
                     unranked.put(symbol, reason);
@@ -271,13 +286,14 @@ public final class CanSlimService {
         // The stocks that rank high enough to be a buy are the only market-wide ones whose earnings
         // are worth a page load; the rest cannot pass L, whatever their numbers say.
         FundamentalsResult leaderFundamentals = new FundamentalsResult(Map.of(), null);
+        FundamentalsResult fullFundamentals = new FundamentalsResult(Map.of(), null);
         List<String> leaders = List.of();
         Set<String> selected = new HashSet<>();
         Set<String> foundSmall = new HashSet<>();
         int fieldSize = 0;
         if (wide != null) {
             fieldSize = (int) sources.entrySet().stream()
-                    .filter(e -> e.getValue() == CanSlimScore.Source.MARKET && actions.containsKey(e.getKey()))
+                    .filter(e -> e.getValue() == CanSlimScore.Source.MARKET && weightedReturns.containsKey(e.getKey()))
                     .count();
             leaders = sources.entrySet().stream()
                     .filter(e -> e.getValue() == CanSlimScore.Source.MARKET && actions.containsKey(e.getKey()))
@@ -289,6 +305,10 @@ public final class CanSlimService {
                     .toList();
             leaderFundamentals = pageFundamentals(leaders, exchangeOf, pageKeyOf, pageBudget);
             for (String symbol : leaders) {
+                if (full.contains(symbol)) {
+                    selected.add(symbol);
+                    continue;
+                }
                 ScreenedStock page = leaderFundamentals.stocks().get(symbol);
                 Double cap = page == null ? null : page.ratio(ScreenerRatios.MARKET_CAP);
                 if (cap == null) {
@@ -301,6 +321,14 @@ public final class CanSlimService {
                     selected.add(symbol);
                 }
             }
+            // The rest of the listings asked for in full, after the leaders have had their share of the page budget.
+            Set<String> read = new HashSet<>(leaders);
+            fullFundamentals = pageFundamentals(full.stream()
+                    .filter(symbol -> !read.contains(symbol))
+                    .sorted(Comparator.comparing((String symbol) -> -rsRatings.getOrDefault(symbol, 0))
+                            .thenComparing(symbol -> symbol))
+                    .toList(), exchangeOf, pageKeyOf, pageBudget);
+            selected.addAll(full);
         }
 
         // Companies just found to be under the floor leave the field, so a rating means "against the
@@ -312,6 +340,12 @@ public final class CanSlimService {
                 actions.remove(symbol);
             });
             ratings = RelativeStrength.ratings(weightedReturns);
+        }
+        for (String symbol : outsideField.keySet()) {
+            Integer rating = RelativeStrength.against(actions.get(symbol).weightedReturn(), weightedReturns.values());
+            if (rating != null) {
+                ratings.put(symbol, rating);
+            }
         }
 
         Map<Long, CanSlimScore> scores = new LinkedHashMap<>();
@@ -325,9 +359,13 @@ public final class CanSlimService {
             }
             ScreenedStock fundamentals = screened.containsKey(symbol) ? screened.get(symbol)
                     : pageFundamentals.stocks().containsKey(symbol) ? pageFundamentals.stocks().get(symbol)
-                    : leaderFundamentals.stocks().get(symbol);
+                    : leaderFundamentals.stocks().containsKey(symbol) ? leaderFundamentals.stocks().get(symbol)
+                    : fullFundamentals.stocks().get(symbol);
             CanSlimScore score = evaluator.evaluate(symbol, entry.getValue(), fundamentals,
                     actions.get(symbol), ratings.get(symbol), market, holdingCosts.get(symbol));
+            if (outsideField.containsKey(symbol) && score.signal() != CanSlimSignal.NONE) {
+                score = score.withoutSignal("listed for its sector only, no buy signal: " + outsideField.get(symbol));
+            }
             scores.put(instruments.findOrCreate(symbol, exchangeOf.getOrDefault(symbol, settings.exchange()),
                     settings.segment()), score);
         }
@@ -344,10 +382,11 @@ public final class CanSlimService {
                 log.info("Named {} stocks from the instrument list", named);
             }
             Map<String, Integer> byReason = new java.util.TreeMap<>();
-            unranked.values().stream().filter(reason -> !reason.equals("no prices"))
+            java.util.stream.Stream.concat(unranked.values().stream(), outsideField.values().stream())
+                    .filter(reason -> !reason.equals("no prices"))
                     .forEach(reason -> byReason.merge(reason, 1, Integer::sum));
             summary = new MarketSummary(wide.listings().size(), marketFailed, fieldSize, selected.size(),
-                    fieldSize - selected.size() - foundSmall.size(), byReason, leaders.size(),
+                    fieldSize - (selected.size() - outsideField.size()) - foundSmall.size(), byReason, leaders.size(),
                     wide.minMarketCapCr(), skipped.size(), newlyRejected, wide.rejectDays());
         }
         List<CanSlimScore> ordered = scores.values().stream().sorted(REPORT_ORDER).toList();
@@ -356,6 +395,10 @@ public final class CanSlimService {
             String leaderNotice = "Market leaders (RS " + wide.fundamentalsMinRs() + "+): "
                     + leaderFundamentals.notice();
             fundamentalsNotice = fundamentalsNotice == null ? leaderNotice : fundamentalsNotice + "\n" + leaderNotice;
+        }
+        if (fullFundamentals.notice() != null) {
+            String fullNotice = "Sectors listed in full: " + fullFundamentals.notice();
+            fundamentalsNotice = fundamentalsNotice == null ? fullNotice : fundamentalsNotice + "\n" + fullNotice;
         }
         return new CanSlimReport(runId, query, screenedCount, market, ordered, failures, screenerNotice,
                 screenerFailed, needsLogin, fundamentalsNotice, summary);

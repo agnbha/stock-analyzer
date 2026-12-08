@@ -761,7 +761,23 @@ public final class AppContext implements AutoCloseable {
         return new MarketScan(listings, config.canSlimMarketMinSessions(), config.canSlimMarketMinPrice(),
                 config.canSlimMarketMinTurnover(), config.canSlimMarketMaxStaleDays(),
                 config.canSlimMarketFundamentalsMinRs(), config.canSlimMarketKeepRuns(),
-                config.canSlimMarketMinMarketCapCr(), config.canSlimMarketRejectDays());
+                config.canSlimMarketMinMarketCapCr(), config.canSlimMarketRejectDays(), canSlimListingsInFull());
+    }
+
+    /** The listings of the sectors asked to be listed in full, as the company pages read so far name them. */
+    private java.util.Set<String> canSlimListingsInFull() {
+        SqliteCompanyProfileRepository profiles = new SqliteCompanyProfileRepository(database);
+        java.util.Set<String> listings = new java.util.LinkedHashSet<>();
+        for (String sector : config.canSlimMarketFullSectors()) {
+            java.util.Set<String> found = profiles.listingsInSector(sector, config.segment(),
+                    config.canSlimMarketMinMarketCapCr());
+            if (found.isEmpty()) {
+                log.warn("canslim.market.full.sectors names '{}', and no company page puts anything above the "
+                        + "market-cap floor in it: is it spelled as table sector spells it?", sector);
+            }
+            listings.addAll(found);
+        }
+        return listings;
     }
 
     /** Groww's list of every instrument, kept on disk under the {@code canslim.catalog.*} settings. */

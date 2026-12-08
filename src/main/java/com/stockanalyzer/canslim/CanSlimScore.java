@@ -27,6 +27,12 @@ public record CanSlimScore(
         String reason,
         Map<String, Double> ratios) {
 
+    /** This reading with no signal, for the reason given: its figures stand, but it is not put forward. */
+    CanSlimScore withoutSignal(String why) {
+        return new CanSlimScore(symbol, source, letters, qtrProfitGrowth, qtrSalesGrowth, profitGrowth3y, roe,
+                institutionalChange, rsRating, priceAction, buyPoint, CanSlimSignal.NONE, why, ratios);
+    }
+
     public enum Source {
         SCREENER, HOLDING, UNIVERSE, MARKET
     }
