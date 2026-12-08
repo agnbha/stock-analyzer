@@ -120,7 +120,70 @@ public final class SchemaMigrator {
         all.put(39, v39());
         all.put(40, v40());
         all.put(41, v41());
+        all.put(42, v42());
         return all;
+    }
+
+    /**
+     * v42: the Wedge Pop scan ({@code WedgePopMain}): {@code wedge_pop_run} a row per run, {@code wedge_pop_signal} each
+     * run's stocks with something to show (near a pivot, popped, in the buy range, a sell signal), and {@code wedge_pop}
+     * every pop found in the bars held, replaced by each run, for the marks on the page's chart.
+     */
+    private List<String> v42() {
+        return List.of("""
+                CREATE TABLE wedge_pop_run (
+                  id INTEGER PRIMARY KEY,
+                  run_at INTEGER NOT NULL,
+                  as_of TEXT,
+                  scanned INTEGER NOT NULL
+                )""", """
+                CREATE TABLE wedge_pop_signal (
+                  run_id INTEGER NOT NULL REFERENCES wedge_pop_run(id) ON DELETE CASCADE,
+                  instrument_id INTEGER NOT NULL REFERENCES instrument(id),
+                  signal TEXT NOT NULL,
+                  recent_pop INTEGER NOT NULL,
+                  as_of TEXT NOT NULL,
+                  close REAL NOT NULL,
+                  ema10 REAL,
+                  ema20 REAL,
+                  low_date TEXT,
+                  low REAL,
+                  pivot_date TEXT,
+                  pivot REAL,
+                  top_date TEXT,
+                  expected_top REAL,
+                  pop_date TEXT,
+                  pop_close REAL,
+                  stop REAL,
+                  volume_ratio REAL,
+                  gap INTEGER,
+                  end_date TEXT,
+                  reason TEXT NOT NULL,
+                  PRIMARY KEY (run_id, instrument_id)
+                )""", """
+                CREATE TABLE wedge_pop (
+                  instrument_id INTEGER NOT NULL REFERENCES instrument(id),
+                  pop_date TEXT NOT NULL,
+                  low_date TEXT NOT NULL,
+                  low REAL NOT NULL,
+                  pivot_date TEXT NOT NULL,
+                  pivot REAL NOT NULL,
+                  top_date TEXT NOT NULL,
+                  expected_top REAL NOT NULL,
+                  pop_close REAL NOT NULL,
+                  stop REAL NOT NULL,
+                  volume_ratio REAL NOT NULL,
+                  gap INTEGER NOT NULL,
+                  end_date TEXT,
+                  end_reason TEXT,
+                  PRIMARY KEY (instrument_id, pop_date)
+                ) WITHOUT ROWID""", """
+                CREATE VIEW v_wedge_pop_latest AS
+                SELECT i.symbol AS symbol, s.*, r.run_at
+                FROM wedge_pop_signal s
+                JOIN wedge_pop_run r ON r.id = s.run_id
+                JOIN instrument i ON i.id = s.instrument_id
+                WHERE s.run_id = (SELECT MAX(id) FROM wedge_pop_run)""");
     }
 
     /**

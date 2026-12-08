@@ -716,6 +716,11 @@ public final class AppConfig {
                 .toList();
     }
 
+    /** A {@code wedgepop.*} threshold, or the default given. */
+    public double wedgePop(String key, double fallback) {
+        return Double.parseDouble(get("wedgepop." + key, String.valueOf(fallback)));
+    }
+
     public int canSlimMarketKeepRuns() {
         return Integer.parseInt(get("canslim.market.keep.runs", "30"));
     }

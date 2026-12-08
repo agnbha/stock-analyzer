@@ -764,6 +764,36 @@ public final class AppContext implements AutoCloseable {
                 config.canSlimMarketMinMarketCapCr(), config.canSlimMarketRejectDays(), canSlimListingsInFull());
     }
 
+    /**
+     * The Wedge Pop scan: every stock with daily bars, left out by the CAN SLIM market scan's own tests for a stock
+     * that barely trades. Reads only the database.
+     */
+    public com.stockanalyzer.wedgepop.WedgePopService wedgePopService() {
+        com.stockanalyzer.wedgepop.WedgePopCriteria d = com.stockanalyzer.wedgepop.WedgePopCriteria.defaults();
+        com.stockanalyzer.wedgepop.WedgePopCriteria criteria = new com.stockanalyzer.wedgepop.WedgePopCriteria(
+                (int) config.wedgePop("low.window", d.lowWindow()),
+                (int) config.wedgePop("min.retreat", d.minRetreat()),
+                (int) config.wedgePop("prior.window", d.priorWindow()),
+                config.wedgePop("min.decline.pct", d.minDeclinePct()),
+                config.wedgePop("max.ema.spread.pct", d.maxEmaSpreadPct()),
+                config.wedgePop("spread.shrink", d.spreadShrink()),
+                config.wedgePop("pivot.over.ema.pct", d.pivotOverEmaPct()),
+                config.wedgePop("max.depth.pct", d.maxDepthPct()),
+                config.wedgePop("pop.volume.ratio", d.popVolumeRatio()),
+                config.wedgePop("pop.close.position", d.popClosePosition()),
+                (int) config.wedgePop("recent.pop.sessions", d.recentPopSessions()),
+                (int) config.wedgePop("recent.sell.sessions", d.recentSellSessions()),
+                config.wedgePop("near.pivot.pct", d.nearPivotPct()),
+                config.wedgePop("buy.range.pct", d.buyRangePct()));
+        return new com.stockanalyzer.wedgepop.WedgePopService(
+                new com.stockanalyzer.store.jdbc.SqliteWedgePopRepository(database), new SqliteDailyBarRepository(database),
+                criteria, clock, java.time.Clock.systemUTC(),
+                new com.stockanalyzer.wedgepop.WedgePopService.Settings(config.segment(),
+                        config.canSlimMarketMinSessions(), config.canSlimMarketMinPrice(),
+                        config.canSlimMarketMinTurnover(), config.canSlimMarketMaxStaleDays(),
+                        (int) config.wedgePop("keep.runs", 30)));
+    }
+
     /** The listings of the sectors asked to be listed in full, as the company pages read so far name them. */
     private java.util.Set<String> canSlimListingsInFull() {
         SqliteCompanyProfileRepository profiles = new SqliteCompanyProfileRepository(database);

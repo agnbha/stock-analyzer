@@ -65,6 +65,18 @@
       "asDropdown": false,
       "tags": [],
       "tooltip": "NSE's corporate announcements, with summaries and a green or red mark"
+    },
+    {
+      "title": "Wedge Pop",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/stockanalyzer-wedgepop/wedge-pop",
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": "Oliver Kell's Wedge Pop: a bottom popping through its pivot on volume, with its expected top"
     }
   ],
   "annotations": {

@@ -147,6 +147,7 @@ What each tab needs:
 | Account Overview | trades, and a balance for a true account value | `trades import`, `trades balance --cash ...` |
 | Decision Reasons | trades with reasons attached | `trades reasons --month ...` |
 | CAN SLIM | a scan | `CanSlimMain scan` (or the nightly `evening.sh`) |
+| Wedge Pop | the daily bars, then a scan of them | `CanSlimMain scan --market`, then `WedgePopMain scan` (or `evening.sh`) |
 | Bonds and Commodities | the yields and prices; Groww's login for the MCX ones | `CanSlimMain markets` (or the nightly `evening.sh`) |
 | Institutional Investment | the FPI, FII and DII flows and positions | `CanSlimMain markets` (or `evening.sh`) |
 | Market Watch | the indices' members and own bars, every stock's bars two years back, the breadth | `CanSlimMain marketwatch` (or `evening.sh`) |
@@ -170,7 +171,7 @@ holdings to show, when there is more than one Groww account (see
 to add them together: the tiles sum each account at its own latest reading, the per-day charts add the accounts day
 by day, and the tables gain an Account column. Prices, candles and windows are the same whichever is picked.
 
-**Symbol** (Candles and Calls, Stock Trend, CAN SLIM, Company Details and Announcements) — type part of the symbol or
+**Symbol** (Candles and Calls, Stock Trend, CAN SLIM, Company Details, Announcements and Wedge Pop) — type part of the symbol or
 of the company's name: each choice reads the symbol and the name (`RELIANCE · Reliance Industries`) and picks the
 symbol. The names are Groww's, from its instrument list, which the nightly CAN SLIM scan stores for every listed stock
 it reads (`instrument.name`); a stock it has not named yet shows the name NSE's list of listed companies gives it, and
@@ -708,6 +709,29 @@ traded. The shareholding comes from screener.in's company pages, read by a daily
 says how many companies it covers. Each symbol opens
 Stock Trend.
 
+**Wedge Pop** — opened from CAN SLIM's header (on the same range): Oliver Kell's Wedge Pop, the bottom that starts a
+new uptrend, read each evening from the daily bars of every stock that trades enough (`WedgePopMain scan`, after the
+CAN SLIM scan has stored them; the rules are in [docs/WEDGEPOP.md](../docs/WEDGEPOP.md)). A stock drops away from its
+10- and 20-day EMAs, snaps back, and consolidates under them while they tighten: that is the wedge, and its highest
+high is the **pivot**. The pop is the first close through the pivot and back above both EMAs on 1.4x the 50-day
+average volume or more, closing in the upper half of the day.
+
+- **The tiles** count the stocks that popped in the last 10 sessions, the ones near the pivot (within 5% under it),
+  the ones in the buy range (popped in the last 10 sessions and up to 5% above the pivot), and the sell signals of the
+  last 5 sessions. The Sector box narrows them, as on CAN SLIM.
+- **The two lists at the top** are the buy range and near-pivot stocks on the left, and the sell signals on the right:
+  - the pop failed: a close under the pop day's low, the **stop**;
+  - wedge drop: a close under both EMAs;
+  - reached the expected top.
+- **The list across the page** is every pop of the last 10 sessions with what has happened since.
+- **The chart** draws the stock's candles, both EMAs, each wedge as a yellow box up to its pop, the pop, the stop, and
+  the **expected top**. The expected top is the high the decline began from (the highest of the 60 sessions before the
+  low), which a wedge is classically expected to retrace to.
+- **The table under the chart** lists every pop found in the bars held, and how it ended.
+
+The description of the pattern gives no numbers; the 5%, 1.4x and the rest are this project's (`wedgepop.*` in
+`application.properties`).
+
 **Watchlist** — market breadth, how many tracked stocks read bullish, a shortlist of the five highest trend scores,
 the shortlist's own scorecard, and the stocks sitting in the bottom decile of their range or of value traded.
 
@@ -749,7 +773,7 @@ pick. The scripts that produced the numbers are in `scripts/research/` and open 
 (`python3 -I scripts/research/market_backtest.py [path/to/stock-analyzer.db]`); rerun them as the history grows.
 
 **Last data refresh** — a one-line label in the top-right corner of every page
-except CAN SLIM (which has its own *Last scan*) and Candles and Calls (whose
+except CAN SLIM and Wedge Pop (each has its own *Last scan*) and Candles and Calls (whose
 header carries **As of**, to the second), showing how long ago the page's
 data was last written. It is a small stat panel without a title, so it takes one
 row and sits beside or above the first panel. What it counts differs by page:

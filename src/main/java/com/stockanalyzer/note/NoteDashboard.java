@@ -15,7 +15,8 @@ public enum NoteDashboard {
     CANDLES("stockanalyzer-candles", "Candles and Calls"),
     REASONS("stockanalyzer-reasons", "Decision Reasons"),
     TREND("stockanalyzer-trend", "Stock Trend"),
-    CANSLIM("stockanalyzer-canslim", "CAN SLIM");
+    CANSLIM("stockanalyzer-canslim", "CAN SLIM"),
+    WEDGEPOP("stockanalyzer-wedgepop", "Wedge Pop");
 
     private final String uid;
     private final String title;

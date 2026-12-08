@@ -1,0 +1,2154 @@
+{
+  "uid": "stockanalyzer-wedgepop",
+  "title": "Wedge Pop",
+  "description": "Oliver Kell's Wedge Pop, the bottom that starts a new uptrend: a drop, a wedge against the tightening 10- and 20-day EMAs, and a pop through its pivot on volume. Read each evening from the daily bars held for every stock that trades enough.",
+  "tags": [
+    "stock-analyzer",
+    "screening",
+    "wedge-pop"
+  ],
+  "timezone": "Asia/Kolkata",
+  "editable": true,
+  "graphTooltip": 0,
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5m",
+  "time": {
+    "from": "now-1y",
+    "to": "now"
+  },
+  "timepicker": {
+    "quick_ranges": [
+      {
+        "display": "Last 7 days",
+        "from": "now-7d",
+        "to": "now"
+      },
+      {
+        "display": "Last 30 days",
+        "from": "now-30d",
+        "to": "now"
+      },
+      {
+        "display": "Last 3 months",
+        "from": "now-3M",
+        "to": "now"
+      },
+      {
+        "display": "Last 6 months",
+        "from": "now-6M",
+        "to": "now"
+      },
+      {
+        "display": "Last 1 year",
+        "from": "now-1y",
+        "to": "now"
+      },
+      {
+        "display": "Last 2 years",
+        "from": "now-2y",
+        "to": "now"
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "CAN SLIM",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/stockanalyzer-canslim/can-slim",
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": "O'Neil's CAN SLIM: earnings growth, then the chart's bases and breakouts"
+    },
+    {
+      "title": "Market Watch",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/stockanalyzer-marketwatch/market-watch",
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": "Net new 52-week highs for the main indices, and their positive and negative bias"
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard",
+        "target": {
+          "limit": 200,
+          "matchAny": false,
+          "tags": [
+            "$symbol"
+          ],
+          "type": "tags"
+        }
+      },
+      {
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "enable": true,
+        "iconColor": "#8AB8FF",
+        "name": "Noted buys",
+        "target": {
+          "queryText": "SELECT MIN(t.executed_ts) AS time,\n       i.symbol || ' ' || t.side || ' ' || SUM(t.quantity) || ' @ '\n         || printf('%.2f', SUM(t.quantity * t.price) / SUM(t.quantity))\n         || CASE WHEN n.sentiment IS NULL THEN '' ELSE ' - ' || n.sentiment END\n         || CASE WHEN n.note IS NULL THEN '' ELSE ': ' || n.note END AS text,\n       t.side || COALESCE(',' || n.sentiment, '') AS tags\nFROM trade_note n\nJOIN trade t ON t.id = n.trade_id\nJOIN instrument i ON i.id = t.instrument_id\nWHERE t.side = 'BUY'\n  AND i.symbol = '$symbol'\nGROUP BY i.symbol, t.session_date, t.side, COALESCE(t.order_id, 'at' || t.executed_ts), n.sentiment, n.note\nORDER BY MIN(t.executed_ts)\nLIMIT 500",
+          "rawQueryText": "SELECT MIN(t.executed_ts) AS time,\n       i.symbol || ' ' || t.side || ' ' || SUM(t.quantity) || ' @ '\n         || printf('%.2f', SUM(t.quantity * t.price) / SUM(t.quantity))\n         || CASE WHEN n.sentiment IS NULL THEN '' ELSE ' - ' || n.sentiment END\n         || CASE WHEN n.note IS NULL THEN '' ELSE ': ' || n.note END AS text,\n       t.side || COALESCE(',' || n.sentiment, '') AS tags\nFROM trade_note n\nJOIN trade t ON t.id = n.trade_id\nJOIN instrument i ON i.id = t.instrument_id\nWHERE t.side = 'BUY'\n  AND i.symbol = '$symbol'\nGROUP BY i.symbol, t.session_date, t.side, COALESCE(t.order_id, 'at' || t.executed_ts), n.sentiment, n.note\nORDER BY MIN(t.executed_ts)\nLIMIT 500",
+          "queryType": "table",
+          "refId": "Anno",
+          "timeColumns": [
+            "time"
+          ]
+        },
+        "hide": true
+      },
+      {
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "enable": true,
+        "iconColor": "#FF9830",
+        "name": "Noted sells",
+        "target": {
+          "queryText": "SELECT MIN(t.executed_ts) AS time,\n       i.symbol || ' ' || t.side || ' ' || SUM(t.quantity) || ' @ '\n         || printf('%.2f', SUM(t.quantity * t.price) / SUM(t.quantity))\n         || CASE WHEN n.sentiment IS NULL THEN '' ELSE ' - ' || n.sentiment END\n         || CASE WHEN n.note IS NULL THEN '' ELSE ': ' || n.note END AS text,\n       t.side || COALESCE(',' || n.sentiment, '') AS tags\nFROM trade_note n\nJOIN trade t ON t.id = n.trade_id\nJOIN instrument i ON i.id = t.instrument_id\nWHERE t.side = 'SELL'\n  AND i.symbol = '$symbol'\nGROUP BY i.symbol, t.session_date, t.side, COALESCE(t.order_id, 'at' || t.executed_ts), n.sentiment, n.note\nORDER BY MIN(t.executed_ts)\nLIMIT 500",
+          "rawQueryText": "SELECT MIN(t.executed_ts) AS time,\n       i.symbol || ' ' || t.side || ' ' || SUM(t.quantity) || ' @ '\n         || printf('%.2f', SUM(t.quantity * t.price) / SUM(t.quantity))\n         || CASE WHEN n.sentiment IS NULL THEN '' ELSE ' - ' || n.sentiment END\n         || CASE WHEN n.note IS NULL THEN '' ELSE ': ' || n.note END AS text,\n       t.side || COALESCE(',' || n.sentiment, '') AS tags\nFROM trade_note n\nJOIN trade t ON t.id = n.trade_id\nJOIN instrument i ON i.id = t.instrument_id\nWHERE t.side = 'SELL'\n  AND i.symbol = '$symbol'\nGROUP BY i.symbol, t.session_date, t.side, COALESCE(t.order_id, 'at' || t.executed_ts), n.sentiment, n.note\nORDER BY MIN(t.executed_ts)\nLIMIT 500",
+          "queryType": "table",
+          "refId": "Anno",
+          "timeColumns": [
+            "time"
+          ]
+        },
+        "hide": true
+      },
+      {
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Saved notes",
+        "target": {
+          "queryText": "SELECT n.noted_at AS time,\n       n.symbol || COALESCE(' - ' || n.sentiment, '') || COALESCE(': ' || n.note, '') AS text,\n       n.sentiment AS tags\nFROM chart_note n\nWHERE n.deleted_at IS NULL AND n.symbol_source = 'MANUAL'\n  AND n.symbol = '$symbol'\n  AND NOT EXISTS (SELECT 1 FROM chart_note_limit l\n                  WHERE l.symbol = n.symbol\n                    AND instr(',' || l.dashboards || ',', ',stockanalyzer-wedgepop,') = 0)\nORDER BY n.noted_at\nLIMIT 500",
+          "rawQueryText": "SELECT n.noted_at AS time,\n       n.symbol || COALESCE(' - ' || n.sentiment, '') || COALESCE(': ' || n.note, '') AS text,\n       n.sentiment AS tags\nFROM chart_note n\nWHERE n.deleted_at IS NULL AND n.symbol_source = 'MANUAL'\n  AND n.symbol = '$symbol'\n  AND NOT EXISTS (SELECT 1 FROM chart_note_limit l\n                  WHERE l.symbol = n.symbol\n                    AND instr(',' || l.dashboards || ',', ',stockanalyzer-wedgepop,') = 0)\nORDER BY n.noted_at\nLIMIT 500",
+          "queryType": "table",
+          "refId": "Anno",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      },
+      {
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "red",
+        "name": "News: bad",
+        "filter": {
+          "exclude": false,
+          "ids": [
+            23
+          ]
+        },
+        "target": {
+          "queryText": "WITH RECURSIVE\nfiling(day) AS (\n  -- Results filings on NSE's and BSE's feeds (read since the Announcements job began)\n  SELECT date(a.announced_at, 'unixepoch', '+330 minutes')\n  FROM announcement a\n  WHERE a.symbol = '$symbol'\n    AND ((a.category LIKE '%financial result%' AND a.category NOT LIKE '%clarification%')\n         OR a.category LIKE 'Integrated Filing%Financial%'\n         OR (a.category LIKE 'Outcome of Board Meeting%' AND a.text LIKE '%result%'))\n  UNION\n  -- and among the latest filings screener.in lists for the company; a notice of the meeting, a trading-window\n  -- closure, a call transcript or a newspaper copy is not the results\n  SELECT date(c.announced_at, 'unixepoch', '+330 minutes')\n  FROM company_announcement c\n  JOIN instrument i ON i.id = c.instrument_id\n  WHERE i.symbol = '$symbol' AND c.announced_at IS NOT NULL\n    AND (c.title LIKE '%financial result%'\n         OR ((c.title LIKE '%outcome%' OR c.title LIKE '%board meeting held%') AND c.summary LIKE '%result%'))\n    AND c.title NOT LIKE '%intimation%' AND c.title NOT LIKE '%trading window%'\n    AND c.title NOT LIKE '%transcript%' AND c.title NOT LIKE '%newspaper%'\n    AND c.title NOT LIKE '%clarification%' AND c.title NOT LIKE '%voting%'\n),\nreported AS (\n  -- A results filing reports the last quarter that ended before it; the first such filing is the day the market heard\n  SELECT strftime('%Y-%m', date(substr(day, 1, 5) || printf('%02d', (CAST(substr(day, 6, 2) AS INTEGER) - 1) / 3 * 3 + 1)\n                                || '-01', '-1 day')) AS period,\n         MIN(day) AS day\n  FROM filing\n  GROUP BY 1\n),\nquarter AS (\n  SELECT q.period, MAX(q.sales) AS sales, MAX(q.net_profit) AS net_profit, r.day AS reported_on,\n         -- not known: the latest day the rules allow, 45 days after the quarter, 60 after March (the year's results)\n         date(q.period || '-01', '+1 month', '-1 day',\n              CASE WHEN substr(q.period, 6, 2) = '03' THEN '+60 days' ELSE '+45 days' END) AS deadline\n  FROM company_quarter q\n  JOIN instrument i ON i.id = q.instrument_id\n  LEFT JOIN reported r ON r.period = q.period\n  WHERE i.symbol = '$symbol'\n  GROUP BY q.period\n),\ndrawn AS (\n  SELECT period, sales, net_profit, reported_on IS NOT NULL AS exact, COALESCE(reported_on, deadline) AS drawn_on\n  FROM quarter\n),\nspan AS (\n  -- A window is about a sixtieth of the range, in whole days (one day on three months or less): its bar at the foot of\n  -- the chart is then wide enough to point at, and everything in it is listed together\n  SELECT MAX(1, ($__to/1000 - $__from/1000) / 86400 / 60) AS days\n),\nitem AS (\n  SELECT a.announced_at AS at, a.marker AS marker, 0 AS result, a.category AS subject, a.text AS line\n  FROM announcement a\n  WHERE a.symbol = '$symbol' AND a.same_as IS NULL AND a.announced_at BETWEEN $__from/1000 AND $__to/1000\n  UNION ALL\n  -- Before the exchanges' feeds were read: the latest filings screener.in lists for the company (unmarked)\n  SELECT c.announced_at, NULL, 0, c.title, c.summary\n  FROM company_announcement c\n  JOIN instrument i ON i.id = c.instrument_id\n  WHERE i.symbol = '$symbol' AND c.announced_at IS NOT NULL\n    AND c.announced_at < COALESCE((SELECT MIN(read_at) FROM announcement_read), 9000000000)\n    AND c.announced_at BETWEEN $__from/1000 AND $__to/1000\n  UNION ALL\n  -- The quarters' results, on the day their bars stand\n  SELECT CAST(strftime('%s', drawn_on) AS INTEGER) - 19800 + 33300, NULL, 1,\n         'Results, ' || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(substr(period, 6, 2) AS INTEGER) - 1) * 3 + 1, 3)\n           || ' ' || substr(period, 1, 4) || ' quarter',\n         'revenue ' || COALESCE(printf('%.0f', sales), '-') || ' crore, net profit '\n           || COALESCE(printf('%.0f', net_profit), '-') || ' crore. '\n           || CASE WHEN exact THEN 'Reported this day.'\n                   ELSE 'The day it was reported is not known: shown at the latest the rules allow, '\n                        || CASE WHEN substr(period, 6, 2) = '03' THEN '60' ELSE '45' END || ' days after the quarter.'\n              END\n  FROM drawn\n  WHERE drawn_on BETWEEN date($__from/1000, 'unixepoch', '+330 minutes') AND date($__to/1000, 'unixepoch', '+330 minutes')\n),\nplaced AS (\n  SELECT item.*, ((at + 19800) / 86400) / span.days AS w, span.days AS days,\n         ROW_NUMBER() OVER (PARTITION BY ((at + 19800) / 86400) / span.days ORDER BY at, subject) AS k\n  FROM item, span\n),\nentry AS (\n  SELECT w, days, k, at, marker, result,\n         '<div><span style=\"color: ' || CASE WHEN result = 1 THEN '#8F3BB8' WHEN marker = 1 THEN '#3aa76d'\n                                             WHEN marker = -1 THEN '#e02f44' ELSE '#9a9a9a' END || ';\">&#9679;</span> '\n           || '<b>' || CAST(strftime('%d', at, 'unixepoch', '+330 minutes') AS INTEGER) || ' ' || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', at, 'unixepoch', '+330 minutes') AS INTEGER) - 1) * 3 + 1, 3)\n           || CASE WHEN result = 1 THEN '' ELSE ' ' || strftime('%H:%M', at, 'unixepoch', '+330 minutes') END || '</b> '\n           || '<b>' || replace(replace(replace(subject, '&', '&amp;'), '<', '&lt;'), '>', '&gt;') || '</b>'\n           || COALESCE(': ' || replace(replace(replace(CASE WHEN length(line) > 300 THEN substr(line, 1, 300) || '...' ELSE NULLIF(line, '') END, '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '')\n           || '</div>' AS html\n  FROM placed\n  ORDER BY w, k\n),\ngrouped AS (\n  SELECT w, MIN(days) AS days, COUNT(*) AS n, MAX(marker = -1) AS bad, MAX(marker = 1) AS good, MAX(result) AS results,\n         group_concat(CASE WHEN k <= 15 THEN html END, '') AS html\n  FROM entry\n  GROUP BY w\n),\nshown AS (\n  SELECT w * days * 86400 - 19800 AS time,\n         (w + 1) * days * 86400 - 19800 AS timeEnd,\n         '<div><b>' || n || CASE WHEN n = 1 THEN ' item' ELSE ' items' END || '</b></div>' || html\n           || CASE WHEN n > 15 THEN '<div>... and ' || (n - 15) || ' more on the Announcements page</div>' ELSE '' END AS text,\n         CASE WHEN bad THEN 'bad' WHEN good THEN 'good' WHEN results THEN 'results' ELSE 'other' END AS kind\n  FROM grouped\n)\nSELECT time, timeEnd, text\nFROM shown\nWHERE kind = 'bad'\nORDER BY time",
+          "rawQueryText": "WITH RECURSIVE\nfiling(day) AS (\n  -- Results filings on NSE's and BSE's feeds (read since the Announcements job began)\n  SELECT date(a.announced_at, 'unixepoch', '+330 minutes')\n  FROM announcement a\n  WHERE a.symbol = '$symbol'\n    AND ((a.category LIKE '%financial result%' AND a.category NOT LIKE '%clarification%')\n         OR a.category LIKE 'Integrated Filing%Financial%'\n         OR (a.category LIKE 'Outcome of Board Meeting%' AND a.text LIKE '%result%'))\n  UNION\n  -- and among the latest filings screener.in lists for the company; a notice of the meeting, a trading-window\n  -- closure, a call transcript or a newspaper copy is not the results\n  SELECT date(c.announced_at, 'unixepoch', '+330 minutes')\n  FROM company_announcement c\n  JOIN instrument i ON i.id = c.instrument_id\n  WHERE i.symbol = '$symbol' AND c.announced_at IS NOT NULL\n    AND (c.title LIKE '%financial result%'\n         OR ((c.title LIKE '%outcome%' OR c.title LIKE '%board meeting held%') AND c.summary LIKE '%result%'))\n    AND c.title NOT LIKE '%intimation%' AND c.title NOT LIKE '%trading window%'\n    AND c.title NOT LIKE '%transcript%' AND c.title NOT LIKE '%newspaper%'\n    AND c.title NOT LIKE '%clarification%' AND c.title NOT LIKE '%voting%'\n),\nreported AS (\n  -- A results filing reports the last quarter that ended before it; the first such filing is the day the market heard\n  SELECT strftime('%Y-%m', date(substr(day, 1, 5) || printf('%02d', (CAST(substr(day, 6, 2) AS INTEGER) - 1) / 3 * 3 + 1)\n                                || '-01', '-1 day')) AS period,\n         MIN(day) AS day\n  FROM filing\n  GROUP BY 1\n),\nquarter AS (\n  SELECT q.period, MAX(q.sales) AS sales, MAX(q.net_profit) AS net_profit, r.day AS reported_on,\n         -- not known: the latest day the rules allow, 45 days after the quarter, 60 after March (the year's results)\n         date(q.period || '-01', '+1 month', '-1 day',\n              CASE WHEN substr(q.period, 6, 2) = '03' THEN '+60 days' ELSE '+45 days' END) AS deadline\n  FROM company_quarter q\n  JOIN instrument i ON i.id = q.instrument_id\n  LEFT JOIN reported r ON r.period = q.period\n  WHERE i.symbol = '$symbol'\n  GROUP BY q.period\n),\ndrawn AS (\n  SELECT period, sales, net_profit, reported_on IS NOT NULL AS exact, COALESCE(reported_on, deadline) AS drawn_on\n  FROM quarter\n),\nspan AS (\n  -- A window is about a sixtieth of the range, in whole days (one day on three months or less): its bar at the foot of\n  -- the chart is then wide enough to point at, and everything in it is listed together\n  SELECT MAX(1, ($__to/1000 - $__from/1000) / 86400 / 60) AS days\n),\nitem AS (\n  SELECT a.announced_at AS at, a.marker AS marker, 0 AS result, a.category AS subject, a.text AS line\n  FROM announcement a\n  WHERE a.symbol = '$symbol' AND a.same_as IS NULL AND a.announced_at BETWEEN $__from/1000 AND $__to/1000\n  UNION ALL\n  -- Before the exchanges' feeds were read: the latest filings screener.in lists for the company (unmarked)\n  SELECT c.announced_at, NULL, 0, c.title, c.summary\n  FROM company_announcement c\n  JOIN instrument i ON i.id = c.instrument_id\n  WHERE i.symbol = '$symbol' AND c.announced_at IS NOT NULL\n    AND c.announced_at < COALESCE((SELECT MIN(read_at) FROM announcement_read), 9000000000)\n    AND c.announced_at BETWEEN $__from/1000 AND $__to/1000\n  UNION ALL\n  -- The quarters' results, on the day their bars stand\n  SELECT CAST(strftime('%s', drawn_on) AS INTEGER) - 19800 + 33300, NULL, 1,\n         'Results, ' || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(substr(period, 6, 2) AS INTEGER) - 1) * 3 + 1, 3)\n           || ' ' || substr(period, 1, 4) || ' quarter',\n         'revenue ' || COALESCE(printf('%.0f', sales), '-') || ' crore, net profit '\n           || COALESCE(printf('%.0f', net_profit), '-') || ' crore. '\n           || CASE WHEN exact THEN 'Reported this day.'\n                   ELSE 'The day it was reported is not known: shown at the latest the rules allow, '\n                        || CASE WHEN substr(period, 6, 2) = '03' THEN '60' ELSE '45' END || ' days after the quarter.'\n              END\n  FROM drawn\n  WHERE drawn_on BETWEEN date($__from/1000, 'unixepoch', '+330 minutes') AND date($__to/1000, 'unixepoch', '+330 minutes')\n),\nplaced AS (\n  SELECT item.*, ((at + 19800) / 86400) / span.days AS w, span.days AS days,\n         ROW_NUMBER() OVER (PARTITION BY ((at + 19800) / 86400) / span.days ORDER BY at, subject) AS k\n  FROM item, span\n),\nentry AS (\n  SELECT w, days, k, at, marker, result,\n         '<div><span style=\"color: ' || CASE WHEN result = 1 THEN '#8F3BB8' WHEN marker = 1 THEN '#3aa76d'\n                                             WHEN marker = -1 THEN '#e02f44' ELSE '#9a9a9a' END || ';\">&#9679;</span> '\n           || '<b>' || CAST(strftime('%d', at, 'unixepoch', '+330 minutes') AS INTEGER) || ' ' || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', at, 'unixepoch', '+330 minutes') AS INTEGER) - 1) * 3 + 1, 3)\n           || CASE WHEN result = 1 THEN '' ELSE ' ' || strftime('%H:%M', at, 'unixepoch', '+330 minutes') END || '</b> '\n           || '<b>' || replace(replace(replace(subject, '&', '&amp;'), '<', '&lt;'), '>', '&gt;') || '</b>'\n           || COALESCE(': ' || replace(replace(replace(CASE WHEN length(line) > 300 THEN substr(line, 1, 300) || '...' ELSE NULLIF(line, '') END, '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '')\n           || '</div>' AS html\n  FROM placed\n  ORDER BY w, k\n),\ngrouped AS (\n  SELECT w, MIN(days) AS days, COUNT(*) AS n, MAX(marker = -1) AS bad, MAX(marker = 1) AS good, MAX(result) AS results,\n         group_concat(CASE WHEN k <= 15 THEN html END, '') AS html\n  FROM entry\n  GROUP BY w\n),\nshown AS (\n  SELECT w * days * 86400 - 19800 AS time,\n         (w + 1) * days * 86400 - 19800 AS timeEnd,\n         '<div><b>' || n || CASE WHEN n = 1 THEN ' item' ELSE ' items' END || '</b></div>' || html\n           || CASE WHEN n > 15 THEN '<div>... and ' || (n - 15) || ' more on the Announcements page</div>' ELSE '' END AS text,\n         CASE WHEN bad THEN 'bad' WHEN good THEN 'good' WHEN results THEN 'results' ELSE 'other' END AS kind\n  FROM grouped\n)\nSELECT time, timeEnd, text\nFROM shown\nWHERE kind = 'bad'\nORDER BY time",
+          "queryType": "table",
+          "refId": "Anno",
+          "timeColumns": [
+            "time",
+            "timeEnd"
+          ]
+        }
+      },
+      {
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "green",
+        "name": "News: good",
+        "filter": {
+          "exclude": false,
+          "ids": [
+            23
+          ]
+        },
+        "target": {
+          "queryText": "WITH RECURSIVE\nfiling(day) AS (\n  -- Results filings on NSE's and BSE's feeds (read since the Announcements job began)\n  SELECT date(a.announced_at, 'unixepoch', '+330 minutes')\n  FROM announcement a\n  WHERE a.symbol = '$symbol'\n    AND ((a.category LIKE '%financial result%' AND a.category NOT LIKE '%clarification%')\n         OR a.category LIKE 'Integrated Filing%Financial%'\n         OR (a.category LIKE 'Outcome of Board Meeting%' AND a.text LIKE '%result%'))\n  UNION\n  -- and among the latest filings screener.in lists for the company; a notice of the meeting, a trading-window\n  -- closure, a call transcript or a newspaper copy is not the results\n  SELECT date(c.announced_at, 'unixepoch', '+330 minutes')\n  FROM company_announcement c\n  JOIN instrument i ON i.id = c.instrument_id\n  WHERE i.symbol = '$symbol' AND c.announced_at IS NOT NULL\n    AND (c.title LIKE '%financial result%'\n         OR ((c.title LIKE '%outcome%' OR c.title LIKE '%board meeting held%') AND c.summary LIKE '%result%'))\n    AND c.title NOT LIKE '%intimation%' AND c.title NOT LIKE '%trading window%'\n    AND c.title NOT LIKE '%transcript%' AND c.title NOT LIKE '%newspaper%'\n    AND c.title NOT LIKE '%clarification%' AND c.title NOT LIKE '%voting%'\n),\nreported AS (\n  -- A results filing reports the last quarter that ended before it; the first such filing is the day the market heard\n  SELECT strftime('%Y-%m', date(substr(day, 1, 5) || printf('%02d', (CAST(substr(day, 6, 2) AS INTEGER) - 1) / 3 * 3 + 1)\n                                || '-01', '-1 day')) AS period,\n         MIN(day) AS day\n  FROM filing\n  GROUP BY 1\n),\nquarter AS (\n  SELECT q.period, MAX(q.sales) AS sales, MAX(q.net_profit) AS net_profit, r.day AS reported_on,\n         -- not known: the latest day the rules allow, 45 days after the quarter, 60 after March (the year's results)\n         date(q.period || '-01', '+1 month', '-1 day',\n              CASE WHEN substr(q.period, 6, 2) = '03' THEN '+60 days' ELSE '+45 days' END) AS deadline\n  FROM company_quarter q\n  JOIN instrument i ON i.id = q.instrument_id\n  LEFT JOIN reported r ON r.period = q.period\n  WHERE i.symbol = '$symbol'\n  GROUP BY q.period\n),\ndrawn AS (\n  SELECT period, sales, net_profit, reported_on IS NOT NULL AS exact, COALESCE(reported_on, deadline) AS drawn_on\n  FROM quarter\n),\nspan AS (\n  -- A window is about a sixtieth of the range, in whole days (one day on three months or less): its bar at the foot of\n  -- the chart is then wide enough to point at, and everything in it is listed together\n  SELECT MAX(1, ($__to/1000 - $__from/1000) / 86400 / 60) AS days\n),\nitem AS (\n  SELECT a.announced_at AS at, a.marker AS marker, 0 AS result, a.category AS subject, a.text AS line\n  FROM announcement a\n  WHERE a.symbol = '$symbol' AND a.same_as IS NULL AND a.announced_at BETWEEN $__from/1000 AND $__to/1000\n  UNION ALL\n  -- Before the exchanges' feeds were read: the latest filings screener.in lists for the company (unmarked)\n  SELECT c.announced_at, NULL, 0, c.title, c.summary\n  FROM company_announcement c\n  JOIN instrument i ON i.id = c.instrument_id\n  WHERE i.symbol = '$symbol' AND c.announced_at IS NOT NULL\n    AND c.announced_at < COALESCE((SELECT MIN(read_at) FROM announcement_read), 9000000000)\n    AND c.announced_at BETWEEN $__from/1000 AND $__to/1000\n  UNION ALL\n  -- The quarters' results, on the day their bars stand\n  SELECT CAST(strftime('%s', drawn_on) AS INTEGER) - 19800 + 33300, NULL, 1,\n         'Results, ' || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(substr(period, 6, 2) AS INTEGER) - 1) * 3 + 1, 3)\n           || ' ' || substr(period, 1, 4) || ' quarter',\n         'revenue ' || COALESCE(printf('%.0f', sales), '-') || ' crore, net profit '\n           || COALESCE(printf('%.0f', net_profit), '-') || ' crore. '\n           || CASE WHEN exact THEN 'Reported this day.'\n                   ELSE 'The day it was reported is not known: shown at the latest the rules allow, '\n                        || CASE WHEN substr(period, 6, 2) = '03' THEN '60' ELSE '45' END || ' days after the quarter.'\n              END\n  FROM drawn\n  WHERE drawn_on BETWEEN date($__from/1000, 'unixepoch', '+330 minutes') AND date($__to/1000, 'unixepoch', '+330 minutes')\n),\nplaced AS (\n  SELECT item.*, ((at + 19800) / 86400) / span.days AS w, span.days AS days,\n         ROW_NUMBER() OVER (PARTITION BY ((at + 19800) / 86400) / span.days ORDER BY at, subject) AS k\n  FROM item, span\n),\nentry AS (\n  SELECT w, days, k, at, marker, result,\n         '<div><span style=\"color: ' || CASE WHEN result = 1 THEN '#8F3BB8' WHEN marker = 1 THEN '#3aa76d'\n                                             WHEN marker = -1 THEN '#e02f44' ELSE '#9a9a9a' END || ';\">&#9679;</span> '\n           || '<b>' || CAST(strftime('%d', at, 'unixepoch', '+330 minutes') AS INTEGER) || ' ' || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', at, 'unixepoch', '+330 minutes') AS INTEGER) - 1) * 3 + 1, 3)\n           || CASE WHEN result = 1 THEN '' ELSE ' ' || strftime('%H:%M', at, 'unixepoch', '+330 minutes') END || '</b> '\n           || '<b>' || replace(replace(replace(subject, '&', '&amp;'), '<', '&lt;'), '>', '&gt;') || '</b>'\n           || COALESCE(': ' || replace(replace(replace(CASE WHEN length(line) > 300 THEN substr(line, 1, 300) || '...' ELSE NULLIF(line, '') END, '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '')\n           || '</div>' AS html\n  FROM placed\n  ORDER BY w, k\n),\ngrouped AS (\n  SELECT w, MIN(days) AS days, COUNT(*) AS n, MAX(marker = -1) AS bad, MAX(marker = 1) AS good, MAX(result) AS results,\n         group_concat(CASE WHEN k <= 15 THEN html END, '') AS html\n  FROM entry\n  GROUP BY w\n),\nshown AS (\n  SELECT w * days * 86400 - 19800 AS time,\n         (w + 1) * days * 86400 - 19800 AS timeEnd,\n         '<div><b>' || n || CASE WHEN n = 1 THEN ' item' ELSE ' items' END || '</b></div>' || html\n           || CASE WHEN n > 15 THEN '<div>... and ' || (n - 15) || ' more on the Announcements page</div>' ELSE '' END AS text,\n         CASE WHEN bad THEN 'bad' WHEN good THEN 'good' WHEN results THEN 'results' ELSE 'other' END AS kind\n  FROM grouped\n)\nSELECT time, timeEnd, text\nFROM shown\nWHERE kind = 'good'\nORDER BY time",
+          "rawQueryText": "WITH RECURSIVE\nfiling(day) AS (\n  -- Results filings on NSE's and BSE's feeds (read since the Announcements job began)\n  SELECT date(a.announced_at, 'unixepoch', '+330 minutes')\n  FROM announcement a\n  WHERE a.symbol = '$symbol'\n    AND ((a.category LIKE '%financial result%' AND a.category NOT LIKE '%clarification%')\n         OR a.category LIKE 'Integrated Filing%Financial%'\n         OR (a.category LIKE 'Outcome of Board Meeting%' AND a.text LIKE '%result%'))\n  UNION\n  -- and among the latest filings screener.in lists for the company; a notice of the meeting, a trading-window\n  -- closure, a call transcript or a newspaper copy is not the results\n  SELECT date(c.announced_at, 'unixepoch', '+330 minutes')\n  FROM company_announcement c\n  JOIN instrument i ON i.id = c.instrument_id\n  WHERE i.symbol = '$symbol' AND c.announced_at IS NOT NULL\n    AND (c.title LIKE '%financial result%'\n         OR ((c.title LIKE '%outcome%' OR c.title LIKE '%board meeting held%') AND c.summary LIKE '%result%'))\n    AND c.title NOT LIKE '%intimation%' AND c.title NOT LIKE '%trading window%'\n    AND c.title NOT LIKE '%transcript%' AND c.title NOT LIKE '%newspaper%'\n    AND c.title NOT LIKE '%clarification%' AND c.title NOT LIKE '%voting%'\n),\nreported AS (\n  -- A results filing reports the last quarter that ended before it; the first such filing is the day the market heard\n  SELECT strftime('%Y-%m', date(substr(day, 1, 5) || printf('%02d', (CAST(substr(day, 6, 2) AS INTEGER) - 1) / 3 * 3 + 1)\n                                || '-01', '-1 day')) AS period,\n         MIN(day) AS day\n  FROM filing\n  GROUP BY 1\n),\nquarter AS (\n  SELECT q.period, MAX(q.sales) AS sales, MAX(q.net_profit) AS net_profit, r.day AS reported_on,\n         -- not known: the latest day the rules allow, 45 days after the quarter, 60 after March (the year's results)\n         date(q.period || '-01', '+1 month', '-1 day',\n              CASE WHEN substr(q.period, 6, 2) = '03' THEN '+60 days' ELSE '+45 days' END) AS deadline\n  FROM company_quarter q\n  JOIN instrument i ON i.id = q.instrument_id\n  LEFT JOIN reported r ON r.period = q.period\n  WHERE i.symbol = '$symbol'\n  GROUP BY q.period\n),\ndrawn AS (\n  SELECT period, sales, net_profit, reported_on IS NOT NULL AS exact, COALESCE(reported_on, deadline) AS drawn_on\n  FROM quarter\n),\nspan AS (\n  -- A window is about a sixtieth of the range, in whole days (one day on three months or less): its bar at the foot of\n  -- the chart is then wide enough to point at, and everything in it is listed together\n  SELECT MAX(1, ($__to/1000 - $__from/1000) / 86400 / 60) AS days\n),\nitem AS (\n  SELECT a.announced_at AS at, a.marker AS marker, 0 AS result, a.category AS subject, a.text AS line\n  FROM announcement a\n  WHERE a.symbol = '$symbol' AND a.same_as IS NULL AND a.announced_at BETWEEN $__from/1000 AND $__to/1000\n  UNION ALL\n  -- Before the exchanges' feeds were read: the latest filings screener.in lists for the company (unmarked)\n  SELECT c.announced_at, NULL, 0, c.title, c.summary\n  FROM company_announcement c\n  JOIN instrument i ON i.id = c.instrument_id\n  WHERE i.symbol = '$symbol' AND c.announced_at IS NOT NULL\n    AND c.announced_at < COALESCE((SELECT MIN(read_at) FROM announcement_read), 9000000000)\n    AND c.announced_at BETWEEN $__from/1000 AND $__to/1000\n  UNION ALL\n  -- The quarters' results, on the day their bars stand\n  SELECT CAST(strftime('%s', drawn_on) AS INTEGER) - 19800 + 33300, NULL, 1,\n         'Results, ' || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(substr(period, 6, 2) AS INTEGER) - 1) * 3 + 1, 3)\n           || ' ' || substr(period, 1, 4) || ' quarter',\n         'revenue ' || COALESCE(printf('%.0f', sales), '-') || ' crore, net profit '\n           || COALESCE(printf('%.0f', net_profit), '-') || ' crore. '\n           || CASE WHEN exact THEN 'Reported this day.'\n                   ELSE 'The day it was reported is not known: shown at the latest the rules allow, '\n                        || CASE WHEN substr(period, 6, 2) = '03' THEN '60' ELSE '45' END || ' days after the quarter.'\n              END\n  FROM drawn\n  WHERE drawn_on BETWEEN date($__from/1000, 'unixepoch', '+330 minutes') AND date($__to/1000, 'unixepoch', '+330 minutes')\n),\nplaced AS (\n  SELECT item.*, ((at + 19800) / 86400) / span.days AS w, span.days AS days,\n         ROW_NUMBER() OVER (PARTITION BY ((at + 19800) / 86400) / span.days ORDER BY at, subject) AS k\n  FROM item, span\n),\nentry AS (\n  SELECT w, days, k, at, marker, result,\n         '<div><span style=\"color: ' || CASE WHEN result = 1 THEN '#8F3BB8' WHEN marker = 1 THEN '#3aa76d'\n                                             WHEN marker = -1 THEN '#e02f44' ELSE '#9a9a9a' END || ';\">&#9679;</span> '\n           || '<b>' || CAST(strftime('%d', at, 'unixepoch', '+330 minutes') AS INTEGER) || ' ' || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', at, 'unixepoch', '+330 minutes') AS INTEGER) - 1) * 3 + 1, 3)\n           || CASE WHEN result = 1 THEN '' ELSE ' ' || strftime('%H:%M', at, 'unixepoch', '+330 minutes') END || '</b> '\n           || '<b>' || replace(replace(replace(subject, '&', '&amp;'), '<', '&lt;'), '>', '&gt;') || '</b>'\n           || COALESCE(': ' || replace(replace(replace(CASE WHEN length(line) > 300 THEN substr(line, 1, 300) || '...' ELSE NULLIF(line, '') END, '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '')\n           || '</div>' AS html\n  FROM placed\n  ORDER BY w, k\n),\ngrouped AS (\n  SELECT w, MIN(days) AS days, COUNT(*) AS n, MAX(marker = -1) AS bad, MAX(marker = 1) AS good, MAX(result) AS results,\n         group_concat(CASE WHEN k <= 15 THEN html END, '') AS html\n  FROM entry\n  GROUP BY w\n),\nshown AS (\n  SELECT w * days * 86400 - 19800 AS time,\n         (w + 1) * days * 86400 - 19800 AS timeEnd,\n         '<div><b>' || n || CASE WHEN n = 1 THEN ' item' ELSE ' items' END || '</b></div>' || html\n           || CASE WHEN n > 15 THEN '<div>... and ' || (n - 15) || ' more on the Announcements page</div>' ELSE '' END AS text,\n         CASE WHEN bad THEN 'bad' WHEN good THEN 'good' WHEN results THEN 'results' ELSE 'other' END AS kind\n  FROM grouped\n)\nSELECT time, timeEnd, text\nFROM shown\nWHERE kind = 'good'\nORDER BY time",
+          "queryType": "table",
+          "refId": "Anno",
+          "timeColumns": [
+            "time",
+            "timeEnd"
+          ]
+        }
+      },
+      {
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "#8F3BB8",
+        "name": "Quarterly results",
+        "filter": {
+          "exclude": false,
+          "ids": [
+            23
+          ]
+        },
+        "target": {
+          "queryText": "WITH RECURSIVE\nfiling(day) AS (\n  -- Results filings on NSE's and BSE's feeds (read since the Announcements job began)\n  SELECT date(a.announced_at, 'unixepoch', '+330 minutes')\n  FROM announcement a\n  WHERE a.symbol = '$symbol'\n    AND ((a.category LIKE '%financial result%' AND a.category NOT LIKE '%clarification%')\n         OR a.category LIKE 'Integrated Filing%Financial%'\n         OR (a.category LIKE 'Outcome of Board Meeting%' AND a.text LIKE '%result%'))\n  UNION\n  -- and among the latest filings screener.in lists for the company; a notice of the meeting, a trading-window\n  -- closure, a call transcript or a newspaper copy is not the results\n  SELECT date(c.announced_at, 'unixepoch', '+330 minutes')\n  FROM company_announcement c\n  JOIN instrument i ON i.id = c.instrument_id\n  WHERE i.symbol = '$symbol' AND c.announced_at IS NOT NULL\n    AND (c.title LIKE '%financial result%'\n         OR ((c.title LIKE '%outcome%' OR c.title LIKE '%board meeting held%') AND c.summary LIKE '%result%'))\n    AND c.title NOT LIKE '%intimation%' AND c.title NOT LIKE '%trading window%'\n    AND c.title NOT LIKE '%transcript%' AND c.title NOT LIKE '%newspaper%'\n    AND c.title NOT LIKE '%clarification%' AND c.title NOT LIKE '%voting%'\n),\nreported AS (\n  -- A results filing reports the last quarter that ended before it; the first such filing is the day the market heard\n  SELECT strftime('%Y-%m', date(substr(day, 1, 5) || printf('%02d', (CAST(substr(day, 6, 2) AS INTEGER) - 1) / 3 * 3 + 1)\n                                || '-01', '-1 day')) AS period,\n         MIN(day) AS day\n  FROM filing\n  GROUP BY 1\n),\nquarter AS (\n  SELECT q.period, MAX(q.sales) AS sales, MAX(q.net_profit) AS net_profit, r.day AS reported_on,\n         -- not known: the latest day the rules allow, 45 days after the quarter, 60 after March (the year's results)\n         date(q.period || '-01', '+1 month', '-1 day',\n              CASE WHEN substr(q.period, 6, 2) = '03' THEN '+60 days' ELSE '+45 days' END) AS deadline\n  FROM company_quarter q\n  JOIN instrument i ON i.id = q.instrument_id\n  LEFT JOIN reported r ON r.period = q.period\n  WHERE i.symbol = '$symbol'\n  GROUP BY q.period\n),\ndrawn AS (\n  SELECT period, sales, net_profit, reported_on IS NOT NULL AS exact, COALESCE(reported_on, deadline) AS drawn_on\n  FROM quarter\n),\nspan AS (\n  -- A window is about a sixtieth of the range, in whole days (one day on three months or less): its bar at the foot of\n  -- the chart is then wide enough to point at, and everything in it is listed together\n  SELECT MAX(1, ($__to/1000 - $__from/1000) / 86400 / 60) AS days\n),\nitem AS (\n  SELECT a.announced_at AS at, a.marker AS marker, 0 AS result, a.category AS subject, a.text AS line\n  FROM announcement a\n  WHERE a.symbol = '$symbol' AND a.same_as IS NULL AND a.announced_at BETWEEN $__from/1000 AND $__to/1000\n  UNION ALL\n  -- Before the exchanges' feeds were read: the latest filings screener.in lists for the company (unmarked)\n  SELECT c.announced_at, NULL, 0, c.title, c.summary\n  FROM company_announcement c\n  JOIN instrument i ON i.id = c.instrument_id\n  WHERE i.symbol = '$symbol' AND c.announced_at IS NOT NULL\n    AND c.announced_at < COALESCE((SELECT MIN(read_at) FROM announcement_read), 9000000000)\n    AND c.announced_at BETWEEN $__from/1000 AND $__to/1000\n  UNION ALL\n  -- The quarters' results, on the day their bars stand\n  SELECT CAST(strftime('%s', drawn_on) AS INTEGER) - 19800 + 33300, NULL, 1,\n         'Results, ' || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(substr(period, 6, 2) AS INTEGER) - 1) * 3 + 1, 3)\n           || ' ' || substr(period, 1, 4) || ' quarter',\n         'revenue ' || COALESCE(printf('%.0f', sales), '-') || ' crore, net profit '\n           || COALESCE(printf('%.0f', net_profit), '-') || ' crore. '\n           || CASE WHEN exact THEN 'Reported this day.'\n                   ELSE 'The day it was reported is not known: shown at the latest the rules allow, '\n                        || CASE WHEN substr(period, 6, 2) = '03' THEN '60' ELSE '45' END || ' days after the quarter.'\n              END\n  FROM drawn\n  WHERE drawn_on BETWEEN date($__from/1000, 'unixepoch', '+330 minutes') AND date($__to/1000, 'unixepoch', '+330 minutes')\n),\nplaced AS (\n  SELECT item.*, ((at + 19800) / 86400) / span.days AS w, span.days AS days,\n         ROW_NUMBER() OVER (PARTITION BY ((at + 19800) / 86400) / span.days ORDER BY at, subject) AS k\n  FROM item, span\n),\nentry AS (\n  SELECT w, days, k, at, marker, result,\n         '<div><span style=\"color: ' || CASE WHEN result = 1 THEN '#8F3BB8' WHEN marker = 1 THEN '#3aa76d'\n                                             WHEN marker = -1 THEN '#e02f44' ELSE '#9a9a9a' END || ';\">&#9679;</span> '\n           || '<b>' || CAST(strftime('%d', at, 'unixepoch', '+330 minutes') AS INTEGER) || ' ' || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', at, 'unixepoch', '+330 minutes') AS INTEGER) - 1) * 3 + 1, 3)\n           || CASE WHEN result = 1 THEN '' ELSE ' ' || strftime('%H:%M', at, 'unixepoch', '+330 minutes') END || '</b> '\n           || '<b>' || replace(replace(replace(subject, '&', '&amp;'), '<', '&lt;'), '>', '&gt;') || '</b>'\n           || COALESCE(': ' || replace(replace(replace(CASE WHEN length(line) > 300 THEN substr(line, 1, 300) || '...' ELSE NULLIF(line, '') END, '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '')\n           || '</div>' AS html\n  FROM placed\n  ORDER BY w, k\n),\ngrouped AS (\n  SELECT w, MIN(days) AS days, COUNT(*) AS n, MAX(marker = -1) AS bad, MAX(marker = 1) AS good, MAX(result) AS results,\n         group_concat(CASE WHEN k <= 15 THEN html END, '') AS html\n  FROM entry\n  GROUP BY w\n),\nshown AS (\n  SELECT w * days * 86400 - 19800 AS time,\n         (w + 1) * days * 86400 - 19800 AS timeEnd,\n         '<div><b>' || n || CASE WHEN n = 1 THEN ' item' ELSE ' items' END || '</b></div>' || html\n           || CASE WHEN n > 15 THEN '<div>... and ' || (n - 15) || ' more on the Announcements page</div>' ELSE '' END AS text,\n         CASE WHEN bad THEN 'bad' WHEN good THEN 'good' WHEN results THEN 'results' ELSE 'other' END AS kind\n  FROM grouped\n)\nSELECT time, timeEnd, text\nFROM shown\nWHERE kind = 'results'\nORDER BY time",
+          "rawQueryText": "WITH RECURSIVE\nfiling(day) AS (\n  -- Results filings on NSE's and BSE's feeds (read since the Announcements job began)\n  SELECT date(a.announced_at, 'unixepoch', '+330 minutes')\n  FROM announcement a\n  WHERE a.symbol = '$symbol'\n    AND ((a.category LIKE '%financial result%' AND a.category NOT LIKE '%clarification%')\n         OR a.category LIKE 'Integrated Filing%Financial%'\n         OR (a.category LIKE 'Outcome of Board Meeting%' AND a.text LIKE '%result%'))\n  UNION\n  -- and among the latest filings screener.in lists for the company; a notice of the meeting, a trading-window\n  -- closure, a call transcript or a newspaper copy is not the results\n  SELECT date(c.announced_at, 'unixepoch', '+330 minutes')\n  FROM company_announcement c\n  JOIN instrument i ON i.id = c.instrument_id\n  WHERE i.symbol = '$symbol' AND c.announced_at IS NOT NULL\n    AND (c.title LIKE '%financial result%'\n         OR ((c.title LIKE '%outcome%' OR c.title LIKE '%board meeting held%') AND c.summary LIKE '%result%'))\n    AND c.title NOT LIKE '%intimation%' AND c.title NOT LIKE '%trading window%'\n    AND c.title NOT LIKE '%transcript%' AND c.title NOT LIKE '%newspaper%'\n    AND c.title NOT LIKE '%clarification%' AND c.title NOT LIKE '%voting%'\n),\nreported AS (\n  -- A results filing reports the last quarter that ended before it; the first such filing is the day the market heard\n  SELECT strftime('%Y-%m', date(substr(day, 1, 5) || printf('%02d', (CAST(substr(day, 6, 2) AS INTEGER) - 1) / 3 * 3 + 1)\n                                || '-01', '-1 day')) AS period,\n         MIN(day) AS day\n  FROM filing\n  GROUP BY 1\n),\nquarter AS (\n  SELECT q.period, MAX(q.sales) AS sales, MAX(q.net_profit) AS net_profit, r.day AS reported_on,\n         -- not known: the latest day the rules allow, 45 days after the quarter, 60 after March (the year's results)\n         date(q.period || '-01', '+1 month', '-1 day',\n              CASE WHEN substr(q.period, 6, 2) = '03' THEN '+60 days' ELSE '+45 days' END) AS deadline\n  FROM company_quarter q\n  JOIN instrument i ON i.id = q.instrument_id\n  LEFT JOIN reported r ON r.period = q.period\n  WHERE i.symbol = '$symbol'\n  GROUP BY q.period\n),\ndrawn AS (\n  SELECT period, sales, net_profit, reported_on IS NOT NULL AS exact, COALESCE(reported_on, deadline) AS drawn_on\n  FROM quarter\n),\nspan AS (\n  -- A window is about a sixtieth of the range, in whole days (one day on three months or less): its bar at the foot of\n  -- the chart is then wide enough to point at, and everything in it is listed together\n  SELECT MAX(1, ($__to/1000 - $__from/1000) / 86400 / 60) AS days\n),\nitem AS (\n  SELECT a.announced_at AS at, a.marker AS marker, 0 AS result, a.category AS subject, a.text AS line\n  FROM announcement a\n  WHERE a.symbol = '$symbol' AND a.same_as IS NULL AND a.announced_at BETWEEN $__from/1000 AND $__to/1000\n  UNION ALL\n  -- Before the exchanges' feeds were read: the latest filings screener.in lists for the company (unmarked)\n  SELECT c.announced_at, NULL, 0, c.title, c.summary\n  FROM company_announcement c\n  JOIN instrument i ON i.id = c.instrument_id\n  WHERE i.symbol = '$symbol' AND c.announced_at IS NOT NULL\n    AND c.announced_at < COALESCE((SELECT MIN(read_at) FROM announcement_read), 9000000000)\n    AND c.announced_at BETWEEN $__from/1000 AND $__to/1000\n  UNION ALL\n  -- The quarters' results, on the day their bars stand\n  SELECT CAST(strftime('%s', drawn_on) AS INTEGER) - 19800 + 33300, NULL, 1,\n         'Results, ' || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(substr(period, 6, 2) AS INTEGER) - 1) * 3 + 1, 3)\n           || ' ' || substr(period, 1, 4) || ' quarter',\n         'revenue ' || COALESCE(printf('%.0f', sales), '-') || ' crore, net profit '\n           || COALESCE(printf('%.0f', net_profit), '-') || ' crore. '\n           || CASE WHEN exact THEN 'Reported this day.'\n                   ELSE 'The day it was reported is not known: shown at the latest the rules allow, '\n                        || CASE WHEN substr(period, 6, 2) = '03' THEN '60' ELSE '45' END || ' days after the quarter.'\n              END\n  FROM drawn\n  WHERE drawn_on BETWEEN date($__from/1000, 'unixepoch', '+330 minutes') AND date($__to/1000, 'unixepoch', '+330 minutes')\n),\nplaced AS (\n  SELECT item.*, ((at + 19800) / 86400) / span.days AS w, span.days AS days,\n         ROW_NUMBER() OVER (PARTITION BY ((at + 19800) / 86400) / span.days ORDER BY at, subject) AS k\n  FROM item, span\n),\nentry AS (\n  SELECT w, days, k, at, marker, result,\n         '<div><span style=\"color: ' || CASE WHEN result = 1 THEN '#8F3BB8' WHEN marker = 1 THEN '#3aa76d'\n                                             WHEN marker = -1 THEN '#e02f44' ELSE '#9a9a9a' END || ';\">&#9679;</span> '\n           || '<b>' || CAST(strftime('%d', at, 'unixepoch', '+330 minutes') AS INTEGER) || ' ' || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', at, 'unixepoch', '+330 minutes') AS INTEGER) - 1) * 3 + 1, 3)\n           || CASE WHEN result = 1 THEN '' ELSE ' ' || strftime('%H:%M', at, 'unixepoch', '+330 minutes') END || '</b> '\n           || '<b>' || replace(replace(replace(subject, '&', '&amp;'), '<', '&lt;'), '>', '&gt;') || '</b>'\n           || COALESCE(': ' || replace(replace(replace(CASE WHEN length(line) > 300 THEN substr(line, 1, 300) || '...' ELSE NULLIF(line, '') END, '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '')\n           || '</div>' AS html\n  FROM placed\n  ORDER BY w, k\n),\ngrouped AS (\n  SELECT w, MIN(days) AS days, COUNT(*) AS n, MAX(marker = -1) AS bad, MAX(marker = 1) AS good, MAX(result) AS results,\n         group_concat(CASE WHEN k <= 15 THEN html END, '') AS html\n  FROM entry\n  GROUP BY w\n),\nshown AS (\n  SELECT w * days * 86400 - 19800 AS time,\n         (w + 1) * days * 86400 - 19800 AS timeEnd,\n         '<div><b>' || n || CASE WHEN n = 1 THEN ' item' ELSE ' items' END || '</b></div>' || html\n           || CASE WHEN n > 15 THEN '<div>... and ' || (n - 15) || ' more on the Announcements page</div>' ELSE '' END AS text,\n         CASE WHEN bad THEN 'bad' WHEN good THEN 'good' WHEN results THEN 'results' ELSE 'other' END AS kind\n  FROM grouped\n)\nSELECT time, timeEnd, text\nFROM shown\nWHERE kind = 'results'\nORDER BY time",
+          "queryType": "table",
+          "refId": "Anno",
+          "timeColumns": [
+            "time",
+            "timeEnd"
+          ]
+        }
+      },
+      {
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "#808080",
+        "name": "Announcements",
+        "filter": {
+          "exclude": false,
+          "ids": [
+            23
+          ]
+        },
+        "target": {
+          "queryText": "WITH RECURSIVE\nfiling(day) AS (\n  -- Results filings on NSE's and BSE's feeds (read since the Announcements job began)\n  SELECT date(a.announced_at, 'unixepoch', '+330 minutes')\n  FROM announcement a\n  WHERE a.symbol = '$symbol'\n    AND ((a.category LIKE '%financial result%' AND a.category NOT LIKE '%clarification%')\n         OR a.category LIKE 'Integrated Filing%Financial%'\n         OR (a.category LIKE 'Outcome of Board Meeting%' AND a.text LIKE '%result%'))\n  UNION\n  -- and among the latest filings screener.in lists for the company; a notice of the meeting, a trading-window\n  -- closure, a call transcript or a newspaper copy is not the results\n  SELECT date(c.announced_at, 'unixepoch', '+330 minutes')\n  FROM company_announcement c\n  JOIN instrument i ON i.id = c.instrument_id\n  WHERE i.symbol = '$symbol' AND c.announced_at IS NOT NULL\n    AND (c.title LIKE '%financial result%'\n         OR ((c.title LIKE '%outcome%' OR c.title LIKE '%board meeting held%') AND c.summary LIKE '%result%'))\n    AND c.title NOT LIKE '%intimation%' AND c.title NOT LIKE '%trading window%'\n    AND c.title NOT LIKE '%transcript%' AND c.title NOT LIKE '%newspaper%'\n    AND c.title NOT LIKE '%clarification%' AND c.title NOT LIKE '%voting%'\n),\nreported AS (\n  -- A results filing reports the last quarter that ended before it; the first such filing is the day the market heard\n  SELECT strftime('%Y-%m', date(substr(day, 1, 5) || printf('%02d', (CAST(substr(day, 6, 2) AS INTEGER) - 1) / 3 * 3 + 1)\n                                || '-01', '-1 day')) AS period,\n         MIN(day) AS day\n  FROM filing\n  GROUP BY 1\n),\nquarter AS (\n  SELECT q.period, MAX(q.sales) AS sales, MAX(q.net_profit) AS net_profit, r.day AS reported_on,\n         -- not known: the latest day the rules allow, 45 days after the quarter, 60 after March (the year's results)\n         date(q.period || '-01', '+1 month', '-1 day',\n              CASE WHEN substr(q.period, 6, 2) = '03' THEN '+60 days' ELSE '+45 days' END) AS deadline\n  FROM company_quarter q\n  JOIN instrument i ON i.id = q.instrument_id\n  LEFT JOIN reported r ON r.period = q.period\n  WHERE i.symbol = '$symbol'\n  GROUP BY q.period\n),\ndrawn AS (\n  SELECT period, sales, net_profit, reported_on IS NOT NULL AS exact, COALESCE(reported_on, deadline) AS drawn_on\n  FROM quarter\n),\nspan AS (\n  -- A window is about a sixtieth of the range, in whole days (one day on three months or less): its bar at the foot of\n  -- the chart is then wide enough to point at, and everything in it is listed together\n  SELECT MAX(1, ($__to/1000 - $__from/1000) / 86400 / 60) AS days\n),\nitem AS (\n  SELECT a.announced_at AS at, a.marker AS marker, 0 AS result, a.category AS subject, a.text AS line\n  FROM announcement a\n  WHERE a.symbol = '$symbol' AND a.same_as IS NULL AND a.announced_at BETWEEN $__from/1000 AND $__to/1000\n  UNION ALL\n  -- Before the exchanges' feeds were read: the latest filings screener.in lists for the company (unmarked)\n  SELECT c.announced_at, NULL, 0, c.title, c.summary\n  FROM company_announcement c\n  JOIN instrument i ON i.id = c.instrument_id\n  WHERE i.symbol = '$symbol' AND c.announced_at IS NOT NULL\n    AND c.announced_at < COALESCE((SELECT MIN(read_at) FROM announcement_read), 9000000000)\n    AND c.announced_at BETWEEN $__from/1000 AND $__to/1000\n  UNION ALL\n  -- The quarters' results, on the day their bars stand\n  SELECT CAST(strftime('%s', drawn_on) AS INTEGER) - 19800 + 33300, NULL, 1,\n         'Results, ' || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(substr(period, 6, 2) AS INTEGER) - 1) * 3 + 1, 3)\n           || ' ' || substr(period, 1, 4) || ' quarter',\n         'revenue ' || COALESCE(printf('%.0f', sales), '-') || ' crore, net profit '\n           || COALESCE(printf('%.0f', net_profit), '-') || ' crore. '\n           || CASE WHEN exact THEN 'Reported this day.'\n                   ELSE 'The day it was reported is not known: shown at the latest the rules allow, '\n                        || CASE WHEN substr(period, 6, 2) = '03' THEN '60' ELSE '45' END || ' days after the quarter.'\n              END\n  FROM drawn\n  WHERE drawn_on BETWEEN date($__from/1000, 'unixepoch', '+330 minutes') AND date($__to/1000, 'unixepoch', '+330 minutes')\n),\nplaced AS (\n  SELECT item.*, ((at + 19800) / 86400) / span.days AS w, span.days AS days,\n         ROW_NUMBER() OVER (PARTITION BY ((at + 19800) / 86400) / span.days ORDER BY at, subject) AS k\n  FROM item, span\n),\nentry AS (\n  SELECT w, days, k, at, marker, result,\n         '<div><span style=\"color: ' || CASE WHEN result = 1 THEN '#8F3BB8' WHEN marker = 1 THEN '#3aa76d'\n                                             WHEN marker = -1 THEN '#e02f44' ELSE '#9a9a9a' END || ';\">&#9679;</span> '\n           || '<b>' || CAST(strftime('%d', at, 'unixepoch', '+330 minutes') AS INTEGER) || ' ' || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', at, 'unixepoch', '+330 minutes') AS INTEGER) - 1) * 3 + 1, 3)\n           || CASE WHEN result = 1 THEN '' ELSE ' ' || strftime('%H:%M', at, 'unixepoch', '+330 minutes') END || '</b> '\n           || '<b>' || replace(replace(replace(subject, '&', '&amp;'), '<', '&lt;'), '>', '&gt;') || '</b>'\n           || COALESCE(': ' || replace(replace(replace(CASE WHEN length(line) > 300 THEN substr(line, 1, 300) || '...' ELSE NULLIF(line, '') END, '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '')\n           || '</div>' AS html\n  FROM placed\n  ORDER BY w, k\n),\ngrouped AS (\n  SELECT w, MIN(days) AS days, COUNT(*) AS n, MAX(marker = -1) AS bad, MAX(marker = 1) AS good, MAX(result) AS results,\n         group_concat(CASE WHEN k <= 15 THEN html END, '') AS html\n  FROM entry\n  GROUP BY w\n),\nshown AS (\n  SELECT w * days * 86400 - 19800 AS time,\n         (w + 1) * days * 86400 - 19800 AS timeEnd,\n         '<div><b>' || n || CASE WHEN n = 1 THEN ' item' ELSE ' items' END || '</b></div>' || html\n           || CASE WHEN n > 15 THEN '<div>... and ' || (n - 15) || ' more on the Announcements page</div>' ELSE '' END AS text,\n         CASE WHEN bad THEN 'bad' WHEN good THEN 'good' WHEN results THEN 'results' ELSE 'other' END AS kind\n  FROM grouped\n)\nSELECT time, timeEnd, text\nFROM shown\nWHERE kind = 'other'\nORDER BY time",
+          "rawQueryText": "WITH RECURSIVE\nfiling(day) AS (\n  -- Results filings on NSE's and BSE's feeds (read since the Announcements job began)\n  SELECT date(a.announced_at, 'unixepoch', '+330 minutes')\n  FROM announcement a\n  WHERE a.symbol = '$symbol'\n    AND ((a.category LIKE '%financial result%' AND a.category NOT LIKE '%clarification%')\n         OR a.category LIKE 'Integrated Filing%Financial%'\n         OR (a.category LIKE 'Outcome of Board Meeting%' AND a.text LIKE '%result%'))\n  UNION\n  -- and among the latest filings screener.in lists for the company; a notice of the meeting, a trading-window\n  -- closure, a call transcript or a newspaper copy is not the results\n  SELECT date(c.announced_at, 'unixepoch', '+330 minutes')\n  FROM company_announcement c\n  JOIN instrument i ON i.id = c.instrument_id\n  WHERE i.symbol = '$symbol' AND c.announced_at IS NOT NULL\n    AND (c.title LIKE '%financial result%'\n         OR ((c.title LIKE '%outcome%' OR c.title LIKE '%board meeting held%') AND c.summary LIKE '%result%'))\n    AND c.title NOT LIKE '%intimation%' AND c.title NOT LIKE '%trading window%'\n    AND c.title NOT LIKE '%transcript%' AND c.title NOT LIKE '%newspaper%'\n    AND c.title NOT LIKE '%clarification%' AND c.title NOT LIKE '%voting%'\n),\nreported AS (\n  -- A results filing reports the last quarter that ended before it; the first such filing is the day the market heard\n  SELECT strftime('%Y-%m', date(substr(day, 1, 5) || printf('%02d', (CAST(substr(day, 6, 2) AS INTEGER) - 1) / 3 * 3 + 1)\n                                || '-01', '-1 day')) AS period,\n         MIN(day) AS day\n  FROM filing\n  GROUP BY 1\n),\nquarter AS (\n  SELECT q.period, MAX(q.sales) AS sales, MAX(q.net_profit) AS net_profit, r.day AS reported_on,\n         -- not known: the latest day the rules allow, 45 days after the quarter, 60 after March (the year's results)\n         date(q.period || '-01', '+1 month', '-1 day',\n              CASE WHEN substr(q.period, 6, 2) = '03' THEN '+60 days' ELSE '+45 days' END) AS deadline\n  FROM company_quarter q\n  JOIN instrument i ON i.id = q.instrument_id\n  LEFT JOIN reported r ON r.period = q.period\n  WHERE i.symbol = '$symbol'\n  GROUP BY q.period\n),\ndrawn AS (\n  SELECT period, sales, net_profit, reported_on IS NOT NULL AS exact, COALESCE(reported_on, deadline) AS drawn_on\n  FROM quarter\n),\nspan AS (\n  -- A window is about a sixtieth of the range, in whole days (one day on three months or less): its bar at the foot of\n  -- the chart is then wide enough to point at, and everything in it is listed together\n  SELECT MAX(1, ($__to/1000 - $__from/1000) / 86400 / 60) AS days\n),\nitem AS (\n  SELECT a.announced_at AS at, a.marker AS marker, 0 AS result, a.category AS subject, a.text AS line\n  FROM announcement a\n  WHERE a.symbol = '$symbol' AND a.same_as IS NULL AND a.announced_at BETWEEN $__from/1000 AND $__to/1000\n  UNION ALL\n  -- Before the exchanges' feeds were read: the latest filings screener.in lists for the company (unmarked)\n  SELECT c.announced_at, NULL, 0, c.title, c.summary\n  FROM company_announcement c\n  JOIN instrument i ON i.id = c.instrument_id\n  WHERE i.symbol = '$symbol' AND c.announced_at IS NOT NULL\n    AND c.announced_at < COALESCE((SELECT MIN(read_at) FROM announcement_read), 9000000000)\n    AND c.announced_at BETWEEN $__from/1000 AND $__to/1000\n  UNION ALL\n  -- The quarters' results, on the day their bars stand\n  SELECT CAST(strftime('%s', drawn_on) AS INTEGER) - 19800 + 33300, NULL, 1,\n         'Results, ' || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(substr(period, 6, 2) AS INTEGER) - 1) * 3 + 1, 3)\n           || ' ' || substr(period, 1, 4) || ' quarter',\n         'revenue ' || COALESCE(printf('%.0f', sales), '-') || ' crore, net profit '\n           || COALESCE(printf('%.0f', net_profit), '-') || ' crore. '\n           || CASE WHEN exact THEN 'Reported this day.'\n                   ELSE 'The day it was reported is not known: shown at the latest the rules allow, '\n                        || CASE WHEN substr(period, 6, 2) = '03' THEN '60' ELSE '45' END || ' days after the quarter.'\n              END\n  FROM drawn\n  WHERE drawn_on BETWEEN date($__from/1000, 'unixepoch', '+330 minutes') AND date($__to/1000, 'unixepoch', '+330 minutes')\n),\nplaced AS (\n  SELECT item.*, ((at + 19800) / 86400) / span.days AS w, span.days AS days,\n         ROW_NUMBER() OVER (PARTITION BY ((at + 19800) / 86400) / span.days ORDER BY at, subject) AS k\n  FROM item, span\n),\nentry AS (\n  SELECT w, days, k, at, marker, result,\n         '<div><span style=\"color: ' || CASE WHEN result = 1 THEN '#8F3BB8' WHEN marker = 1 THEN '#3aa76d'\n                                             WHEN marker = -1 THEN '#e02f44' ELSE '#9a9a9a' END || ';\">&#9679;</span> '\n           || '<b>' || CAST(strftime('%d', at, 'unixepoch', '+330 minutes') AS INTEGER) || ' ' || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', at, 'unixepoch', '+330 minutes') AS INTEGER) - 1) * 3 + 1, 3)\n           || CASE WHEN result = 1 THEN '' ELSE ' ' || strftime('%H:%M', at, 'unixepoch', '+330 minutes') END || '</b> '\n           || '<b>' || replace(replace(replace(subject, '&', '&amp;'), '<', '&lt;'), '>', '&gt;') || '</b>'\n           || COALESCE(': ' || replace(replace(replace(CASE WHEN length(line) > 300 THEN substr(line, 1, 300) || '...' ELSE NULLIF(line, '') END, '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '')\n           || '</div>' AS html\n  FROM placed\n  ORDER BY w, k\n),\ngrouped AS (\n  SELECT w, MIN(days) AS days, COUNT(*) AS n, MAX(marker = -1) AS bad, MAX(marker = 1) AS good, MAX(result) AS results,\n         group_concat(CASE WHEN k <= 15 THEN html END, '') AS html\n  FROM entry\n  GROUP BY w\n),\nshown AS (\n  SELECT w * days * 86400 - 19800 AS time,\n         (w + 1) * days * 86400 - 19800 AS timeEnd,\n         '<div><b>' || n || CASE WHEN n = 1 THEN ' item' ELSE ' items' END || '</b></div>' || html\n           || CASE WHEN n > 15 THEN '<div>... and ' || (n - 15) || ' more on the Announcements page</div>' ELSE '' END AS text,\n         CASE WHEN bad THEN 'bad' WHEN good THEN 'good' WHEN results THEN 'results' ELSE 'other' END AS kind\n  FROM grouped\n)\nSELECT time, timeEnd, text\nFROM shown\nWHERE kind = 'other'\nORDER BY time",
+          "queryType": "table",
+          "refId": "Anno",
+          "timeColumns": [
+            "time",
+            "timeEnd"
+          ]
+        }
+      }
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "sector",
+        "label": "Sector",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "query": "SELECT name FROM (SELECT name, 0 AS last FROM sector UNION ALL SELECT 'Unclassified', 1) ORDER BY last, name",
+        "definition": "SELECT name FROM (SELECT name, 0 AS last FROM sector UNION ALL SELECT 'Unclassified', 1) ORDER BY last, name",
+        "refresh": 1,
+        "includeAll": true,
+        "multi": true,
+        "sort": 0,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "description": "The NSE's 22 sectors, as NSDL reports FPI investment in them, from the industry on each company's screener.in page. Unclassified: no company page read yet, or an industry the list does not have. Narrows the signal counts, the lists and the symbols to pick from."
+      },
+      {
+        "name": "symbol",
+        "label": "Symbol",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "query": "SELECT c.symbol || COALESCE(' · ' || (SELECT COALESCE(MAX(NULLIF(i2.name, '')), (SELECT n.name FROM nse_listed_company n WHERE n.symbol = c.symbol))\n          FROM instrument i2 WHERE i2.symbol = c.symbol AND i2.segment = 'CASH'), '') AS __text,\n       c.symbol AS __value\nFROM v_wedge_pop_latest c\nWHERE c.instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\nORDER BY CASE c.signal WHEN 'BUY_RANGE' THEN 0 WHEN 'NEAR_PIVOT' THEN 1 WHEN 'IN_TREND' THEN 2 WHEN 'POP_ENDED' THEN 3 ELSE 4 END,\n         c.symbol",
+        "definition": "SELECT c.symbol || COALESCE(' · ' || (SELECT COALESCE(MAX(NULLIF(i2.name, '')), (SELECT n.name FROM nse_listed_company n WHERE n.symbol = c.symbol))\n          FROM instrument i2 WHERE i2.symbol = c.symbol AND i2.segment = 'CASH'), '') AS __text,\n       c.symbol AS __value\nFROM v_wedge_pop_latest c\nWHERE c.instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\nORDER BY CASE c.signal WHEN 'BUY_RANGE' THEN 0 WHEN 'NEAR_PIVOT' THEN 1 WHEN 'IN_TREND' THEN 2 WHEN 'POP_ENDED' THEN 3 ELSE 4 END,\n         c.symbol",
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "sort": 0,
+        "current": {},
+        "description": "The stocks with something to show after the last scan, in the sectors picked: the buy range first, then the ones near their pivot. Type a company's name or its symbol."
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Popped in the last 10 sessions",
+      "description": "Stocks that closed over a wedge's pivot and both the 10- and 20-day EMAs, on 1.4x their 50-day average volume or more, in the last 10 sessions - whatever has happened since. They are listed under **Popped in the last 10 sessions**.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "SELECT COUNT(*) AS \"Popped\" FROM v_wedge_pop_latest w WHERE recent_pop = 1 AND instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))",
+          "queryText": "SELECT COUNT(*) AS \"Popped\" FROM v_wedge_pop_latest w WHERE recent_pop = 1 AND instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))",
+          "timeColumns": []
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Nearing the pivot",
+      "description": "Stocks in a wedge whose close is within 5% under its pivot: the setups about to pop. The pop is a close above the pivot and both EMAs on 1.4x volume.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "x": 5,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "SELECT COUNT(*) AS \"Near the pivot\" FROM v_wedge_pop_latest w WHERE signal = 'NEAR_PIVOT' AND instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))",
+          "queryText": "SELECT COUNT(*) AS \"Near the pivot\" FROM v_wedge_pop_latest w WHERE signal = 'NEAR_PIVOT' AND instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))",
+          "timeColumns": []
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5794F2"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "In the buy range",
+      "description": "Stocks that popped in the last 10 sessions, have had no sell signal since, and close between the pivot and 5% above it.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "SELECT COUNT(*) AS \"In the buy range\" FROM v_wedge_pop_latest w WHERE signal = 'BUY_RANGE' AND instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))",
+          "queryText": "SELECT COUNT(*) AS \"In the buy range\" FROM v_wedge_pop_latest w WHERE signal = 'BUY_RANGE' AND instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))",
+          "timeColumns": []
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Sell signals, last 5 sessions",
+      "description": "A pop that ended in the last 5 sessions: it failed (a close under the pop day's low), a wedge drop (a close under both EMAs), or it reached the expected top.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "SELECT COUNT(*) AS \"Sell signals\" FROM v_wedge_pop_latest w WHERE signal LIKE 'SELL_%' AND instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))",
+          "queryText": "SELECT COUNT(*) AS \"Sell signals\" FROM v_wedge_pop_latest w WHERE signal LIKE 'SELL_%' AND instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))",
+          "timeColumns": []
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "red"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Last scan",
+      "description": "When WedgePopMain last read the daily bars: each evening after the CAN SLIM scan and Market Watch have stored the day's. Signals are end-of-day readings.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "SELECT run_at * 1000 AS \"Last scan\" FROM wedge_pop_run ORDER BY id DESC LIMIT 1",
+          "queryText": "SELECT run_at * 1000 AS \"Last scan\" FROM wedge_pop_run ORDER BY id DESC LIMIT 1",
+          "timeColumns": []
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeFromNow"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 10,
+      "type": "table",
+      "title": "In the buy range, and nearing the pivot",
+      "description": "Oliver Kell's Wedge Pop (TraderLion, *Wedge Pop: The Money Pattern*): after a sharp drop the stock snaps back to its 10- and 20-day moving averages and consolidates under them while they tighten; the highest high of that consolidation is the **pivot**. The pop is the first close through it and back above both averages, on a strong bar with increased volume.\n\n- **Buy: in the buy range** - popped in the last 10 sessions, no sell signal since, and closing between the pivot and 5% above it.\n- **Near the pivot** - in a wedge, closing within 5% under its pivot.\n\n**Stop** is the pop day's low: a close under it means the pop failed. **Expected top** is the high the decline began from (the highest high of the 60 sessions before the low): the move back up retraces the drop. The description gives no numbers; the 5%, 1.4x and the rest are this page's (docs/WEDGEPOP.md).\n\nClick a symbol to chart it below. These are rule readings, not advice.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 10
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Symbol"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Show ${__value.raw} on the chart",
+                    "url": "/d/stockanalyzer-wedgepop/wedge-pop?orgId=1&var-symbol=${__value.raw}&${sector:queryparam}&${__url_time_range}",
+                    "targetBlank": false
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sector"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Signal"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "BUY_RANGE": {
+                        "color": "green",
+                        "index": 0,
+                        "text": "Buy: in the buy range"
+                      },
+                      "NEAR_PIVOT": {
+                        "color": "blue",
+                        "index": 1,
+                        "text": "Near the pivot"
+                      },
+                      "IN_TREND": {
+                        "color": "yellow",
+                        "index": 2,
+                        "text": "Popped, past the buy range"
+                      },
+                      "POP_ENDED": {
+                        "color": "transparent",
+                        "index": 3,
+                        "text": "Popped, already ended"
+                      },
+                      "SELL_FAILED": {
+                        "color": "red",
+                        "index": 4,
+                        "text": "Sell: the pop failed"
+                      },
+                      "SELL_WEDGE_DROP": {
+                        "color": "red",
+                        "index": 5,
+                        "text": "Sell: wedge drop"
+                      },
+                      "SELL_TOP": {
+                        "color": "orange",
+                        "index": 6,
+                        "text": "Sell: reached the expected top"
+                      },
+                      "NONE": {
+                        "color": "transparent",
+                        "index": 7,
+                        "text": "-"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 160
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Close"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pivot"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "vs pivot %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Popped on"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Volume"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix:×"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Gap"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stop"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Expected top"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "To top %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 85
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Why"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 420
+              },
+              {
+                "id": "custom.inspect",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "SELECT symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       signal                                AS \"Signal\",\n       close                                 AS \"Close\",\n       pivot                                 AS \"Pivot\",\n       ROUND((close / pivot - 1) * 100, 1)   AS \"vs pivot %\",\n       COALESCE(pop_date, '')                AS \"Popped on\",\n       ROUND(volume_ratio, 1)                AS \"Volume\",\n       CASE WHEN gap = 1 THEN 'Gap up' ELSE '' END AS \"Gap\",\n       stop                                  AS \"Stop\",\n       expected_top                          AS \"Expected top\",\n       ROUND((expected_top / close - 1) * 100, 1) AS \"To top %\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal IN ('BUY_RANGE', 'NEAR_PIVOT')\nORDER BY CASE signal WHEN 'BUY_RANGE' THEN 0 ELSE 1 END, ABS(close / pivot - 1), symbol",
+          "queryText": "SELECT symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       signal                                AS \"Signal\",\n       close                                 AS \"Close\",\n       pivot                                 AS \"Pivot\",\n       ROUND((close / pivot - 1) * 100, 1)   AS \"vs pivot %\",\n       COALESCE(pop_date, '')                AS \"Popped on\",\n       ROUND(volume_ratio, 1)                AS \"Volume\",\n       CASE WHEN gap = 1 THEN 'Gap up' ELSE '' END AS \"Gap\",\n       stop                                  AS \"Stop\",\n       expected_top                          AS \"Expected top\",\n       ROUND((expected_top / close - 1) * 100, 1) AS \"To top %\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal IN ('BUY_RANGE', 'NEAR_PIVOT')\nORDER BY CASE signal WHEN 'BUY_RANGE' THEN 0 ELSE 1 END, ABS(close / pivot - 1), symbol",
+          "timeColumns": []
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "table",
+      "title": "Sell signals, last 5 sessions",
+      "description": "The pops that ended in the last 5 sessions, and how.\n\n- **Sell: the pop failed** - a close under the pop day's low. \"If it fails, cut losses quickly.\"\n- **Sell: wedge drop** - a close under both the 10- and 20-day EMAs: the trend the pop began has broken.\n- **Sell: reached the expected top** - traded up to the high the decline began from.\n\nClick a symbol to chart it below.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 10
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Symbol"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Show ${__value.raw} on the chart",
+                    "url": "/d/stockanalyzer-wedgepop/wedge-pop?orgId=1&var-symbol=${__value.raw}&${sector:queryparam}&${__url_time_range}",
+                    "targetBlank": false
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sector"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Signal"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "BUY_RANGE": {
+                        "color": "green",
+                        "index": 0,
+                        "text": "Buy: in the buy range"
+                      },
+                      "NEAR_PIVOT": {
+                        "color": "blue",
+                        "index": 1,
+                        "text": "Near the pivot"
+                      },
+                      "IN_TREND": {
+                        "color": "yellow",
+                        "index": 2,
+                        "text": "Popped, past the buy range"
+                      },
+                      "POP_ENDED": {
+                        "color": "transparent",
+                        "index": 3,
+                        "text": "Popped, already ended"
+                      },
+                      "SELL_FAILED": {
+                        "color": "red",
+                        "index": 4,
+                        "text": "Sell: the pop failed"
+                      },
+                      "SELL_WEDGE_DROP": {
+                        "color": "red",
+                        "index": 5,
+                        "text": "Sell: wedge drop"
+                      },
+                      "SELL_TOP": {
+                        "color": "orange",
+                        "index": 6,
+                        "text": "Sell: reached the expected top"
+                      },
+                      "NONE": {
+                        "color": "transparent",
+                        "index": 7,
+                        "text": "-"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 230
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "On"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Close"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Popped on"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pivot"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stop"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Expected top"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Why"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 420
+              },
+              {
+                "id": "custom.inspect",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "SELECT symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       signal                                AS \"Signal\",\n       COALESCE(end_date, '')                AS \"On\",\n       close                                 AS \"Close\",\n       COALESCE(pop_date, '')                AS \"Popped on\",\n       pivot                                 AS \"Pivot\",\n       stop                                  AS \"Stop\",\n       expected_top                          AS \"Expected top\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal LIKE 'SELL_%'\nORDER BY end_date DESC, CASE signal WHEN 'SELL_FAILED' THEN 0 WHEN 'SELL_WEDGE_DROP' THEN 1 ELSE 2 END, symbol",
+          "queryText": "SELECT symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       signal                                AS \"Signal\",\n       COALESCE(end_date, '')                AS \"On\",\n       close                                 AS \"Close\",\n       COALESCE(pop_date, '')                AS \"Popped on\",\n       pivot                                 AS \"Pivot\",\n       stop                                  AS \"Stop\",\n       expected_top                          AS \"Expected top\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal LIKE 'SELL_%'\nORDER BY end_date DESC, CASE signal WHEN 'SELL_FAILED' THEN 0 WHEN 'SELL_WEDGE_DROP' THEN 1 ELSE 2 END, symbol",
+          "timeColumns": []
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "table",
+      "title": "Popped in the last 10 sessions",
+      "description": "Every pop of the last 10 sessions, newest first, with what has happened since: still in the buy range, past it (or back under the pivot, above the stop), or already ended by a sell signal. **Volume** is the pop day's against its 50-day average; **Gap up**: the pop day opened above the day before's high - \"most Wedge Pops that lead to new, powerful trends start with gaps\".",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 24,
+        "h": 9
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Symbol"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Show ${__value.raw} on the chart",
+                    "url": "/d/stockanalyzer-wedgepop/wedge-pop?orgId=1&var-symbol=${__value.raw}&${sector:queryparam}&${__url_time_range}",
+                    "targetBlank": false
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sector"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 190
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Popped on"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pivot"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pop close"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Volume"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix:×"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Gap"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Close"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "vs pivot %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Now"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "BUY_RANGE": {
+                        "color": "green",
+                        "index": 0,
+                        "text": "Buy: in the buy range"
+                      },
+                      "NEAR_PIVOT": {
+                        "color": "blue",
+                        "index": 1,
+                        "text": "Near the pivot"
+                      },
+                      "IN_TREND": {
+                        "color": "yellow",
+                        "index": 2,
+                        "text": "Popped, past the buy range"
+                      },
+                      "POP_ENDED": {
+                        "color": "transparent",
+                        "index": 3,
+                        "text": "Popped, already ended"
+                      },
+                      "SELL_FAILED": {
+                        "color": "red",
+                        "index": 4,
+                        "text": "Sell: the pop failed"
+                      },
+                      "SELL_WEDGE_DROP": {
+                        "color": "red",
+                        "index": 5,
+                        "text": "Sell: wedge drop"
+                      },
+                      "SELL_TOP": {
+                        "color": "orange",
+                        "index": 6,
+                        "text": "Sell: reached the expected top"
+                      },
+                      "NONE": {
+                        "color": "transparent",
+                        "index": 7,
+                        "text": "-"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 200
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Expected top"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "To top %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 85
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Why"
+            },
+            "properties": [
+              {
+                "id": "custom.inspect",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "SELECT symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       pop_date                              AS \"Popped on\",\n       pivot                                 AS \"Pivot\",\n       pop_close                             AS \"Pop close\",\n       ROUND(volume_ratio, 1)                AS \"Volume\",\n       CASE WHEN gap = 1 THEN 'Gap up' ELSE '' END AS \"Gap\",\n       close                                 AS \"Close\",\n       ROUND((close / pivot - 1) * 100, 1)   AS \"vs pivot %\",\n       signal                                AS \"Now\",\n       expected_top                          AS \"Expected top\",\n       ROUND((expected_top / close - 1) * 100, 1) AS \"To top %\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND recent_pop = 1\nORDER BY pop_date DESC, volume_ratio DESC, symbol",
+          "queryText": "SELECT symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       pop_date                              AS \"Popped on\",\n       pivot                                 AS \"Pivot\",\n       pop_close                             AS \"Pop close\",\n       ROUND(volume_ratio, 1)                AS \"Volume\",\n       CASE WHEN gap = 1 THEN 'Gap up' ELSE '' END AS \"Gap\",\n       close                                 AS \"Close\",\n       ROUND((close / pivot - 1) * 100, 1)   AS \"vs pivot %\",\n       signal                                AS \"Now\",\n       expected_top                          AS \"Expected top\",\n       ROUND((expected_top / close - 1) * 100, 1) AS \"To top %\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND recent_pop = 1\nORDER BY pop_date DESC, volume_ratio DESC, symbol",
+          "timeColumns": []
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "type": "candlestick",
+      "title": "$symbol - daily candles, the 10- and 20-day EMAs, the wedges, the pops and the expected top",
+      "description": "The stock picked in the Symbol box, or clicked in a table above.\n\n- **EMA 10** (red) and **EMA 20** (blue): the moving averages the wedge forms against and the pop reclaims.\n- **The yellow box**: a wedge, from its low to the day before the pop; its top is the **pivot**. A wedge still forming near its pivot runs to the latest bar.\n- **Wedge Pop** (green): the close that broke through the pivot and both EMAs on increased volume. Hover it for the volume against the 50-day average.\n- **Stop** (red dashes): the pop day's low, while the pop lasts.\n- **Expected top** (green dashes): the high the decline began from - the target of the move back up - while the pop lasts, or ahead of a wedge still forming.\n- **Sell marks**: the pop failed (red), a wedge drop (orange), the expected top reached (purple).",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 24,
+        "h": 14
+      },
+      "options": {
+        "mode": "candles+volume",
+        "candleStyle": "candles",
+        "colorStrategy": "open-close",
+        "colors": {
+          "down": "red",
+          "up": "green",
+          "flat": "gray"
+        },
+        "includeAllFields": true,
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 2,
+          "custom": {
+            "lineWidth": 1,
+            "axisWidth": 80
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "EMA 10"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "EMA 20"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Wedge top: the pivot"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 15
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "Wedge bottom: the low"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Wedge bottom: the low"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Wedge Pop"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 16
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Volume that day, × its 50-day average"
+            },
+            "properties": [
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "transparent"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "suffix:×"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stop: the pop day's low"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    6
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Expected top"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    6
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sell: the pop failed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 14
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sell: wedge drop"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 14
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sell: reached the expected top"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 14
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "volume"
+            },
+            "properties": [
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Volume"
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0.001
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "WITH RECURSIVE bars AS (\n  -- Every bar held, oldest first: the EMAs start from the first close and run over all of them, as the scan works them out.\n  SELECT ROW_NUMBER() OVER (ORDER BY session_date) AS n, session_date, ts_epoch, open, high, low, close, volume\n  FROM daily_bar\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1)\n    AND close > 0 AND high > 0 AND low > 0\n),\nema(n, e10, e20) AS (\n  SELECT n, close, close FROM bars WHERE n = 1\n  UNION ALL\n  SELECT b.n, b.close * 2.0 / 11 + e.e10 * 9.0 / 11, b.close * 2.0 / 21 + e.e20 * 19.0 / 21\n  FROM ema e JOIN bars b ON b.n = e.n + 1\n),\npops AS (SELECT * FROM wedge_pop WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1)),\n-- A wedge still forming, near its pivot: drawn from its low to the latest bar.\nforming AS (SELECT low_date, low, pivot, expected_top FROM v_wedge_pop_latest\n            WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1) AND signal = 'NEAR_PIVOT')\nSELECT b.ts_epoch AS time,\n       b.open, b.high, b.low, b.close, b.volume,\n       e.e10 AS \"EMA 10\",\n       e.e20 AS \"EMA 20\",\n       -- The wedge: from its low to the day before the pop, its pivot over its low, which the chart fills between.\n       COALESCE((SELECT p.pivot FROM pops p WHERE b.session_date >= p.low_date AND b.session_date < p.pop_date\n                 ORDER BY p.pop_date DESC LIMIT 1),\n                (SELECT f.pivot FROM forming f WHERE b.session_date >= f.low_date)) AS \"Wedge top: the pivot\",\n       COALESCE((SELECT p.low FROM pops p WHERE b.session_date >= p.low_date AND b.session_date < p.pop_date\n                 ORDER BY p.pop_date DESC LIMIT 1),\n                (SELECT f.low FROM forming f WHERE b.session_date >= f.low_date)) AS \"Wedge bottom: the low\",\n       (SELECT p.pop_close FROM pops p WHERE p.pop_date = b.session_date) AS \"Wedge Pop\",\n       (SELECT p.volume_ratio FROM pops p WHERE p.pop_date = b.session_date) AS \"Volume that day, × its 50-day average\",\n       -- While a pop lasts: its stop under the price, and the expected top above it.\n       (SELECT p.stop FROM pops p WHERE b.session_date >= p.pop_date\n          AND (p.end_date IS NULL OR b.session_date <= p.end_date) ORDER BY p.pop_date DESC LIMIT 1) AS \"Stop: the pop day's low\",\n       COALESCE((SELECT p.expected_top FROM pops p WHERE b.session_date >= p.pop_date\n                   AND (p.end_date IS NULL OR b.session_date <= p.end_date) ORDER BY p.pop_date DESC LIMIT 1),\n                (SELECT f.expected_top FROM forming f WHERE b.session_date >= f.low_date)) AS \"Expected top\",\n       (SELECT b.close FROM pops p WHERE p.end_date = b.session_date AND p.end_reason = 'FAILED') AS \"Sell: the pop failed\",\n       (SELECT b.close FROM pops p WHERE p.end_date = b.session_date AND p.end_reason = 'WEDGE_DROP') AS \"Sell: wedge drop\",\n       (SELECT b.high FROM pops p WHERE p.end_date = b.session_date AND p.end_reason = 'TOP') AS \"Sell: reached the expected top\"\nFROM bars b\nJOIN ema e ON e.n = b.n\nWHERE b.ts_epoch BETWEEN $__from/1000 AND $__to/1000\nORDER BY b.session_date",
+          "queryText": "WITH RECURSIVE bars AS (\n  -- Every bar held, oldest first: the EMAs start from the first close and run over all of them, as the scan works them out.\n  SELECT ROW_NUMBER() OVER (ORDER BY session_date) AS n, session_date, ts_epoch, open, high, low, close, volume\n  FROM daily_bar\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1)\n    AND close > 0 AND high > 0 AND low > 0\n),\nema(n, e10, e20) AS (\n  SELECT n, close, close FROM bars WHERE n = 1\n  UNION ALL\n  SELECT b.n, b.close * 2.0 / 11 + e.e10 * 9.0 / 11, b.close * 2.0 / 21 + e.e20 * 19.0 / 21\n  FROM ema e JOIN bars b ON b.n = e.n + 1\n),\npops AS (SELECT * FROM wedge_pop WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1)),\n-- A wedge still forming, near its pivot: drawn from its low to the latest bar.\nforming AS (SELECT low_date, low, pivot, expected_top FROM v_wedge_pop_latest\n            WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1) AND signal = 'NEAR_PIVOT')\nSELECT b.ts_epoch AS time,\n       b.open, b.high, b.low, b.close, b.volume,\n       e.e10 AS \"EMA 10\",\n       e.e20 AS \"EMA 20\",\n       -- The wedge: from its low to the day before the pop, its pivot over its low, which the chart fills between.\n       COALESCE((SELECT p.pivot FROM pops p WHERE b.session_date >= p.low_date AND b.session_date < p.pop_date\n                 ORDER BY p.pop_date DESC LIMIT 1),\n                (SELECT f.pivot FROM forming f WHERE b.session_date >= f.low_date)) AS \"Wedge top: the pivot\",\n       COALESCE((SELECT p.low FROM pops p WHERE b.session_date >= p.low_date AND b.session_date < p.pop_date\n                 ORDER BY p.pop_date DESC LIMIT 1),\n                (SELECT f.low FROM forming f WHERE b.session_date >= f.low_date)) AS \"Wedge bottom: the low\",\n       (SELECT p.pop_close FROM pops p WHERE p.pop_date = b.session_date) AS \"Wedge Pop\",\n       (SELECT p.volume_ratio FROM pops p WHERE p.pop_date = b.session_date) AS \"Volume that day, × its 50-day average\",\n       -- While a pop lasts: its stop under the price, and the expected top above it.\n       (SELECT p.stop FROM pops p WHERE b.session_date >= p.pop_date\n          AND (p.end_date IS NULL OR b.session_date <= p.end_date) ORDER BY p.pop_date DESC LIMIT 1) AS \"Stop: the pop day's low\",\n       COALESCE((SELECT p.expected_top FROM pops p WHERE b.session_date >= p.pop_date\n                   AND (p.end_date IS NULL OR b.session_date <= p.end_date) ORDER BY p.pop_date DESC LIMIT 1),\n                (SELECT f.expected_top FROM forming f WHERE b.session_date >= f.low_date)) AS \"Expected top\",\n       (SELECT b.close FROM pops p WHERE p.end_date = b.session_date AND p.end_reason = 'FAILED') AS \"Sell: the pop failed\",\n       (SELECT b.close FROM pops p WHERE p.end_date = b.session_date AND p.end_reason = 'WEDGE_DROP') AS \"Sell: wedge drop\",\n       (SELECT b.high FROM pops p WHERE p.end_date = b.session_date AND p.end_reason = 'TOP') AS \"Sell: reached the expected top\"\nFROM bars b\nJOIN ema e ON e.n = b.n\nWHERE b.ts_epoch BETWEEN $__from/1000 AND $__to/1000\nORDER BY b.session_date",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "type": "table",
+      "title": "$symbol - every wedge pop in the bars held",
+      "description": "Each pop the scan finds in the stock's daily bars, newest first, and how it ended: **Ended on** is the day of the first sell signal after it, **Close then** that day's close and **Change** from the pop's close to it.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 37,
+        "w": 24,
+        "h": 7
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Popped on"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Low on"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ended on"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Gap"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Low"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pivot"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pop close"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Volume"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix:×"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stop"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Expected top"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Close then"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Change %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "How"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "The pop failed": {
+                        "color": "red",
+                        "index": 0
+                      },
+                      "Wedge drop": {
+                        "color": "orange",
+                        "index": 1
+                      },
+                      "Reached the expected top": {
+                        "color": "purple",
+                        "index": 2
+                      },
+                      "Still on": {
+                        "color": "green",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 200
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "SELECT p.pop_date                          AS \"Popped on\",\n       p.low_date                            AS \"Low on\",\n       p.low                                 AS \"Low\",\n       p.pivot                               AS \"Pivot\",\n       p.pop_close                           AS \"Pop close\",\n       ROUND(p.volume_ratio, 1)              AS \"Volume\",\n       CASE WHEN p.gap = 1 THEN 'Gap up' ELSE '' END AS \"Gap\",\n       p.stop                                AS \"Stop\",\n       p.expected_top                        AS \"Expected top\",\n       COALESCE(p.end_date, '')              AS \"Ended on\",\n       CASE p.end_reason WHEN 'FAILED' THEN 'The pop failed' WHEN 'WEDGE_DROP' THEN 'Wedge drop'\n                         WHEN 'TOP' THEN 'Reached the expected top' ELSE 'Still on' END AS \"How\",\n       d.close                               AS \"Close then\",\n       ROUND((d.close / p.pop_close - 1) * 100, 1) AS \"Change %\"\nFROM wedge_pop p\nLEFT JOIN daily_bar d ON d.instrument_id = p.instrument_id AND d.session_date = p.end_date\nWHERE p.instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1)\nORDER BY p.pop_date DESC",
+          "queryText": "SELECT p.pop_date                          AS \"Popped on\",\n       p.low_date                            AS \"Low on\",\n       p.low                                 AS \"Low\",\n       p.pivot                               AS \"Pivot\",\n       p.pop_close                           AS \"Pop close\",\n       ROUND(p.volume_ratio, 1)              AS \"Volume\",\n       CASE WHEN p.gap = 1 THEN 'Gap up' ELSE '' END AS \"Gap\",\n       p.stop                                AS \"Stop\",\n       p.expected_top                        AS \"Expected top\",\n       COALESCE(p.end_date, '')              AS \"Ended on\",\n       CASE p.end_reason WHEN 'FAILED' THEN 'The pop failed' WHEN 'WEDGE_DROP' THEN 'Wedge drop'\n                         WHEN 'TOP' THEN 'Reached the expected top' ELSE 'Still on' END AS \"How\",\n       d.close                               AS \"Close then\",\n       ROUND((d.close / p.pop_close - 1) * 100, 1) AS \"Change %\"\nFROM wedge_pop p\nLEFT JOIN daily_bar d ON d.instrument_id = p.instrument_id AND d.session_date = p.end_date\nWHERE p.instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1)\nORDER BY p.pop_date DESC",
+          "timeColumns": []
+        }
+      ]
+    }
+  ]
+}
