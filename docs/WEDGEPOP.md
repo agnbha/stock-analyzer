@@ -103,14 +103,16 @@ The chart shows the stock's daily candles, each day's volume along its bottom, a
 
 A wedge still forming near its pivot is drawn up to the latest bar, with its expected top ahead of it.
 
-The volume bars, along the chart's bottom and in the panel under it, are colored exactly as on CAN SLIM (the same SQL,
-checked by a test): red or green against the previous close, light blue and yellow for the heaviest and lightest of
-20 sessions, white for a bull snort, Q and Y dots for the highest or lowest of 3 and 12 months, and a magenta glow for
-over a million shares on a 5% rise. The panel, on the same dates as the chart, adds a bright green dot over each pop
-day, the 50-day average and a dashed line at 1.4 times it, the volume a close
-through the pivot needs to count as a pop. A pop day's bar reaches the dashed line; a quiet wedge's bars sit under
-the average. Buttons under them open the stock on Stock Trend, Company Details and Announcements, and the table
-under those lists every pop found in the bars held and how each ended.
+The volume bars along the chart's bottom are colored exactly as on CAN SLIM (the same SQL, checked by a test): red or
+green against the previous close, light blue and yellow for the heaviest and lightest of 20 sessions, white for a bull
+snort, Q and Y dots for the highest or lowest of 3 and 12 months, and a magenta glow for over a million shares on a 5%
+rise. Hovering a day gives that color in words, the volume as a multiple of the 50-day average, the average, and the
+volume a close through the pivot needs.
+
+Under the chart, on the same dates, is CAN SLIM's quarterly results and announcements chart: revenue and net profit on
+the day the results came out, and the announcements gathered into shaded windows. Buttons under them open the stock on
+Stock Trend, Company Details and Announcements, and the table under those lists every pop found in the bars held and
+how each ended.
 
 ## Storage
 

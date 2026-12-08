@@ -732,8 +732,10 @@ average volume or more, closing in the upper half of the day.
   lightest of 20 sessions, bull snorts, the highest and lowest of 3 and 12 months, the magenta glow), both EMAs, each wedge as a yellow
   box up to its pop, the pop, the stop, and the **expected top**. The expected top is the high the decline began from (the highest of the 60 sessions before the
   low), which a wedge is classically expected to retrace to.
-- **The volume panel under the chart**, on the same dates: each day's volume in CAN SLIM's colors, a bright green
-  dot over each pop day, the 50-day average, and a dashed line at 1.4 times the average, the volume a pop needs.
+- **Hover a day** on the chart for its volume: the bar's color in words, how many times the 50-day average, that
+  average, and the volume a pop needs (1.4 times it).
+- **Under the chart**, on the same dates, CAN SLIM's quarterly results and announcements chart: revenue and net profit
+  on the day the results came out, and each window of announcements shaded green, red, purple or grey.
 - **The buttons under them** open the stock on Stock Trend, Company Details and Announcements.
 - **The table at the bottom** lists every pop found in the bars held, and how it ended.
 

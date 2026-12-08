@@ -218,30 +218,35 @@ class WedgePopServiceTest {
         assertEquals(1, history.size());
         assertEquals("Still on", history.getFirst().get("How"));
 
-        // The volume panel under the chart: the same days, colored as on CAN SLIM, a dot over the pop day's bar, and the
-        // average the scan used.
-        List<Map<String, Object>> volume = rows(23, ALL_SECTORS, "POPPER");
-        assertEquals(bars.size(), volume.size());
+        // The chart's volume: colored as on CAN SLIM, and a value on every day for the tooltip.
         for (int i = 0; i < bars.size(); i++) {
-            Map<String, Object> day = volume.get(i);
+            Map<String, Object> day = rows.get(i);
             List<String> colored = KINDS.stream().filter(kind -> day.get(kind) != null).toList();
             assertEquals(1, colored.size(), "one color a bar, bar " + i + ": " + colored);
             assertEquals(bars.get(i).volume(), ((Number) day.get(colored.getFirst())).doubleValue(), 1e-9);
-            assertEquals(i == 134, day.get("Wedge Pop day") != null, "a dot over the pop day only, bar " + i);
-            assertEquals(i < 50, day.get("50-day average") == null, "an average from bar 50 on, bar " + i);
+            assertTrue(day.get("Volume color") != null, "the tooltip words every day's color, bar " + i);
+            for (String fact : List.of("Volume that day, × its 50-day average", "50-day average volume",
+                    "A pop needs: 1.4× that average")) {
+                assertEquals(i < 50, day.get(fact) == null, fact + " from bar 50 on, bar " + i);
+            }
         }
-        Map<String, Object> popDay = volume.get(134);
-        // Its range is 5% of the close before, it closes at the top, up, on three times the volume: a bull snort.
+        Map<String, Object> popDay = rows.get(134);
+        // Its range is 5% of the close before, it closes at the top, up, on three times the volume: a bull snort, and the most in 3 months (10).
         assertEquals(3000.0, ((Number) popDay.get("Bull snort (range ≥ 5%, top-third close, up, 3× volume)")).doubleValue(),
                 1e-9);
-        assertTrue(((Number) popDay.get("Wedge Pop day")).doubleValue() > 3000, "the dot sits above the bar");
-        double average = ((Number) popDay.get("50-day average")).doubleValue();
-        assertEquals(3.0, 3000 / average, 1e-9, "the ratio the scan stored");
-        assertEquals(average * 1.4, ((Number) popDay.get("1.4x the average: a pop's volume")).doubleValue(), 1e-9);
-        List<Map<String, Object>> chartRows = rows(20, ALL_SECTORS, "POPPER");
-        for (int i = 0; i < bars.size(); i++) {
-            for (String kind : KINDS) {
-                assertEquals(volume.get(i).get(kind), chartRows.get(i).get(kind), "the chart's bars are the panel's, " + kind);
+        assertEquals(10L, ((Number) popDay.get("Volume color")).longValue());
+        double average = ((Number) popDay.get("50-day average volume")).doubleValue();
+        assertEquals(1000.0, average, 1e-9);
+        assertEquals(1400.0, ((Number) popDay.get("A pop needs: 1.4× that average")).doubleValue(), 1e-9);
+        for (JsonNode override : panel(20).path("fieldConfig").path("overrides")) {
+            String name = override.path("matcher").path("options").asText();
+            if (name.equals("Volume color")) {
+                assertEquals("White: bull snort, highest in 3 months",
+                        property(override, "mappings").get(0).path("options").path("10").path("text").asText());
+            }
+            // A series with gaps shows a neighbouring day's value in the tooltip: the colored bars stay out of it.
+            if (KINDS.contains(name)) {
+                assertTrue(property(override, "custom.hideFrom").path("tooltip").asBoolean(), name);
             }
         }
     }
@@ -253,7 +258,7 @@ class WedgePopServiceTest {
             "Lowest volume in 3 months", "Highest volume in 12 months", "Lowest volume in 12 months");
 
     @Test
-    @DisplayName("both volume views color their bars with CAN SLIM's own SQL and colors")
+    @DisplayName("the chart colors its volume bars with CAN SLIM's own SQL and colors")
     void volumeColoredAsOnCanSlim() throws IOException {
         JsonNode canSlim = JsonMapper.INSTANCE.readTree(Files.readString(DASHBOARD.resolveSibling("06-canslim.json")));
         JsonNode canSlimChart = null;
@@ -276,7 +281,7 @@ class WedgePopServiceTest {
         assertTrue(colors.keySet().containsAll(KINDS), colors.keySet().toString());
         assertEquals(16, colors.size() - 1, "the bars, their cores, the Q and Y dots and the glow: " + colors.keySet());
 
-        for (int id : new int[] {20, 23}) {
+        for (int id : new int[] {20}) {
             JsonNode panel = panel(id);
             assertTrue(panel.path("targets").get(0).path("queryText").asText().contains(classification),
                     "panel " + id + " works the colors out with CAN SLIM's SQL");
@@ -297,6 +302,35 @@ class WedgePopServiceTest {
                 }
             }
         }
+    }
+
+    @Test
+    @DisplayName("under the chart is CAN SLIM's results-and-announcements chart, as it is, with its news layers")
+    void newsChartAsOnCanSlim() throws IOException {
+        JsonNode canSlim = JsonMapper.INSTANCE.readTree(Files.readString(DASHBOARD.resolveSibling("06-canslim.json")));
+        JsonNode theirs = null;
+        for (JsonNode panel : canSlim.path("panels")) {
+            if (panel.path("id").asInt() == 23) {
+                theirs = panel;
+            }
+        }
+        for (String part : List.of("title", "description", "type", "fieldConfig", "options", "targets")) {
+            assertEquals(theirs.path(part), panel(23).path(part), part);
+        }
+        List<JsonNode> layers = newsLayers(canSlim);
+        assertEquals(4, layers.size());
+        assertEquals(layers, newsLayers(JsonMapper.INSTANCE.readTree(Files.readString(DASHBOARD))));
+    }
+
+    /** The annotation layers drawn on panel 23 alone. */
+    private static List<JsonNode> newsLayers(JsonNode dashboard) {
+        List<JsonNode> layers = new ArrayList<>();
+        for (JsonNode layer : dashboard.path("annotations").path("list")) {
+            if (layer.path("filter").path("ids").path(0).asInt() == 23) {
+                layers.add(layer);
+            }
+        }
+        return layers;
     }
 
     private static JsonNode property(JsonNode override, String id) {
