@@ -77,12 +77,15 @@ pop began, and a place to take profits or tighten the stop.
 | Sell: the pop failed / wedge drop / reached the expected top | a pop ended in the last 5 sessions (`recent.sell.sessions`) |
 | Popped, already ended | popped in the last 10 sessions, and a sell signal more than 5 sessions ago ended it |
 
-The tiles count the stocks:
+The tiles count the stocks, left to right:
 
-- popped in the last 10 sessions, whatever has happened since;
 - near the pivot;
 - in the buy range;
+- popped in the last 10 sessions, whatever has happened since;
 - with a sell signal in the last 5 sessions.
+
+Under them, three lists share one row in the same order: the buy range and near-pivot stocks, the recent pops, and
+the sell signals.
 
 The Sector box narrows the tiles and lists, as on CAN SLIM.
 

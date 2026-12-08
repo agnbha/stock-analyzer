@@ -310,56 +310,6 @@
   },
   "panels": [
     {
-      "id": 1,
-      "type": "stat",
-      "title": "Popped in the last 10 sessions",
-      "description": "Stocks that closed over a wedge's pivot and both the 10- and 20-day EMAs, on 1.4x their 50-day average volume or more, in the last 10 sessions - whatever has happened since. They are listed under **Popped in the last 10 sessions**.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "stock-analyzer-sqlite"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 0,
-        "w": 5,
-        "h": 4
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "stock-analyzer-sqlite"
-          },
-          "refId": "A",
-          "queryType": "table",
-          "rawQueryText": "SELECT COUNT(*) AS \"Popped\" FROM v_wedge_pop_latest w WHERE recent_pop = 1 AND instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))",
-          "queryText": "SELECT COUNT(*) AS \"Popped\" FROM v_wedge_pop_latest w WHERE recent_pop = 1 AND instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))",
-          "timeColumns": []
-        }
-      ],
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "value"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "blue"
-          }
-        },
-        "overrides": []
-      }
-    },
-    {
       "id": 2,
       "type": "stat",
       "title": "Nearing the pivot",
@@ -369,7 +319,7 @@
         "uid": "stock-analyzer-sqlite"
       },
       "gridPos": {
-        "x": 5,
+        "x": 0,
         "y": 0,
         "w": 5,
         "h": 4
@@ -419,7 +369,7 @@
         "uid": "stock-analyzer-sqlite"
       },
       "gridPos": {
-        "x": 10,
+        "x": 5,
         "y": 0,
         "w": 5,
         "h": 4
@@ -454,6 +404,56 @@
           "color": {
             "mode": "fixed",
             "fixedColor": "green"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Popped in the last 10 sessions",
+      "description": "Stocks that closed over a wedge's pivot and both the 10- and 20-day EMAs, on 1.4x their 50-day average volume or more, in the last 10 sessions - whatever has happened since. They are listed under **Popped in the last 10 sessions**.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "SELECT COUNT(*) AS \"Popped\" FROM v_wedge_pop_latest w WHERE recent_pop = 1 AND instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))",
+          "queryText": "SELECT COUNT(*) AS \"Popped\" FROM v_wedge_pop_latest w WHERE recent_pop = 1 AND instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))",
+          "timeColumns": []
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
           }
         },
         "overrides": []
@@ -568,8 +568,8 @@
       "gridPos": {
         "x": 0,
         "y": 4,
-        "w": 12,
-        "h": 10
+        "w": 8,
+        "h": 12
       },
       "options": {
         "showHeader": true,
@@ -615,7 +615,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 150
+                "value": 120
               }
             ]
           },
@@ -885,274 +885,6 @@
       ]
     },
     {
-      "id": 11,
-      "type": "table",
-      "title": "Sell signals, last 5 sessions",
-      "description": "The pops that ended in the last 5 sessions, and how.\n\n- **Sell: the pop failed** - a close under the pop day's low. \"If it fails, cut losses quickly.\"\n- **Sell: wedge drop** - a close under both the 10- and 20-day EMAs: the trend the pop began has broken.\n- **Sell: reached the expected top** - traded up to the high the decline began from.\n\nClick a symbol to chart it below.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "stock-analyzer-sqlite"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 4,
-        "w": 12,
-        "h": 10
-      },
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm",
-        "footer": {
-          "show": false
-        }
-      },
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "align": "auto"
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Symbol"
-            },
-            "properties": [
-              {
-                "id": "links",
-                "value": [
-                  {
-                    "title": "Show ${__value.raw} on the chart",
-                    "url": "/d/stockanalyzer-wedgepop/wedge-pop?orgId=1&var-symbol=${__value.raw}&${sector:queryparam}&${__url_time_range}",
-                    "targetBlank": false
-                  }
-                ]
-              },
-              {
-                "id": "custom.width",
-                "value": 110
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Sector"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 150
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Signal"
-            },
-            "properties": [
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "value",
-                    "options": {
-                      "BUY_RANGE": {
-                        "color": "green",
-                        "index": 0,
-                        "text": "Buy: in the buy range"
-                      },
-                      "NEAR_PIVOT": {
-                        "color": "blue",
-                        "index": 1,
-                        "text": "Near the pivot"
-                      },
-                      "IN_TREND": {
-                        "color": "yellow",
-                        "index": 2,
-                        "text": "Popped, past the buy range"
-                      },
-                      "POP_ENDED": {
-                        "color": "transparent",
-                        "index": 3,
-                        "text": "Popped, already ended"
-                      },
-                      "SELL_FAILED": {
-                        "color": "red",
-                        "index": 4,
-                        "text": "Sell: the pop failed"
-                      },
-                      "SELL_WEDGE_DROP": {
-                        "color": "red",
-                        "index": 5,
-                        "text": "Sell: wedge drop"
-                      },
-                      "SELL_TOP": {
-                        "color": "orange",
-                        "index": 6,
-                        "text": "Sell: reached the expected top"
-                      },
-                      "NONE": {
-                        "color": "transparent",
-                        "index": 7,
-                        "text": "-"
-                      }
-                    }
-                  }
-                ]
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-background",
-                  "mode": "basic"
-                }
-              },
-              {
-                "id": "custom.width",
-                "value": 230
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "On"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 95
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Close"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "custom.width",
-                "value": 90
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Popped on"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 95
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Pivot"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "custom.width",
-                "value": 90
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Stop"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "custom.width",
-                "value": 90
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Expected top"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "custom.width",
-                "value": 105
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Why"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 420
-              },
-              {
-                "id": "custom.inspect",
-                "value": true
-              }
-            ]
-          }
-        ]
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "stock-analyzer-sqlite"
-          },
-          "refId": "A",
-          "queryType": "table",
-          "rawQueryText": "SELECT symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       signal                                AS \"Signal\",\n       COALESCE(end_date, '')                AS \"On\",\n       close                                 AS \"Close\",\n       COALESCE(pop_date, '')                AS \"Popped on\",\n       pivot                                 AS \"Pivot\",\n       stop                                  AS \"Stop\",\n       expected_top                          AS \"Expected top\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal LIKE 'SELL_%'\nORDER BY end_date DESC, CASE signal WHEN 'SELL_FAILED' THEN 0 WHEN 'SELL_WEDGE_DROP' THEN 1 ELSE 2 END, symbol",
-          "queryText": "SELECT symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       signal                                AS \"Signal\",\n       COALESCE(end_date, '')                AS \"On\",\n       close                                 AS \"Close\",\n       COALESCE(pop_date, '')                AS \"Popped on\",\n       pivot                                 AS \"Pivot\",\n       stop                                  AS \"Stop\",\n       expected_top                          AS \"Expected top\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal LIKE 'SELL_%'\nORDER BY end_date DESC, CASE signal WHEN 'SELL_FAILED' THEN 0 WHEN 'SELL_WEDGE_DROP' THEN 1 ELSE 2 END, symbol",
-          "timeColumns": []
-        }
-      ]
-    },
-    {
       "id": 12,
       "type": "table",
       "title": "Popped in the last 10 sessions",
@@ -1162,10 +894,10 @@
         "uid": "stock-analyzer-sqlite"
       },
       "gridPos": {
-        "x": 0,
-        "y": 14,
-        "w": 24,
-        "h": 9
+        "x": 8,
+        "y": 4,
+        "w": 8,
+        "h": 12
       },
       "options": {
         "showHeader": true,
@@ -1211,7 +943,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 190
+                "value": 120
               }
             ]
           },
@@ -1477,6 +1209,274 @@
       ]
     },
     {
+      "id": 11,
+      "type": "table",
+      "title": "Sell signals, last 5 sessions",
+      "description": "The pops that ended in the last 5 sessions, and how.\n\n- **Sell: the pop failed** - a close under the pop day's low. \"If it fails, cut losses quickly.\"\n- **Sell: wedge drop** - a close under both the 10- and 20-day EMAs: the trend the pop began has broken.\n- **Sell: reached the expected top** - traded up to the high the decline began from.\n\nClick a symbol to chart it below.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 4,
+        "w": 8,
+        "h": 12
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Symbol"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Show ${__value.raw} on the chart",
+                    "url": "/d/stockanalyzer-wedgepop/wedge-pop?orgId=1&var-symbol=${__value.raw}&${sector:queryparam}&${__url_time_range}",
+                    "targetBlank": false
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sector"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Signal"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "BUY_RANGE": {
+                        "color": "green",
+                        "index": 0,
+                        "text": "Buy: in the buy range"
+                      },
+                      "NEAR_PIVOT": {
+                        "color": "blue",
+                        "index": 1,
+                        "text": "Near the pivot"
+                      },
+                      "IN_TREND": {
+                        "color": "yellow",
+                        "index": 2,
+                        "text": "Popped, past the buy range"
+                      },
+                      "POP_ENDED": {
+                        "color": "transparent",
+                        "index": 3,
+                        "text": "Popped, already ended"
+                      },
+                      "SELL_FAILED": {
+                        "color": "red",
+                        "index": 4,
+                        "text": "Sell: the pop failed"
+                      },
+                      "SELL_WEDGE_DROP": {
+                        "color": "red",
+                        "index": 5,
+                        "text": "Sell: wedge drop"
+                      },
+                      "SELL_TOP": {
+                        "color": "orange",
+                        "index": 6,
+                        "text": "Sell: reached the expected top"
+                      },
+                      "NONE": {
+                        "color": "transparent",
+                        "index": 7,
+                        "text": "-"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 230
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "On"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Close"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Popped on"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pivot"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stop"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Expected top"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Why"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 420
+              },
+              {
+                "id": "custom.inspect",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "SELECT symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       signal                                AS \"Signal\",\n       COALESCE(end_date, '')                AS \"On\",\n       close                                 AS \"Close\",\n       COALESCE(pop_date, '')                AS \"Popped on\",\n       pivot                                 AS \"Pivot\",\n       stop                                  AS \"Stop\",\n       expected_top                          AS \"Expected top\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal LIKE 'SELL_%'\nORDER BY end_date DESC, CASE signal WHEN 'SELL_FAILED' THEN 0 WHEN 'SELL_WEDGE_DROP' THEN 1 ELSE 2 END, symbol",
+          "queryText": "SELECT symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       signal                                AS \"Signal\",\n       COALESCE(end_date, '')                AS \"On\",\n       close                                 AS \"Close\",\n       COALESCE(pop_date, '')                AS \"Popped on\",\n       pivot                                 AS \"Pivot\",\n       stop                                  AS \"Stop\",\n       expected_top                          AS \"Expected top\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal LIKE 'SELL_%'\nORDER BY end_date DESC, CASE signal WHEN 'SELL_FAILED' THEN 0 WHEN 'SELL_WEDGE_DROP' THEN 1 ELSE 2 END, symbol",
+          "timeColumns": []
+        }
+      ]
+    },
+    {
       "id": 20,
       "type": "candlestick",
       "title": "$symbol - daily candles, the 10- and 20-day EMAs, the wedges, the pops and the expected top",
@@ -1487,7 +1487,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 23,
+        "y": 16,
         "w": 24,
         "h": 14
       },
@@ -1896,7 +1896,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 37,
+        "y": 30,
         "w": 24,
         "h": 7
       },

@@ -716,14 +716,16 @@ CAN SLIM scan has stored them; the rules are in [docs/WEDGEPOP.md](../docs/WEDGE
 high is the **pivot**. The pop is the first close through the pivot and back above both EMAs on 1.4x the 50-day
 average volume or more, closing in the upper half of the day.
 
-- **The tiles** count the stocks that popped in the last 10 sessions, the ones near the pivot (within 5% under it),
-  the ones in the buy range (popped in the last 10 sessions and up to 5% above the pivot), and the sell signals of the
-  last 5 sessions. The Sector box narrows them, as on CAN SLIM.
-- **The two lists at the top** are the buy range and near-pivot stocks on the left, and the sell signals on the right:
-  - the pop failed: a close under the pop day's low, the **stop**;
-  - wedge drop: a close under both EMAs;
-  - reached the expected top.
-- **The list across the page** is every pop of the last 10 sessions with what has happened since.
+- **The tiles**, left to right, count the stocks near the pivot (within 5% under it), the ones in the buy range
+  (popped in the last 10 sessions and up to 5% above the pivot), the ones that popped in the last 10 sessions, and the
+  sell signals of the last 5 sessions. The Sector box narrows them, as on CAN SLIM.
+- **The three lists** share one row, in the tiles' order (scroll a list sideways for its other columns):
+  - the buy range and near-pivot stocks;
+  - every pop of the last 10 sessions, with what has happened since;
+  - the sell signals:
+    - the pop failed: a close under the pop day's low, the **stop**;
+    - wedge drop: a close under both EMAs;
+    - reached the expected top.
 - **The chart** draws the stock's candles, both EMAs, each wedge as a yellow box up to its pop, the pop, the stop, and
   the **expected top**. The expected top is the high the decline began from (the highest of the 60 sessions before the
   low), which a wedge is classically expected to retrace to.

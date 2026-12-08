@@ -234,7 +234,7 @@ class WedgePopServiceTest {
     }
 
     @Test
-    @DisplayName("the page's panels do not overlap, and the two lists at the top share their row equally")
+    @DisplayName("the page's panels do not overlap, and the three lists share one row: setups, pops, sells")
     void layout() throws IOException {
         JsonNode root = JsonMapper.INSTANCE.readTree(Files.readString(DASHBOARD));
         List<int[]> boxes = new ArrayList<>();
@@ -250,10 +250,16 @@ class WedgePopServiceTest {
             boxes.add(box);
         }
         JsonNode setups = panel(10).path("gridPos");
+        JsonNode pops = panel(12).path("gridPos");
         JsonNode sells = panel(11).path("gridPos");
-        assertEquals(List.of(0, 12, 12, 12), List.of(setups.path("x").asInt(), setups.path("w").asInt(),
-                sells.path("x").asInt(), sells.path("w").asInt()));
+        assertEquals(List.of(0, 8, 8, 8, 16, 8), List.of(setups.path("x").asInt(), setups.path("w").asInt(),
+                pops.path("x").asInt(), pops.path("w").asInt(), sells.path("x").asInt(), sells.path("w").asInt()));
+        assertEquals(setups.path("y").asInt(), pops.path("y").asInt());
         assertEquals(setups.path("y").asInt(), sells.path("y").asInt());
+        JsonNode popped = panel(1).path("gridPos");
+        assertTrue(panel(3).path("gridPos").path("x").asInt() < popped.path("x").asInt()
+                && popped.path("x").asInt() < panel(4).path("gridPos").path("x").asInt(),
+                "the Popped tile sits between In the buy range and Sell signals");
         assertEquals("stockanalyzer-wedgepop", root.path("uid").asText());
     }
 
