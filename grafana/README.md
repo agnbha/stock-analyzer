@@ -728,11 +728,12 @@ average volume or more, closing in the upper half of the day.
     - wedge drop: a close under both EMAs;
     - reached the expected top.
 - **The header** links to CAN SLIM, Bonds and Commodities, Institutional Investment, Market Watch and Announcements.
-- **The chart** draws the stock's candles with each day's volume along the bottom, both EMAs, each wedge as a yellow
+- **The chart** draws the stock's candles with each day's volume along the bottom (colored as on CAN SLIM: heaviest and
+  lightest of 20 sessions, bull snorts, the highest and lowest of 3 and 12 months, the magenta glow), both EMAs, each wedge as a yellow
   box up to its pop, the pop, the stop, and the **expected top**. The expected top is the high the decline began from (the highest of the 60 sessions before the
   low), which a wedge is classically expected to retrace to.
-- **The volume panel under the chart**, on the same dates: each day's volume (bright green on a pop day), its
-  50-day average, and a dashed line at 1.4 times the average, the volume a pop needs.
+- **The volume panel under the chart**, on the same dates: each day's volume in CAN SLIM's colors, a bright green
+  dot over each pop day, the 50-day average, and a dashed line at 1.4 times the average, the volume a pop needs.
 - **The buttons under them** open the stock on Stock Trend, Company Details and Announcements.
 - **The table at the bottom** lists every pop found in the bars held, and how it ended.
 

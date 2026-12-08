@@ -218,26 +218,94 @@ class WedgePopServiceTest {
         assertEquals(1, history.size());
         assertEquals("Still on", history.getFirst().get("How"));
 
-        // The volume panel under the chart: the same days, the pop day's bar on its own, and the average the scan used.
+        // The volume panel under the chart: the same days, colored as on CAN SLIM, a dot over the pop day's bar, and the
+        // average the scan used.
         List<Map<String, Object>> volume = rows(23, ALL_SECTORS, "POPPER");
         assertEquals(bars.size(), volume.size());
+        for (int i = 0; i < bars.size(); i++) {
+            Map<String, Object> day = volume.get(i);
+            List<String> colored = KINDS.stream().filter(kind -> day.get(kind) != null).toList();
+            assertEquals(1, colored.size(), "one color a bar, bar " + i + ": " + colored);
+            assertEquals(bars.get(i).volume(), ((Number) day.get(colored.getFirst())).doubleValue(), 1e-9);
+            assertEquals(i == 134, day.get("Wedge Pop day") != null, "a dot over the pop day only, bar " + i);
+            assertEquals(i < 50, day.get("50-day average") == null, "an average from bar 50 on, bar " + i);
+        }
         Map<String, Object> popDay = volume.get(134);
-        assertEquals(3000.0, ((Number) popDay.get("Wedge Pop day")).doubleValue(), 1e-9);
-        assertEquals(null, popDay.get("Up day"));
-        assertEquals(null, popDay.get("Down day"));
+        // Its range is 5% of the close before, it closes at the top, up, on three times the volume: a bull snort.
+        assertEquals(3000.0, ((Number) popDay.get("Bull snort (range ≥ 5%, top-third close, up, 3× volume)")).doubleValue(),
+                1e-9);
+        assertTrue(((Number) popDay.get("Wedge Pop day")).doubleValue() > 3000, "the dot sits above the bar");
         double average = ((Number) popDay.get("50-day average")).doubleValue();
         assertEquals(3.0, 3000 / average, 1e-9, "the ratio the scan stored");
         assertEquals(average * 1.4, ((Number) popDay.get("1.4x the average: a pop's volume")).doubleValue(), 1e-9);
+        List<Map<String, Object>> chartRows = rows(20, ALL_SECTORS, "POPPER");
         for (int i = 0; i < bars.size(); i++) {
-            Map<String, Object> day = volume.get(i);
-            if (i != 134) {
-                assertEquals(null, day.get("Wedge Pop day"), "no pop on bar " + i);
-                boolean up = bars.get(i).close() >= bars.get(i).open();
-                assertEquals(bars.get(i).volume(), ((Number) day.get(up ? "Up day" : "Down day")).doubleValue(), 1e-9);
-                assertEquals(null, day.get(up ? "Down day" : "Up day"));
+            for (String kind : KINDS) {
+                assertEquals(volume.get(i).get(kind), chartRows.get(i).get(kind), "the chart's bars are the panel's, " + kind);
             }
-            assertEquals(i < 50, day.get("50-day average") == null, "an average from bar 50 on, bar " + i);
         }
+    }
+
+    /** The colors of a volume bar, one a day: CAN SLIM's. */
+    private static final List<String> KINDS = List.of("Volume, price down", "Volume, price up",
+            "Volume ≥ 90th percentile of 20 sessions", "Volume ≤ 10th percentile of 20 sessions",
+            "Bull snort (range ≥ 5%, top-third close, up, 3× volume)", "Highest volume in 3 months",
+            "Lowest volume in 3 months", "Highest volume in 12 months", "Lowest volume in 12 months");
+
+    @Test
+    @DisplayName("both volume views color their bars with CAN SLIM's own SQL and colors")
+    void volumeColoredAsOnCanSlim() throws IOException {
+        JsonNode canSlim = JsonMapper.INSTANCE.readTree(Files.readString(DASHBOARD.resolveSibling("06-canslim.json")));
+        JsonNode canSlimChart = null;
+        for (JsonNode panel : canSlim.path("panels")) {
+            if (panel.path("id").asInt() == 20) {
+                canSlimChart = panel;
+            }
+        }
+        String query = canSlimChart.path("targets").get(0).path("queryText").asText();
+        String classification = query.substring(query.indexOf("sessions AS ("),
+                query.indexOf("  FROM day_facts\n)") + "  FROM day_facts\n)".length());
+        Map<String, JsonNode> colors = new LinkedHashMap<>();
+        for (JsonNode override : canSlimChart.path("fieldConfig").path("overrides")) {
+            String name = override.path("matcher").path("options").asText();
+            if (name.startsWith("Volume") || name.startsWith("Bull snort") || name.contains("volume in")
+                    || name.startsWith("Q ·") || name.startsWith("Y ·") || name.startsWith("Over 1 million")) {
+                colors.put(name, override);
+            }
+        }
+        assertTrue(colors.keySet().containsAll(KINDS), colors.keySet().toString());
+        assertEquals(16, colors.size() - 1, "the bars, their cores, the Q and Y dots and the glow: " + colors.keySet());
+
+        for (int id : new int[] {20, 23}) {
+            JsonNode panel = panel(id);
+            assertTrue(panel.path("targets").get(0).path("queryText").asText().contains(classification),
+                    "panel " + id + " works the colors out with CAN SLIM's SQL");
+            Map<String, JsonNode> own = new LinkedHashMap<>();
+            for (JsonNode override : panel.path("fieldConfig").path("overrides")) {
+                own.put(override.path("matcher").path("options").asText(), override);
+            }
+            for (Map.Entry<String, JsonNode> color : colors.entrySet()) {
+                if (color.getKey().equals("Volume that day, × its 50-day average")) {
+                    continue;
+                }
+                JsonNode mine = own.get(color.getKey());
+                assertTrue(mine != null, "panel " + id + " draws " + color.getKey());
+                for (String property : List.of("color", "custom.drawStyle", "custom.fillOpacity", "custom.barWidthFactor",
+                        "custom.pointSize")) {
+                    assertEquals(property(color.getValue(), property), property(mine, property),
+                            "panel " + id + ", " + color.getKey() + ": " + property);
+                }
+            }
+        }
+    }
+
+    private static JsonNode property(JsonNode override, String id) {
+        for (JsonNode property : override.path("properties")) {
+            if (property.path("id").asText().equals(id)) {
+                return property.path("value");
+            }
+        }
+        return null;
     }
 
     @Test
