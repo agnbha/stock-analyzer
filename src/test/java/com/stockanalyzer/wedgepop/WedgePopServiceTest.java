@@ -217,6 +217,27 @@ class WedgePopServiceTest {
         List<Map<String, Object>> history = rows(21, ALL_SECTORS, "POPPER");
         assertEquals(1, history.size());
         assertEquals("Still on", history.getFirst().get("How"));
+
+        // The volume panel under the chart: the same days, the pop day's bar on its own, and the average the scan used.
+        List<Map<String, Object>> volume = rows(23, ALL_SECTORS, "POPPER");
+        assertEquals(bars.size(), volume.size());
+        Map<String, Object> popDay = volume.get(134);
+        assertEquals(3000.0, ((Number) popDay.get("Wedge Pop day")).doubleValue(), 1e-9);
+        assertEquals(null, popDay.get("Up day"));
+        assertEquals(null, popDay.get("Down day"));
+        double average = ((Number) popDay.get("50-day average")).doubleValue();
+        assertEquals(3.0, 3000 / average, 1e-9, "the ratio the scan stored");
+        assertEquals(average * 1.4, ((Number) popDay.get("1.4x the average: a pop's volume")).doubleValue(), 1e-9);
+        for (int i = 0; i < bars.size(); i++) {
+            Map<String, Object> day = volume.get(i);
+            if (i != 134) {
+                assertEquals(null, day.get("Wedge Pop day"), "no pop on bar " + i);
+                boolean up = bars.get(i).close() >= bars.get(i).open();
+                assertEquals(bars.get(i).volume(), ((Number) day.get(up ? "Up day" : "Down day")).doubleValue(), 1e-9);
+                assertEquals(null, day.get(up ? "Down day" : "Up day"));
+            }
+            assertEquals(i < 50, day.get("50-day average") == null, "an average from bar 50 on, bar " + i);
+        }
     }
 
     @Test

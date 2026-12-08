@@ -729,7 +729,9 @@ average volume or more, closing in the upper half of the day.
 - **The chart** draws the stock's candles, both EMAs, each wedge as a yellow box up to its pop, the pop, the stop, and
   the **expected top**. The expected top is the high the decline began from (the highest of the 60 sessions before the
   low), which a wedge is classically expected to retrace to.
-- **The table under the chart** lists every pop found in the bars held, and how it ended.
+- **The volume panel under the chart**, on the same dates: each day's volume (bright green on a pop day), its
+  50-day average, and a dashed line at 1.4 times the average, the volume a pop needs.
+- **The table at the bottom** lists every pop found in the bars held, and how it ended.
 
 The description of the pattern gives no numbers; the 5%, 1.4x and the rest are this project's (`wedgepop.*` in
 `application.properties`).

@@ -96,8 +96,12 @@ The chart shows the stock's daily candles and both EMAs, with these marks:
 - the stop and the expected top while the pop lasts;
 - a mark for each sell signal.
 
-A wedge still forming near its pivot is drawn up to the latest bar, with its expected top ahead of it. The table
-under the chart lists every pop found in the bars held and how each ended.
+A wedge still forming near its pivot is drawn up to the latest bar, with its expected top ahead of it.
+
+Under the chart, on the same dates, the volume panel draws each day's volume (dark green on an up day, dark red on a
+down day, bright green on a pop day) with its 50-day average and a dashed line at 1.4 times it, the volume a close
+through the pivot needs to count as a pop. A pop day's bar reaches the dashed line; a quiet wedge's bars sit under
+the average. The table under them lists every pop found in the bars held and how each ended.
 
 ## Storage
 
