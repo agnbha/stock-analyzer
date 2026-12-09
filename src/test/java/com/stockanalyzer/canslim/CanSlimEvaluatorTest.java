@@ -73,6 +73,24 @@ class CanSlimEvaluatorTest {
     }
 
     @Test
+    @DisplayName("further under the pivot than a setup is, but still in the base, is a pullback")
+    void pullbackInBase() {
+        CanSlimScore score = screened(baseUnder150().add(140, 1000), UPTREND);
+
+        assertEquals(CanSlimSignal.PULLBACK, score.signal());
+        assertTrue(score.reason().startsWith("pulled back 6.7% under the pivot 150.00, within a "), score.reason());
+        assertEquals(CanSlimSignal.WATCH_SETUP, screened(baseUnder150().add(143, 1000), UPTREND).signal(),
+                "4.7% under is still a setup");
+        assertEquals(CanSlimSignal.AVOID_MARKET,
+                screened(baseUnder150().add(140, 1000), market(MarketState.CORRECTION)).signal(),
+                "in a correction a pullback is held back like any other setup");
+        ScreenedStock weak = new ScreenedStock("WEAK", "Weak", Map.of(ScreenerRatios.QTR_PROFIT_GROWTH, 5.0));
+        assertEquals(CanSlimSignal.NONE, evaluator.evaluate("WEAK", CanSlimScore.Source.SCREENER, weak,
+                analyzer.analyze(baseUnder150().add(140, 1000).build()), 90, UPTREND, null).signal(),
+                "failing earnings keep a pullback off the list");
+    }
+
+    @Test
     @DisplayName("a breakout on volume inside the buy range is a buy")
     void breakoutBuy() {
         assertEquals(CanSlimSignal.BUY_BREAKOUT, screened(baseUnder150().add(152, 2000), UPTREND).signal());

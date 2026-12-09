@@ -202,11 +202,11 @@ public final class CanSlimEvaluator {
                     breakout.pctFromPivot(), breakout.pivot(), breakout.date(), criteria.buyRangePct()));
         }
         PriceAction.Base base = pa.base();
+        String volume = pa.dryUpRatio() == null ? ""
+                : String.format(Locale.ROOT, "; volume %s (%.2fx its 50-day average)",
+                pa.dryUpRatio() < 1 ? "drying up" : "not drying up", pa.dryUpRatio());
         if (base != null && base.pctFromPivot() >= -criteria.watchWithinPct()
                 && base.pctFromPivot() <= criteria.buyRangePct()) {
-            String volume = pa.dryUpRatio() == null ? ""
-                    : String.format(Locale.ROOT, "; volume %s (%.2fx its 50-day average)",
-                    pa.dryUpRatio() < 1 ? "drying up" : "not drying up", pa.dryUpRatio());
             String position = base.pctFromPivot() > 0
                     ? String.format(Locale.ROOT, "%.1f%% over the pivot %.2f without breakout volume",
                     base.pctFromPivot(), base.pivot())
@@ -215,6 +215,13 @@ public final class CanSlimEvaluator {
                     "%s, in a %d-session base %.1f%% deep%s; a close above %.2f on %.1fx volume is the breakout",
                     position, base.sessions(), base.depthPct(), volume, base.pivot(),
                     criteria.breakoutVolumeRatio()));
+        }
+        if (base != null && base.pctFromPivot() < -criteria.watchWithinPct()) {
+            return new Decision(CanSlimSignal.PULLBACK, String.format(Locale.ROOT,
+                    "pulled back %.1f%% under the pivot %.2f, within a %d-session base %.1f%% deep%s; "
+                            + "within %.0f%% of the pivot it is a setup, and a close above it on %.1fx volume the breakout",
+                    -base.pctFromPivot(), base.pivot(), base.sessions(), base.depthPct(), volume,
+                    criteria.watchWithinPct(), criteria.breakoutVolumeRatio()));
         }
         return null;
     }

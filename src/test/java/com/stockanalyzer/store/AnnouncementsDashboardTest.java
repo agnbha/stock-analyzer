@@ -219,6 +219,7 @@ class AnnouncementsDashboardTest {
         score(scores, "INZONE", CanSlimSignal.BUY_ZONE, 93, 3.0);
         score(scores, "RUNAWAY", CanSlimSignal.EXTENDED, 90, 9.0);
         score(scores, "WAITER", CanSlimSignal.AVOID_MARKET, 88, -1.0);
+        score(scores, "SLUMP", CanSlimSignal.PULLBACK, 84, -8.0);       // pulled back within its base, after Extended
         score(scores, "STRONG", CanSlimSignal.NONE, 86, -3.0);          // a strong chart the buy rules do not flag
         score(scores, "STOPPED", CanSlimSignal.SELL_STOP_LOSS, 40, null);
         score(scores, "BROKEN", CanSlimSignal.SELL_TREND_BREAK, 50, null);
@@ -231,16 +232,16 @@ class AnnouncementsDashboardTest {
         AnnouncementMarker marker = new AnnouncementMarker();
         List<Marked> filings = new ArrayList<>();
         int id = 100;
-        for (String symbol : List.of("BREAKER", "INZONE", "RUNAWAY", "WAITER", "STRONG", "STOPPED", "BROKEN", "SPENT",
-                "FARAWAY", "WEAKLING")) {
+        for (String symbol : List.of("BREAKER", "INZONE", "RUNAWAY", "WAITER", "SLUMP", "STRONG", "STOPPED", "BROKEN",
+                "SPENT", "FARAWAY", "WEAKLING")) {
             Announcement a = filing(String.valueOf(id++), symbol, DAY, 8, "Press Release", symbol + " Ltd said a thing.", null);
             filings.add(new Marked(a, marker.mark(a.category(), a.text())));
         }
         new SqliteAnnouncementRepository(database).save(filings, 2);
 
         Set<String> lists = canSlimLists();
-        assertEquals(new TreeSet<>(List.of("ACME", "BREAKER", "INZONE", "RUNAWAY", "WAITER", "STRONG", "STOPPED", "BROKEN",
-                "SPENT")), lists, "the CAN SLIM page's own three queries");
+        assertEquals(new TreeSet<>(List.of("ACME", "BREAKER", "INZONE", "RUNAWAY", "WAITER", "SLUMP", "STRONG", "STOPPED",
+                "BROKEN", "SPENT")), lists, "the CAN SLIM page's own three queries");
         assertEquals(lists, new TreeSet<>(column(rows(4, ALL_SECTORS, CAN_SLIM, ALL, ALL), "Symbol")),
                 "the same stocks as the CAN SLIM page lists, read by its own queries, so the two cannot drift apart");
         Set<String> withBolt = new TreeSet<>(lists);
