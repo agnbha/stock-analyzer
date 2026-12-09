@@ -285,6 +285,7 @@ public final class MarketMonitor {
             boolean tracked = settings.symbols().contains(symbol);
             if (!tracked && untrackedTraded.add(symbol)) {
                 states.put(symbol, new LiveSessionState(symbol, settings.intervalMinutes()));
+                loadPriorContext(symbol, sessionDate);
                 log.info("{} was traded today and is not a tracked symbol: polling it every {}s",
                         symbol, settings.activePollIntervalSeconds());
             } else if (tracked && announcedActive.add(symbol)) {
@@ -319,8 +320,10 @@ public final class MarketMonitor {
         fetches.forEach(CompletableFuture::join);
         logFailures(failuresByCause, toFetch.size());
 
+        // A stock first traded today is analysed and staged like the ones followed from the start: without it its candles
+        // are fetched and thrown away, and it is missing from Candles and Calls until the daemon is restarted.
         List<LiveSymbolState> symbolStates = new ArrayList<>();
-        for (String symbol : settings.symbols()) {
+        for (String symbol : followed()) {
             if (toFetch.contains(symbol)) {
                 latest.put(symbol, analyse(symbol, sessionDate, now));
             }
@@ -573,17 +576,22 @@ public final class MarketMonitor {
     }
 
     private void loadPriorContexts(LocalDate sessionDate) {
-        LocalDate previous = calendar.previousTradingDay(sessionDate);
         for (String symbol : settings.symbols()) {
-            long instrumentId = instrumentRepository.findOrCreate(symbol, settings.exchange(), settings.segment());
-            DailyGainSummary prior = tradingDayRepository
-                    .find(instrumentId, previous, settings.intervalMinutes())
-                    .orElse(null);
-            TimeOfDayVolumeProfile profile = TimeOfDayVolumeProfile.empty();
-            priorContexts.put(symbol, prior == null
-                    ? new EventDetector.PriorSessionContext(null, null, null, profile)
-                    : new EventDetector.PriorSessionContext(prior.close(), prior.high(), prior.low(), profile));
+            loadPriorContext(symbol, sessionDate);
         }
+    }
+
+    /** What the session before this one left a stock: its close, high and low, the baseline for today's events. */
+    private void loadPriorContext(String symbol, LocalDate sessionDate) {
+        LocalDate previous = calendar.previousTradingDay(sessionDate);
+        long instrumentId = instrumentRepository.findOrCreate(symbol, settings.exchange(), settings.segment());
+        DailyGainSummary prior = tradingDayRepository
+                .find(instrumentId, previous, settings.intervalMinutes())
+                .orElse(null);
+        TimeOfDayVolumeProfile profile = TimeOfDayVolumeProfile.empty();
+        priorContexts.put(symbol, prior == null
+                ? new EventDetector.PriorSessionContext(null, null, null, profile)
+                : new EventDetector.PriorSessionContext(prior.close(), prior.high(), prior.low(), profile));
     }
 
     private long nowEpoch() {
