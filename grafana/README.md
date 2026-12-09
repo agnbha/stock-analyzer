@@ -437,7 +437,7 @@ the link beside the title, to open the stock on CAN SLIM. The trend, RSI and piv
 the universe the Watchlist ranks. The time picker offers three months and longer only (3 and 6 months, 1 and 2 years),
 because a few weeks of daily candles say little about a trend.
 
-*Liquidity*, at the bottom: the screen from the liquidity slide for the stock - a close above ₹25 and at most ₹10,000, a
+*Liquidity*, between the candles and the RSI chart: the screen from the liquidity slide for the stock - a close above ₹25 and at most ₹10,000, a
 market cap of at least ₹300 crore (from its screener.in page, once read) and at least ₹5 crore traded on the latest
 session - and its turnover, the average volume of the last 20 sessions times their average close, against your largest
 position: it should be 10 to 20 times that, so a position can be taken and left without moving the price. Beside it,
