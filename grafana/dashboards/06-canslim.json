@@ -547,8 +547,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT COALESCE(SUM(signal IN ('BUY_BREAKOUT','BUY_ZONE')), 0) AS \"Buy\",\n       COALESCE(SUM(signal = 'WATCH_SETUP'), 0) AS \"About to break out\",\n       COALESCE(SUM(signal LIKE 'SELL_%'), 0) AS \"Sell\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))",
-          "queryText": "SELECT COALESCE(SUM(signal IN ('BUY_BREAKOUT','BUY_ZONE')), 0) AS \"Buy\",\n       COALESCE(SUM(signal = 'WATCH_SETUP'), 0) AS \"About to break out\",\n       COALESCE(SUM(signal LIKE 'SELL_%'), 0) AS \"Sell\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))",
+          "rawQueryText": "SELECT COALESCE(SUM(signal IN ('BUY_BREAKOUT','BUY_ZONE')), 0) AS \"Buy\",\n       COALESCE(SUM(signal = 'WATCH_SETUP'), 0) AS \"About to break out\",\n       COALESCE(SUM(signal = 'PULLBACK'), 0) AS \"Pullback in base\",\n       COALESCE(SUM(signal LIKE 'SELL_%'), 0) AS \"Sell\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))",
+          "queryText": "SELECT COALESCE(SUM(signal IN ('BUY_BREAKOUT','BUY_ZONE')), 0) AS \"Buy\",\n       COALESCE(SUM(signal = 'WATCH_SETUP'), 0) AS \"About to break out\",\n       COALESCE(SUM(signal = 'PULLBACK'), 0) AS \"Pullback in base\",\n       COALESCE(SUM(signal LIKE 'SELL_%'), 0) AS \"Sell\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))",
           "timeColumns": []
         }
       ],
@@ -599,6 +599,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pullback in base"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "semi-dark-blue"
                 }
               }
             ]
@@ -672,7 +687,7 @@
       "id": 10,
       "type": "table",
       "title": "Buy signals, and setups about to rally",
-      "description": "Stocks that passed the screener.in fundamentals query and whose chart lines up with O'Neil's buy rules.\n\n- **Buy: breakout today / in buy range** — closed above the base's pivot on at least 1.4x average volume, and is no more than 5% above it.\n- **Watch: near pivot** — within 5% under the pivot of a sound base. This is the *about to rally* list: the breakout is a close above the pivot on heavy volume.\n- **Extended** — broke out but is now past the 5% buy range; chasing it raises the risk.\n- **Setup, market in correction** — would be a buy or a watch, but M is negative.\n\n**CAN SLIM** shows each letter that passed; '-' failed, '?' unknown. **RS** is the 1-99 relative-strength percentile against everything priced in the scan; CAN SLIM wants 80+.\n\nStocks that miss on earnings, or cleared a pivot without the volume, are in the list below it.\n\nClick a symbol to chart it below. These are rule readings, not advice.",
+      "description": "Stocks that passed the screener.in fundamentals query and whose chart lines up with O'Neil's buy rules.\n\n- **Buy: breakout today / in buy range** — closed above the base's pivot on at least 1.4x average volume, and is no more than 5% above it.\n- **Watch: near pivot** — within 5% under the pivot of a sound base. This is the *about to rally* list: the breakout is a close above the pivot on heavy volume.\n- **Extended** — broke out but is now past the 5% buy range; chasing it raises the risk.\n- **Pullback: in the base** — a sound base that has pulled back more than 5% under its pivot: no breakout is near, but the base still stands. It joins the *about to rally* list once it is back within 5%.\n- **Setup, market in correction** — would be a buy or a watch, but M is negative.\n\n**CAN SLIM** shows each letter that passed; '-' failed, '?' unknown. **RS** is the 1-99 relative-strength percentile against everything priced in the scan; CAN SLIM wants 80+.\n\nStocks that miss on earnings, or cleared a pivot without the volume, are in the list below it.\n\nClick a symbol to chart it below. These are rule readings, not advice.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
@@ -691,8 +706,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       pivot                          AS \"Pivot\",\n       ROUND(pct_from_pivot, 1)       AS \"vs pivot %\",\n       base_sessions                  AS \"Base (sessions)\",\n       ROUND(base_depth_pct, 1)       AS \"Base depth %\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal IN ('BUY_BREAKOUT', 'BUY_ZONE', 'WATCH_SETUP', 'AVOID_MARKET', 'EXTENDED')\nORDER BY CASE signal WHEN 'BUY_BREAKOUT' THEN 0 WHEN 'BUY_ZONE' THEN 1 WHEN 'WATCH_SETUP' THEN 2\n                     WHEN 'AVOID_MARKET' THEN 3 ELSE 4 END,\n         letters_passed DESC, rs_rating DESC",
-          "queryText": "SELECT symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       pivot                          AS \"Pivot\",\n       ROUND(pct_from_pivot, 1)       AS \"vs pivot %\",\n       base_sessions                  AS \"Base (sessions)\",\n       ROUND(base_depth_pct, 1)       AS \"Base depth %\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal IN ('BUY_BREAKOUT', 'BUY_ZONE', 'WATCH_SETUP', 'AVOID_MARKET', 'EXTENDED')\nORDER BY CASE signal WHEN 'BUY_BREAKOUT' THEN 0 WHEN 'BUY_ZONE' THEN 1 WHEN 'WATCH_SETUP' THEN 2\n                     WHEN 'AVOID_MARKET' THEN 3 ELSE 4 END,\n         letters_passed DESC, rs_rating DESC",
+          "rawQueryText": "SELECT symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       pivot                          AS \"Pivot\",\n       ROUND(pct_from_pivot, 1)       AS \"vs pivot %\",\n       base_sessions                  AS \"Base (sessions)\",\n       ROUND(base_depth_pct, 1)       AS \"Base depth %\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal IN ('BUY_BREAKOUT', 'BUY_ZONE', 'WATCH_SETUP', 'AVOID_MARKET', 'EXTENDED', 'PULLBACK')\nORDER BY CASE signal WHEN 'BUY_BREAKOUT' THEN 0 WHEN 'BUY_ZONE' THEN 1 WHEN 'WATCH_SETUP' THEN 2\n                     WHEN 'AVOID_MARKET' THEN 3 WHEN 'EXTENDED' THEN 4 ELSE 5 END,\n         letters_passed DESC, rs_rating DESC",
+          "queryText": "SELECT symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       pivot                          AS \"Pivot\",\n       ROUND(pct_from_pivot, 1)       AS \"vs pivot %\",\n       base_sessions                  AS \"Base (sessions)\",\n       ROUND(base_depth_pct, 1)       AS \"Base depth %\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal IN ('BUY_BREAKOUT', 'BUY_ZONE', 'WATCH_SETUP', 'AVOID_MARKET', 'EXTENDED', 'PULLBACK')\nORDER BY CASE signal WHEN 'BUY_BREAKOUT' THEN 0 WHEN 'BUY_ZONE' THEN 1 WHEN 'WATCH_SETUP' THEN 2\n                     WHEN 'AVOID_MARKET' THEN 3 WHEN 'EXTENDED' THEN 4 ELSE 5 END,\n         letters_passed DESC, rs_rating DESC",
           "timeColumns": []
         }
       ],
@@ -791,14 +806,19 @@
                         "index": 6,
                         "text": "Extended"
                       },
+                      "PULLBACK": {
+                        "color": "semi-dark-blue",
+                        "index": 7,
+                        "text": "Pullback: in the base"
+                      },
                       "AVOID_MARKET": {
                         "color": "purple",
-                        "index": 7,
+                        "index": 8,
                         "text": "Setup, market in correction"
                       },
                       "NONE": {
                         "color": "transparent",
-                        "index": 8,
+                        "index": 9,
                         "text": "-"
                       }
                     }
@@ -1447,14 +1467,19 @@
                         "index": 6,
                         "text": "Extended"
                       },
+                      "PULLBACK": {
+                        "color": "semi-dark-blue",
+                        "index": 7,
+                        "text": "Pullback: in the base"
+                      },
                       "AVOID_MARKET": {
                         "color": "purple",
-                        "index": 7,
+                        "index": 8,
                         "text": "Setup, market in correction"
                       },
                       "NONE": {
                         "color": "transparent",
-                        "index": 8,
+                        "index": 9,
                         "text": "-"
                       }
                     }
@@ -3262,14 +3287,19 @@
                         "index": 6,
                         "text": "Extended"
                       },
+                      "PULLBACK": {
+                        "color": "semi-dark-blue",
+                        "index": 7,
+                        "text": "Pullback: in the base"
+                      },
                       "AVOID_MARKET": {
                         "color": "purple",
-                        "index": 7,
+                        "index": 8,
                         "text": "Setup, market in correction"
                       },
                       "NONE": {
                         "color": "transparent",
-                        "index": 8,
+                        "index": 9,
                         "text": "-"
                       }
                     }
@@ -3520,14 +3550,19 @@
                         "index": 6,
                         "text": "Extended"
                       },
+                      "PULLBACK": {
+                        "color": "semi-dark-blue",
+                        "index": 7,
+                        "text": "Pullback: in the base"
+                      },
                       "AVOID_MARKET": {
                         "color": "purple",
-                        "index": 7,
+                        "index": 8,
                         "text": "Setup, market in correction"
                       },
                       "NONE": {
                         "color": "transparent",
-                        "index": 8,
+                        "index": 9,
                         "text": "-"
                       }
                     }

@@ -165,6 +165,7 @@ entry.
 | `BUY_ZONE` | the same breakout in the last five sessions, still 0-5% above the pivot | the same |
 | `WATCH_SETUP` | within 5% under the pivot of a valid base (or above it without breakout volume): **about to rally** | the same |
 | `EXTENDED` | broke out, now more than 5% above the pivot | the same |
+| `PULLBACK` | in a valid base but more than 5% under its pivot: pulled back, no breakout near, the base still standing; **a setup again** (`WATCH_SETUP`) once back within 5% | the same |
 | `AVOID_MARKET` | would be a buy or a watch, but the market is in correction | the same |
 
 In an uptrend under pressure, buy signals stand but say so.

@@ -22,6 +22,8 @@ public enum CanSlimSignal {
     WATCH_SETUP(false),
     /** Broke out and is now beyond the buy range - chasing it raises the risk. */
     EXTENDED(false),
+    /** In a sound base but pulled back further under its pivot than a setup is: no breakout is near, the base still stands. */
+    PULLBACK(false),
     /** Would be a buy or a setup, but the market is in correction. */
     AVOID_MARKET(false),
     NONE(false);
