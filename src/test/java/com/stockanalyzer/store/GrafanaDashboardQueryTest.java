@@ -87,6 +87,7 @@ class GrafanaDashboardQueryTest {
                         .replace("${moves_range}", "5")
                         .replace("${moves_filter}", "up2")
                         .replace("${moves_by}", "industry")
+                        .replace("${moves_pick:sqlstring}", "'Chemicals|Textiles'")
                         // Liquidity and Float: the amount and the share picked.
                         .replace("$min_value_cr", "8")
                         .replace("$max_float_pct", "25")
