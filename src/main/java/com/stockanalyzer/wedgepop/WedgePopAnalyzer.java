@@ -15,7 +15,8 @@ import java.util.Locale;
  *       the 20-day EMA: the selloff, or the Reversal Extension, that the bottom comes out of.</li>
  *   <li><b>The wedge.</b> Since the low, a few sessions of price "between the lows and the moving averages, retesting
  *       both": the 10- and 20-day EMAs have tightened (close together, and much closer than around the low), the highest
- *       high since the low - the pivot - stands against them rather than far above, and the range is tight.</li>
+ *       high since the low - the pivot - stands against them rather than far above, the range is tight, and volume
+ *       has dried up: the sessions since the low trade no more than the 50 before it did, on average.</li>
  *   <li><b>The pop.</b> The first close above the pivot that is also above both EMAs, on a strong bar (closing in the
  *       upper part of its range) with volume well over its 50-day average. A gap up is noted: "most Wedge Pops that lead
  *       to new, powerful trends start with gaps".</li>
@@ -57,8 +58,11 @@ public final class WedgePopAnalyzer {
         return out;
     }
 
-    /** A wedge ending on a bar: indexes of its low, its pivot and the high the decline began from. */
-    private record Shape(int low, int pivotAt, int top) {
+    /**
+     * A wedge ending on a bar: indexes of its low, its pivot and the high the decline began from, and its volume since
+     * the low against the 50-day average before it.
+     */
+    private record Shape(int low, int pivotAt, int top, double dryUp) {
     }
 
     /** A pop found, by index; {@code end} is -1 while it lasts. */
@@ -152,10 +156,10 @@ public final class WedgePopAnalyzer {
         } else if (forming != null && close <= forming.pivot()
                 && close >= forming.pivot() * (1 - criteria.nearPivotPct() / 100)) {
             signal = WedgePopSignal.NEAR_PIVOT;
-            reason = String.format(Locale.ROOT, "%.1f%% under the pivot %.2f of a wedge off the low of %.2f on %s; "
-                            + "a close above it and both EMAs on %.1fx volume is the pop",
-                    (1 - close / forming.pivot()) * 100, forming.pivot(), forming.low(), forming.lowDate(),
-                    criteria.popVolumeRatio());
+            reason = String.format(Locale.ROOT, "%.1f%% under the pivot %.2f of a wedge off the low of %.2f on %s, "
+                            + "on %.2fx the volume before the low; a close above it and both EMAs on %.1fx volume is "
+                            + "the pop", (1 - close / forming.pivot()) * 100, forming.pivot(), forming.low(),
+                    forming.lowDate(), now.dryUp(), criteria.popVolumeRatio());
         } else if (recent != null) {
             about = recent;
             signal = WedgePopSignal.POP_ENDED;
@@ -218,7 +222,19 @@ public final class WedgePopAnalyzer {
         if ((pivot - bottom) / pivot > criteria.maxDepthPct() / 100) {
             return null;
         }
-        return new Shape(low, pivotAt, top);
+        if (low < VOLUME_AVERAGE) {
+            return null;
+        }
+        double before = averageVolume(bars, low);
+        double since = 0;
+        for (int i = low + 1; i <= end; i++) {
+            since += bars.get(i).volume();
+        }
+        since /= end - low;
+        if (before <= 0 || since > criteria.dryUpVolumeRatio() * before) {
+            return null;
+        }
+        return new Shape(low, pivotAt, top, since / before);
     }
 
     private static double spread(double[] fast, double[] slow, int i) {

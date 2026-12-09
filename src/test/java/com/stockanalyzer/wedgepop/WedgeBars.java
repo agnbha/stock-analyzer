@@ -19,21 +19,30 @@ final class WedgeBars {
 
     /** Quiet, the drop, the snap back and the wedge: 134 bars, the last at index 133. */
     static WedgeBars wedge() {
+        return wedge(1000);
+    }
+
+    /** The same, with the sessions after the low (the snap back and the wedge) trading {@code volume} a day. */
+    static WedgeBars wedge(long volume) {
         WedgeBars b = new WedgeBars();
         for (int i = 0; i < 100; i++) {
             b.close(i % 2 == 0 ? 100 : 100.5);
         }
         b.trend(80, 15);
+        b.volume = volume;
         b.trend(87, 4);
         for (int i = 0; i < 15; i++) {
             b.close(i % 2 == 0 ? 85.5 : 86.5);
         }
+        b.volume = 1000;
         return b;
     }
 
+    private long volume = 1000;
+
     /** One bar closing here, on ordinary volume. */
     WedgeBars close(double close) {
-        return add(close, 1000);
+        return add(close, volume);
     }
 
     WedgeBars add(double close, long volume) {

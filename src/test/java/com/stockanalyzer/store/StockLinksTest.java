@@ -23,7 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The row of buttons under each stock page's main chart, opening the symbol picked on the other stock pages:
- * Candles and Calls under its minute candles, Stock Trend under its daily candles, CAN SLIM under the symbol's chart.
+ * Candles and Calls under its minute candles, Stock Trend under its daily candles, CAN SLIM under the symbol's chart,
+ * Wedge Pop under the results chart below its candles.
  */
 class StockLinksTest {
 
@@ -45,7 +46,9 @@ class StockLinksTest {
             new Row("02-candles-and-calls.json", 20, List.of("CAN SLIM", "Stock Trend", "Company Details")),
             new Row("04-stock-trend.json", 10, List.of("Candles and Calls", "CAN SLIM", "Company Details")),
             new Row("06-canslim.json", 20, List.of("Candles and Calls", "Stock Trend", "Company Details",
-                    "Company Announcements")));
+                    "Company Announcements")),
+            // Wedge Pop's chart has its results-and-announcements chart (23) straight under it, on the same dates.
+            new Row("13-wedge-pop.json", 23, List.of("Stock Trend", "Company Details", "Company Announcements")));
 
     /** A button named for what it shows of the stock rather than for its page: the page it opens. */
     private static final Map<String, String> PAGE_OF = Map.of("Company Announcements", "Announcements");

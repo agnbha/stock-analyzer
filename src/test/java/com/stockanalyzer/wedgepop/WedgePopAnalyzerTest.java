@@ -40,6 +40,30 @@ class WedgePopAnalyzerTest {
     }
 
     @Test
+    @DisplayName("volume dries up in the wedge: the sessions since the low trade under the 50 before it, and the reason says how much")
+    void volumeDriesUp() {
+        WedgePopReading reading = read(WedgeBars.wedge(600));
+
+        assertEquals(WedgePopSignal.NEAR_PIVOT, reading.signal(), reading.reason());
+        assertTrue(reading.reason().contains("on 0.60x the volume before the low"), reading.reason());
+    }
+
+    @Test
+    @DisplayName("a wedge trading more than the sessions before its low is no wedge, and a close over its pivot is no pop")
+    void noDryUpNoWedge() {
+        WedgePopReading busy = read(WedgeBars.wedge(1500));
+        assertEquals(WedgePopSignal.NONE, busy.signal(), busy.reason());
+        assertNull(busy.forming());
+
+        WedgePopReading popped = read(WedgeBars.wedge(1500).add(90, 6000));
+        assertTrue(popped.pops().isEmpty(), "no wedge to pop out of");
+        assertEquals(WedgePopSignal.NONE, popped.signal(), popped.reason());
+
+        WedgePopReading quiet = read(WedgeBars.wedge(600).add(90, 6000));
+        assertEquals(WedgePopSignal.BUY_RANGE, quiet.signal(), "the same pop out of a quiet wedge: " + quiet.reason());
+    }
+
+    @Test
     @DisplayName("the pop: a close over the pivot and both averages, on a strong bar and heavy volume, is in the buy range")
     void pop() {
         WedgeBars bars = WedgeBars.wedge().pop();
@@ -62,7 +86,7 @@ class WedgePopAnalyzerTest {
     @Test
     @DisplayName("a close over the pivot on ordinary volume is not a pop: the wedge carries on, with that day's high its pivot")
     void noVolumeNoPop() {
-        WedgePopReading reading = read(WedgeBars.wedge().add(90, 1200));
+        WedgePopReading reading = read(WedgeBars.wedge(800).add(90, 1200)); // a quiet wedge: the 1,200 keeps it under the volume before the low
 
         assertTrue(reading.pops().isEmpty());
         assertEquals(WedgePopSignal.NEAR_PIVOT, reading.signal());

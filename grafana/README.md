@@ -712,8 +712,9 @@ Stock Trend.
 **Wedge Pop** — opened from CAN SLIM's header (on the same range): Oliver Kell's Wedge Pop, the bottom that starts a
 new uptrend, read each evening from the daily bars of every stock that trades enough (`WedgePopMain scan`, after the
 CAN SLIM scan has stored them; the rules are in [docs/WEDGEPOP.md](../docs/WEDGEPOP.md)). A stock drops away from its
-10- and 20-day EMAs, snaps back, and consolidates under them while they tighten: that is the wedge, and its highest
-high is the **pivot**. The pop is the first close through the pivot and back above both EMAs on 1.4x the 50-day
+10- and 20-day EMAs, snaps back, and consolidates under them while they tighten and its volume dries up (the sessions
+since the low trade no more, on average, than the 50 before it): that is the wedge, and its highest high is the
+**pivot**. The pop is the first close through the pivot and back above both EMAs on 1.4x the 50-day
 average volume or more, closing in the upper half of the day.
 
 - **The tiles**, left to right, count the stocks near the pivot (within 5% under it), the ones in the buy range
@@ -726,11 +727,16 @@ average volume or more, closing in the upper half of the day.
     - the pop failed: a close under the pop day's low, the **stop**;
     - wedge drop: a close under both EMAs;
     - reached the expected top.
-- **The chart** draws the stock's candles, both EMAs, each wedge as a yellow box up to its pop, the pop, the stop, and
-  the **expected top**. The expected top is the high the decline began from (the highest of the 60 sessions before the
+- **The header** links to CAN SLIM, Bonds and Commodities, Institutional Investment, Market Watch and Announcements.
+- **The chart** draws the stock's candles with each day's volume along the bottom (colored as on CAN SLIM: heaviest and
+  lightest of 20 sessions, bull snorts, the highest and lowest of 3 and 12 months, the magenta glow), both EMAs, each wedge as a yellow
+  box up to its pop, the pop, the stop, and the **expected top**. The expected top is the high the decline began from (the highest of the 60 sessions before the
   low), which a wedge is classically expected to retrace to.
-- **The volume panel under the chart**, on the same dates: each day's volume (bright green on a pop day), its
-  50-day average, and a dashed line at 1.4 times the average, the volume a pop needs.
+- **Hover a day** on the chart for its volume: the bar's color in words, how many times the 50-day average, that
+  average, and the volume a pop needs (1.4 times it).
+- **Under the chart**, on the same dates, CAN SLIM's quarterly results and announcements chart: revenue and net profit
+  on the day the results came out, and each window of announcements shaded green, red, purple or grey.
+- **The buttons under them** open the stock on Stock Trend, Company Details and Announcements.
 - **The table at the bottom** lists every pop found in the bars held, and how it ended.
 
 The description of the pattern gives no numbers; the 5%, 1.4x and the rest are this project's (`wedgepop.*` in
