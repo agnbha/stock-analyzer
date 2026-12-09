@@ -78,6 +78,7 @@ pop began, and a place to take profits or tighten the stop.
 |---|---|
 | Buy: in the buy range | popped in the last 10 sessions (`recent.pop.sessions`), no sell signal since, and closing between the pivot and 5% above it (`buy.range.pct`) |
 | Near the pivot | in a wedge, closing within 5% under its pivot (`near.pivot.pct`) |
+| Pullback: in the wedge | still a wedge, but the close has pulled back more than 5% under the pivot (`near.pivot.pct`): no pop is near until it climbs back, and within 5% it is near the pivot again |
 | Popped, past the buy range | popped, no sell signal since, but more than 5% above the pivot, back under it, or more than 10 sessions ago |
 | Sell: the pop failed / wedge drop / reached the expected top | a pop ended in the last 5 sessions (`recent.sell.sessions`) |
 | Popped, already ended | popped in the last 10 sessions, and a sell signal more than 5 sessions ago ended it |
@@ -85,12 +86,13 @@ pop began, and a place to take profits or tighten the stop.
 The tiles count the stocks, left to right:
 
 - near the pivot;
+- pulled back in a wedge;
 - in the buy range;
 - popped in the last 10 sessions, whatever has happened since;
 - with a sell signal in the last 5 sessions.
 
-Under them, three lists share one row in the same order: the buy range and near-pivot stocks, the recent pops, and
-the sell signals.
+Under them, three lists share one row in the same order: the buy range, near-pivot and pulled-back stocks, the recent pops, and
+the sell signals. The first lists the pullbacks last.
 
 The Sector box narrows the tiles and lists, as on CAN SLIM.
 

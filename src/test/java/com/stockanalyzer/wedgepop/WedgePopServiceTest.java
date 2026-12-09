@@ -188,6 +188,33 @@ class WedgePopServiceTest {
     }
 
     @Test
+    @DisplayName("a pullback in a wedge: counted in its own tile, listed last after the buy range and the near pivots, and its "
+            + "wedge drawn to the latest bar")
+    void pullbackOnThePage() throws IOException {
+        List<DailyBar> pulled = WedgeBars.wedge().add(82, 1000).build();
+        stock("POPPER", WedgeBars.wedge().pop().build());
+        stock("NEARCO", WedgeBars.wedge().close(86).build());
+        stock("PULLCO", pulled);
+        scanAfterClose(pulled);
+        classify("PULLCO", "Chemicals \u203a Specialty Chemicals");
+
+        assertEquals(List.of("PULLBACK"), strings("SELECT signal FROM v_wedge_pop_latest WHERE symbol = 'PULLCO'"));
+        assertEquals(List.of(1L), column(rows(6, ALL_SECTORS), "Pulled back"));
+        assertEquals(List.of(1L), column(rows(2, ALL_SECTORS), "Near the pivot"), "a pullback is not near the pivot");
+        assertEquals(List.of(1L), column(rows(6, List.of("Chemicals")), "Pulled back"));
+        assertEquals(List.of(0L), column(rows(6, List.of("Unclassified")), "Pulled back"));
+        List<Map<String, Object>> setups = rows(10, ALL_SECTORS);
+        assertEquals(List.of("POPPER", "NEARCO", "PULLCO"), column(setups, "Symbol"), "the pullbacks last");
+        assertEquals("PULLBACK", setups.get(2).get("Signal"));
+        assertTrue(String.valueOf(setups.get(2).get("Why")).startsWith("pulled back "), String.valueOf(setups.get(2).get("Why")));
+
+        List<Map<String, Object>> chart = rows(20, ALL_SECTORS, "PULLCO");
+        assertEquals(87 * 1.005, ((Number) chart.getLast().get("Wedge top: the pivot")).doubleValue(), 1e-9,
+                "the wedge is drawn up to the latest bar");
+        assertEquals(100.5 * 1.005, ((Number) chart.getLast().get("Expected top")).doubleValue(), 1e-9);
+    }
+
+    @Test
     @DisplayName("the chart draws the averages the scan used, the wedge up to the pop, the pop, its stop and its expected top")
     void chart() throws IOException {
         List<DailyBar> bars = WedgeBars.wedge().pop().trend(93, 3).build();

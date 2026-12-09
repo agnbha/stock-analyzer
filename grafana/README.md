@@ -717,11 +717,12 @@ since the low trade no more, on average, than the 50 before it): that is the wed
 **pivot**. The pop is the first close through the pivot and back above both EMAs on 1.4x the 50-day
 average volume or more, closing in the upper half of the day.
 
-- **The tiles**, left to right, count the stocks near the pivot (within 5% under it), the ones in the buy range
+- **The tiles**, left to right, count the stocks near the pivot (within 5% under it), the ones that have pulled back in a wedge (more than 5% under
+  the pivot), the ones in the buy range
   (popped in the last 10 sessions and up to 5% above the pivot), the ones that popped in the last 10 sessions, and the
   sell signals of the last 5 sessions. The Sector box narrows them, as on CAN SLIM.
 - **The three lists** share one row, in the tiles' order (scroll a list sideways for its other columns):
-  - the buy range and near-pivot stocks;
+  - the buy range, near-pivot and pulled-back stocks, in that order;
   - every pop of the last 10 sessions, with what has happened since;
   - the sell signals:
     - the pop failed: a close under the pop day's low, the **stop**;
