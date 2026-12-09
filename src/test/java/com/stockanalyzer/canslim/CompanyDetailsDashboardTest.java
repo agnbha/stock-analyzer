@@ -299,6 +299,48 @@ class CompanyDetailsDashboardTest {
     }
 
     @Test
+    @DisplayName("the exchanges' filings come first, marked and named by exchange; screener.in's fill in only what they lack")
+    void exchangeFilingsBeforeScreeners() throws IOException {
+        profiles.save(id("EXAMPLE"), withDocuments(), NOW);
+        java.time.ZoneId ist = java.time.ZoneId.of("Asia/Kolkata");
+        java.util.function.BiFunction<java.time.LocalDateTime, String[], com.stockanalyzer.announcements.Announcement> filing =
+                (when, parts) -> new com.stockanalyzer.announcements.Announcement(parts[0], parts[1], "EXAMPLE",
+                        "Example Ltd", parts[2], when.atZone(ist).toEpochSecond(), parts[3], parts[4]);
+        com.stockanalyzer.announcements.AnnouncementMarker marker = new com.stockanalyzer.announcements.AnnouncementMarker();
+        List<com.stockanalyzer.store.AnnouncementRepository.Marked> filings = new ArrayList<>();
+        for (com.stockanalyzer.announcements.Announcement a : List.of(
+                // a new one, after everything screener.in lists
+                filing.apply(java.time.LocalDateTime.of(2026, 11, 20, 10, 30), new String[] {"x1", "NSE",
+                        "Bagging/Receiving of orders/contracts", "Example Ltd won an order worth Rs 120 crore.",
+                        "https://archives.example/x1.pdf"}),
+                // the same filing as screener.in's newest (13 Nov, 15:16 IST), a few minutes apart
+                filing.apply(java.time.LocalDateTime.of(2026, 11, 13, 15, 20), new String[] {"x2", "NSE",
+                        "Change in Management", "Chief Financial Officer resigns.", "https://archives.example/x2.pdf"}),
+                // BSE's own
+                filing.apply(java.time.LocalDateTime.of(2026, 11, 12, 9, 10), new String[] {"x3", "BSE", "Press Release",
+                        "Example Ltd issued a press release.", null}))) {
+            filings.add(new com.stockanalyzer.store.AnnouncementRepository.Marked(a, marker.mark(a.category(), a.text())));
+        }
+        new com.stockanalyzer.store.jdbc.SqliteAnnouncementRepository(database).save(filings, 1);
+
+        List<Map<String, Object>> rows = panel(14, "EXAMPLE");
+        assertEquals(List.of("NSE", "NSE", "BSE", "screener.in", "screener.in", "screener.in", "screener.in"),
+                rows.stream().map(r -> r.get("Source")).toList(), "the exchanges' first (newest), screener.in's older ones after");
+        assertEquals("20 Nov 2026, 10:30", rows.getFirst().get("Filed"));
+        assertEquals("Bagging/Receiving of orders/contracts", rows.getFirst().get("Announcement"));
+        assertEquals("Example Ltd won an order worth Rs 120 crore.", rows.getFirst().get("What it says"));
+        assertEquals("https://archives.example/x1.pdf", rows.getFirst().get("url"));
+        assertEquals(1L, ((Number) rows.getFirst().get("Impact")).longValue(), "marked as on the Announcements page");
+        assertEquals("13 Nov 2026, 15:20", rows.get(1).get("Filed"));
+        assertEquals("", rows.get(2).get("url"), "text columns are never null");
+        assertEquals(0L, ((Number) rows.getLast().get("Impact")).longValue(), "screener.in's rows carry no mark");
+        assertTrue(rows.stream().noneMatch(r -> "Announcement under Regulation 30 (LODR)-Change in Management"
+                .equals(r.get("Announcement")) && "screener.in".equals(r.get("Source"))),
+                "screener.in's copy of the 13 Nov filing is left out");
+        assertEquals("27 Oct 2026, 18:24", rows.getLast().get("Filed"));
+    }
+
+    @Test
     @DisplayName("the latest calls, newest first, naming only the links the page gave")
     void concalls() throws IOException {
         profiles.save(id("EXAMPLE"), withDocuments(), NOW);

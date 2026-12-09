@@ -1814,8 +1814,8 @@
     {
       "id": 14,
       "type": "table",
-      "title": "$symbol - the latest announcements",
-      "description": "The filings the company's screener.in page lists under Announcements when it was last read (**Read on**, at the top): the five latest, newest first, at the time they reached the exchange. **What it says** is screener.in's one line on the filing; a routine one (an investor meet, a trading window) has none. Click a subject to open the filing itself on the exchange's site.\n\nPages are read by a daily sweep, in a slow rotation over every stock (`ops/bin/screener-sweep.sh`), so look at **Read on** before reading these as the latest.",
+      "title": "$symbol - the latest announcements, from NSE and BSE, and screener.in's earlier ones",
+      "description": "The company's filings, newest first, at the time they reached the exchange. **NSE** and **BSE** rows are read from the exchanges' own announcement feeds every 15 minutes (the same filings as the Announcements page), with the **Impact** mark that page gives them: green for a filing that reads as good news, red for bad. **What it says** is the filing's own text. A filing both exchanges carried is listed once (NSE, BSE).\n\n**screener.in** rows are the five latest filings on the company's screener.in page when it was last read (**Read on**, at the top), with screener.in's one line on each (a routine one has none). They fill in what the feeds do not hold: the feeds were kept from early December 2026 on and give no history before, so an older filing, or a quiet company's, is listed from screener.in. A screener.in filing within two hours of one of the exchange rows is the same filing and is left out.\n\nClick a subject to open the filing itself on the exchange's site. Pages are read by a daily sweep, in a slow rotation over every stock (`ops/bin/screener-sweep.sh`), so screener.in's rows can lag.",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
@@ -1824,7 +1824,7 @@
         "x": 0,
         "y": 57,
         "w": 16,
-        "h": 9
+        "h": 12
       },
       "targets": [
         {
@@ -1834,8 +1834,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT COALESCE(CAST(strftime('%d', a.announced_at, 'unixepoch', '+5 hours', '+30 minutes') AS INTEGER) || ' '\n         || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', a.announced_at, 'unixepoch', '+5 hours', '+30 minutes') AS INTEGER) - 1) * 3 + 1, 3)\n         || ' ' || strftime('%Y, %H:%M', a.announced_at, 'unixepoch', '+5 hours', '+30 minutes'), '') AS \"Filed\",\n       a.title   AS \"Announcement\",\n       COALESCE(a.summary, '') AS \"What it says\",\n       COALESCE(a.url, '') AS \"url\"\nFROM company_announcement a\nJOIN instrument i ON i.id = a.instrument_id\nWHERE i.symbol = '$symbol'\nORDER BY a.position",
-          "queryText": "SELECT COALESCE(CAST(strftime('%d', a.announced_at, 'unixepoch', '+5 hours', '+30 minutes') AS INTEGER) || ' '\n         || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', a.announced_at, 'unixepoch', '+5 hours', '+30 minutes') AS INTEGER) - 1) * 3 + 1, 3)\n         || ' ' || strftime('%Y, %H:%M', a.announced_at, 'unixepoch', '+5 hours', '+30 minutes'), '') AS \"Filed\",\n       a.title   AS \"Announcement\",\n       COALESCE(a.summary, '') AS \"What it says\",\n       COALESCE(a.url, '') AS \"url\"\nFROM company_announcement a\nJOIN instrument i ON i.id = a.instrument_id\nWHERE i.symbol = '$symbol'\nORDER BY a.position"
+          "rawQueryText": "WITH mine AS (\n  SELECT a.announced_at AS ts,\n         CASE WHEN a.exchange = 'NSE' AND EXISTS (SELECT 1 FROM announcement b WHERE b.same_as = a.id)\n              THEN 'NSE, BSE' ELSE a.exchange END AS source,\n         a.marker AS impact,\n         a.category AS subject,\n         COALESCE(a.text, '') AS says,\n         COALESCE(a.file_url, '') AS url\n  FROM announcement a\n  WHERE a.symbol = '$symbol' AND a.same_as IS NULL\n  ORDER BY a.announced_at DESC\n  LIMIT 30\n),\nscreener AS (\n  SELECT a.announced_at AS ts, 'screener.in' AS source, 0 AS impact, a.title AS subject,\n         COALESCE(a.summary, '') AS says, COALESCE(a.url, '') AS url\n  FROM company_announcement a\n  JOIN instrument i ON i.id = a.instrument_id\n  WHERE i.symbol = '$symbol'\n    AND NOT EXISTS (SELECT 1 FROM announcement b\n                    WHERE b.symbol = '$symbol' AND b.same_as IS NULL AND a.announced_at IS NOT NULL\n                      AND ABS(b.announced_at - a.announced_at) <= 7200)\n),\nevery AS (\n  SELECT * FROM mine\n  UNION ALL\n  SELECT * FROM screener\n)\nSELECT COALESCE(CAST(strftime('%d', ts, 'unixepoch', '+5 hours', '+30 minutes') AS INTEGER) || ' '\n         || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', ts, 'unixepoch', '+5 hours', '+30 minutes') AS INTEGER) - 1) * 3 + 1, 3)\n         || ' ' || strftime('%Y, %H:%M', ts, 'unixepoch', '+5 hours', '+30 minutes'), '') AS \"Filed\",\n       source AS \"Source\",\n       impact AS \"Impact\",\n       subject AS \"Announcement\",\n       says AS \"What it says\",\n       url AS \"url\"\nFROM every\nORDER BY COALESCE(ts, 0) DESC, source\nLIMIT 30",
+          "queryText": "WITH mine AS (\n  SELECT a.announced_at AS ts,\n         CASE WHEN a.exchange = 'NSE' AND EXISTS (SELECT 1 FROM announcement b WHERE b.same_as = a.id)\n              THEN 'NSE, BSE' ELSE a.exchange END AS source,\n         a.marker AS impact,\n         a.category AS subject,\n         COALESCE(a.text, '') AS says,\n         COALESCE(a.file_url, '') AS url\n  FROM announcement a\n  WHERE a.symbol = '$symbol' AND a.same_as IS NULL\n  ORDER BY a.announced_at DESC\n  LIMIT 30\n),\nscreener AS (\n  SELECT a.announced_at AS ts, 'screener.in' AS source, 0 AS impact, a.title AS subject,\n         COALESCE(a.summary, '') AS says, COALESCE(a.url, '') AS url\n  FROM company_announcement a\n  JOIN instrument i ON i.id = a.instrument_id\n  WHERE i.symbol = '$symbol'\n    AND NOT EXISTS (SELECT 1 FROM announcement b\n                    WHERE b.symbol = '$symbol' AND b.same_as IS NULL AND a.announced_at IS NOT NULL\n                      AND ABS(b.announced_at - a.announced_at) <= 7200)\n),\nevery AS (\n  SELECT * FROM mine\n  UNION ALL\n  SELECT * FROM screener\n)\nSELECT COALESCE(CAST(strftime('%d', ts, 'unixepoch', '+5 hours', '+30 minutes') AS INTEGER) || ' '\n         || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', ts, 'unixepoch', '+5 hours', '+30 minutes') AS INTEGER) - 1) * 3 + 1, 3)\n         || ' ' || strftime('%Y, %H:%M', ts, 'unixepoch', '+5 hours', '+30 minutes'), '') AS \"Filed\",\n       source AS \"Source\",\n       impact AS \"Impact\",\n       subject AS \"Announcement\",\n       says AS \"What it says\",\n       url AS \"url\"\nFROM every\nORDER BY COALESCE(ts, 0) DESC, source\nLIMIT 30"
         }
       ],
       "options": {
@@ -1868,12 +1868,72 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "Source"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Impact"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 105
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "▲ Positive",
+                        "color": "green",
+                        "index": 0
+                      },
+                      "-1": {
+                        "text": "▼ Negative",
+                        "color": "red",
+                        "index": 1
+                      },
+                      "0": {
+                        "text": " ",
+                        "color": "transparent",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "Announcement"
             },
             "properties": [
               {
                 "id": "custom.width",
-                "value": 330
+                "value": 250
               }
             ]
           },
@@ -1923,7 +1983,7 @@
         "x": 16,
         "y": 57,
         "w": 8,
-        "h": 9
+        "h": 12
       },
       "targets": [
         {
@@ -2067,7 +2127,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 66,
+        "y": 69,
         "w": 24,
         "h": 12
       },
@@ -2120,7 +2180,7 @@
       "transparent": true,
       "gridPos": {
         "x": 0,
-        "y": 78,
+        "y": 81,
         "w": 24,
         "h": 3
       },
@@ -2142,7 +2202,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 81,
+        "y": 84,
         "w": 24,
         "h": 1
       },
@@ -2159,7 +2219,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 82,
+        "y": 85,
         "w": 24,
         "h": 16
       },
