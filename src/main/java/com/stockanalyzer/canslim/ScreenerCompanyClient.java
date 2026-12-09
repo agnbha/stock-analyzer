@@ -145,6 +145,16 @@ public final class ScreenerCompanyClient implements CompanyFundamentalsClient {
 
     /** The page body, or null when the page does not exist. */
     private String get(String url, String symbol) {
+        return get(url, symbol, false);
+    }
+
+    /** A redirect's target when it is a company page of this site (a path or this site's own address), else null. */
+    private static String companyPage(String location) {
+        String path = location.replaceFirst("^https?://[^/]*", "");
+        return path.startsWith("/company/") && !path.contains("..") ? path : null;
+    }
+
+    private String get(String url, String symbol, boolean redirected) {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(url))
                 .timeout(Duration.ofSeconds(30))
@@ -173,6 +183,15 @@ public final class ScreenerCompanyClient implements CompanyFundamentalsClient {
             throw new ScreenerException("Could not reach screener.in for " + symbol + ": " + e.getMessage(), e);
         }
         int status = response.statusCode();
+        // A BSE scrip code is answered with a redirect to the company's page under its symbol when it has one: follow
+        // that, once, and only to another company page on this site.
+        if (status / 100 == 3 && !redirected && symbol.chars().allMatch(Character::isDigit)) {
+            String target = response.headers().firstValue("Location").map(ScreenerCompanyClient::companyPage)
+                    .orElse(null);
+            if (target != null) {
+                return get(baseUrl + target, symbol, true);
+            }
+        }
         if (status == 404 || status / 100 == 3) {
             return null;
         }

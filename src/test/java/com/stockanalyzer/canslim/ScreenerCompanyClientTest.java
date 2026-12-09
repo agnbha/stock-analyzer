@@ -116,6 +116,46 @@ class ScreenerCompanyClientTest {
     }
 
     @Test
+    @DisplayName("a BSE scrip code answered with a redirect to the company's page under its symbol is followed once")
+    void followsAScripCodeToTheCompanyPage() throws IOException {
+        server = HttpServer.create(new InetSocketAddress(0), 0);
+        server.createContext("/company/", exchange -> {
+            String path = exchange.getRequestURI().getRawPath();
+            requested.add(path);
+            if (path.startsWith("/company/500449/")) {
+                exchange.getResponseHeaders().add("Location", path.replace("500449", "HOCL"));
+                respond(exchange, 301, "");
+            } else {
+                respond(exchange, 200, PAGE);
+            }
+        });
+        server.start();
+
+        Optional<CompanyFundamentals> found = client().fetch("500449");
+
+        assertEquals(List.of("/company/500449/consolidated/", "/company/HOCL/consolidated/"), requested);
+        assertEquals(50.0, found.orElseThrow().ratios().get(ScreenerRatios.QTR_PROFIT_GROWTH), 1e-9);
+    }
+
+    @Test
+    @DisplayName("a redirect is followed for a scrip code only, and only to another company page; a symbol's is still no page")
+    void otherRedirectsAreNoPage() throws IOException {
+        server = HttpServer.create(new InetSocketAddress(0), 0);
+        server.createContext("/company/", exchange -> {
+            requested.add(exchange.getRequestURI().getRawPath());
+            exchange.getResponseHeaders().add("Location", exchange.getRequestURI().getRawPath().contains("541144")
+                    ? "/login/?next=/company/541144/" : "/company/OTHER/");
+            respond(exchange, 302, "");
+        });
+        server.start();
+
+        assertTrue(client().fetch("541144").isEmpty(), "a redirect to the login page is no page");
+        assertTrue(client().fetch("ABC").isEmpty(), "a symbol's redirect is not followed");
+        assertEquals(List.of("/company/541144/consolidated/", "/company/541144/", "/company/ABC/consolidated/",
+                "/company/ABC/"), requested);
+    }
+
+    @Test
     @DisplayName("a symbol screener does not list is empty, not an error")
     void unknownSymbol() throws IOException {
         serve(path -> 404);
