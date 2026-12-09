@@ -261,6 +261,27 @@
         "description": "Split the moves by the company's sector (22 of them) or its industry (some 190: the classification's last level, the one its sector is taken from). Set by the Group by buttons beside that chart, and only that chart."
       },
       {
+        "name": "moves_pick",
+        "label": "Picked slices",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "selected": false,
+          "text": "",
+          "value": ""
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "",
+            "value": ""
+          }
+        ],
+        "hide": 2,
+        "skipUrlSync": false,
+        "description": "The sectors or industries picked on the moves chart, with a | between them; empty when none is, which lists them all. Set by clicking a slice (it picks the slice, or drops it when it is already picked), and cleared by the Show all button and by the Group by buttons, since a sector is not an industry."
+      },
+      {
         "name": "range_look_1",
         "type": "query",
         "datasource": {
@@ -2604,16 +2625,16 @@
       "type": "text",
       "title": "",
       "transparent": true,
-      "description": "The moves chart's choices: the sessions it counts, the move, and sector or industry. Each button opens this page again with that choice, keeping the others, the Index box and the time range; the one picked is marked.",
+      "description": "The moves chart's choices: the sessions it counts, the move, and sector or industry. Each button opens this page again with that choice, keeping the others, the Index box and the time range; the one picked is marked. Slices picked on the pie stay picked when the date range or the move changes, and are dropped by Show all and by the Group by buttons.",
       "gridPos": {
         "h": 12,
-        "w": 6,
+        "w": 5,
         "x": 0,
         "y": 33
       },
       "options": {
         "mode": "html",
-        "content": "<div>\n<div style=\"font-weight: 600; padding: 0px 0px 6px 0px;\">Date range</div>\n<div style=\"display: flex; flex-wrap: wrap; gap: 6px; padding: 0px 0px 14px 0px;\">\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&var-moves_range=1&${moves_filter:queryparam}&${moves_by:queryparam}&${__url_time_range}\" title=\"The session under way, or the last one when the market is shut\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${range_look_1}\">Today</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&var-moves_range=5&${moves_filter:queryparam}&${moves_by:queryparam}&${__url_time_range}\" title=\"The last 5 sessions, each against the session before\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${range_look_5}\">Last 5 sessions</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&var-moves_range=20&${moves_filter:queryparam}&${moves_by:queryparam}&${__url_time_range}\" title=\"The last 20 sessions, each against the session before\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${range_look_20}\">Last 20 sessions</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&var-moves_range=60&${moves_filter:queryparam}&${moves_by:queryparam}&${__url_time_range}\" title=\"The last 60 sessions, each against the session before\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${range_look_60}\">Last 60 sessions</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&var-moves_range=0&${moves_filter:queryparam}&${moves_by:queryparam}&${__url_time_range}\" title=\"The sessions within the time range at the top of the page\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${range_look_0}\">Page's time range</a>\n</div>\n<div style=\"font-weight: 600; padding: 0px 0px 6px 0px;\">Move</div>\n<div style=\"display: flex; flex-wrap: wrap; gap: 6px; padding: 0px 0px 14px 0px;\">\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&var-moves_filter=up2&${moves_by:queryparam}&${__url_time_range}\" title=\"Stocks 2% or more above their previous close\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${move_look_up2}\">Up 2%+</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&var-moves_filter=down2&${moves_by:queryparam}&${__url_time_range}\" title=\"Stocks 2% or more below their previous close\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${move_look_down2}\">Down 2%+</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&var-moves_filter=up5&${moves_by:queryparam}&${__url_time_range}\" title=\"Stocks 5% or more above their previous close\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${move_look_up5}\">Up 5%+</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&var-moves_filter=down5&${moves_by:queryparam}&${__url_time_range}\" title=\"Stocks 5% or more below their previous close\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${move_look_down5}\">Down 5%+</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&var-moves_filter=up&${moves_by:queryparam}&${__url_time_range}\" title=\"Every stock above its previous close\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${move_look_up}\">Up</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&var-moves_filter=down&${moves_by:queryparam}&${__url_time_range}\" title=\"Every stock below its previous close\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${move_look_down}\">Down</a>\n</div>\n<div style=\"font-weight: 600; padding: 0px 0px 6px 0px;\">Group by</div>\n<div style=\"display: flex; flex-wrap: wrap; gap: 6px; padding: 0px 0px 14px 0px;\">\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&${moves_filter:queryparam}&var-moves_by=sector&${__url_time_range}\" title=\"By the company's sector, 22 of them\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${by_look_sector}\">Sector</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&${moves_filter:queryparam}&var-moves_by=industry&${__url_time_range}\" title=\"By the company's industry, the last level of its classification\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${by_look_industry}\">Industry</a>\n</div>\n</div>",
+        "content": "<div>\n<div style=\"font-weight: 600; padding: 0px 0px 6px 0px;\">Date range</div>\n<div style=\"display: flex; flex-wrap: wrap; gap: 6px; padding: 0px 0px 14px 0px;\">\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&var-moves_range=1&${moves_filter:queryparam}&${moves_by:queryparam}&${moves_pick:queryparam}&${__url_time_range}\" title=\"The session under way, or the last one when the market is shut\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${range_look_1}\">Today</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&var-moves_range=5&${moves_filter:queryparam}&${moves_by:queryparam}&${moves_pick:queryparam}&${__url_time_range}\" title=\"The last 5 sessions, each against the session before\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${range_look_5}\">Last 5 sessions</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&var-moves_range=20&${moves_filter:queryparam}&${moves_by:queryparam}&${moves_pick:queryparam}&${__url_time_range}\" title=\"The last 20 sessions, each against the session before\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${range_look_20}\">Last 20 sessions</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&var-moves_range=60&${moves_filter:queryparam}&${moves_by:queryparam}&${moves_pick:queryparam}&${__url_time_range}\" title=\"The last 60 sessions, each against the session before\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${range_look_60}\">Last 60 sessions</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&var-moves_range=0&${moves_filter:queryparam}&${moves_by:queryparam}&${moves_pick:queryparam}&${__url_time_range}\" title=\"The sessions within the time range at the top of the page\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${range_look_0}\">Page's time range</a>\n</div>\n<div style=\"font-weight: 600; padding: 0px 0px 6px 0px;\">Move</div>\n<div style=\"display: flex; flex-wrap: wrap; gap: 6px; padding: 0px 0px 14px 0px;\">\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&var-moves_filter=up2&${moves_by:queryparam}&${moves_pick:queryparam}&${__url_time_range}\" title=\"Stocks 2% or more above their previous close\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${move_look_up2}\">Up 2%+</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&var-moves_filter=down2&${moves_by:queryparam}&${moves_pick:queryparam}&${__url_time_range}\" title=\"Stocks 2% or more below their previous close\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${move_look_down2}\">Down 2%+</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&var-moves_filter=up5&${moves_by:queryparam}&${moves_pick:queryparam}&${__url_time_range}\" title=\"Stocks 5% or more above their previous close\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${move_look_up5}\">Up 5%+</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&var-moves_filter=down5&${moves_by:queryparam}&${moves_pick:queryparam}&${__url_time_range}\" title=\"Stocks 5% or more below their previous close\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${move_look_down5}\">Down 5%+</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&var-moves_filter=up&${moves_by:queryparam}&${moves_pick:queryparam}&${__url_time_range}\" title=\"Every stock above its previous close\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${move_look_up}\">Up</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&var-moves_filter=down&${moves_by:queryparam}&${moves_pick:queryparam}&${__url_time_range}\" title=\"Every stock below its previous close\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${move_look_down}\">Down</a>\n</div>\n<div style=\"font-weight: 600; padding: 0px 0px 6px 0px;\">Group by</div>\n<div style=\"display: flex; flex-wrap: wrap; gap: 6px; padding: 0px 0px 14px 0px;\">\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&${moves_filter:queryparam}&var-moves_by=sector&${__url_time_range}\" title=\"By the company's sector, 22 of them\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${by_look_sector}\">Sector</a>\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&${moves_filter:queryparam}&var-moves_by=industry&${__url_time_range}\" title=\"By the company's industry, the last level of its classification\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${by_look_industry}\">Industry</a>\n</div>\n<div style=\"font-weight: 600; padding: 0px 0px 6px 0px;\">Picked slices</div>\n<div style=\"display: flex; flex-wrap: wrap; gap: 6px; padding: 0px 0px 14px 0px;\">\n<a href=\"/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&${moves_filter:queryparam}&${moves_by:queryparam}&${__url_time_range}\" title=\"List the stocks of every slice again\" style=\"display: inline-block; padding: 3px 10px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Show all</a>\n</div>\n</div>",
         "code": {
           "language": "plaintext",
           "showLineNumbers": false,
@@ -2625,15 +2646,15 @@
       "id": 12,
       "type": "piechart",
       "title": "Moves by ${moves_by:text}: stocks ${moves_filter:text} against the previous close, ${moves_range:text}",
-      "description": "Where the market's moves were: every stock the two charts above count that moved as the Move buttons on its left pick, against its own previous session's close, split by sector or industry (the Group by buttons), over the sessions the Date range buttons pick. Today is the session under way, from the market-day daemon's reading of every stock's last price each minute, until the evening batch has read the day's bars, when the day is counted from those; when the market is shut, today is the last session. Over more than one session, a stock counts once for each session it moved so: a slice is a number of moves, not of stocks, and one session's moves are its stocks. The page's time range takes the sessions within the range at the top of the page (drag across a daily chart to pick one).\n\nA move of exactly 2% or 5% counts, so a stock that hit a 2% or 5% band does. A stock's sector and industry are the ones screener.in files the company under (the industry is the last level of that classification, the one its sector is taken from); a stock whose company page has not been read yet is Unclassified. The slices are largest first, and the list beside the pie gives each one's moves and share.",
+      "description": "Where the market's moves were: every stock the two charts above count that moved as the Move buttons on its left pick, against its own previous session's close, split by sector or industry (the Group by buttons), over the sessions the Date range buttons pick. Today is the session under way, from the market-day daemon's reading of every stock's last price each minute, until the evening batch has read the day's bars, when the day is counted from those; when the market is shut, today is the last session. Over more than one session, a stock counts once for each session it moved so: a slice is a number of moves, not of stocks, and one session's moves are its stocks. The page's time range takes the sessions within the range at the top of the page (drag across a daily chart to pick one).\n\nA move of exactly 2% or 5% counts, so a stock that hit a 2% or 5% band does. A stock's sector and industry are the ones screener.in files the company under (the industry is the last level of that classification, the one its sector is taken from); a stock whose company page has not been read yet is Unclassified. The slices are largest first, and the list beside the pie gives each one's moves and share.\n\nClick a slice to list only its stocks in the table on the right; click another to add it to the picked ones, and a picked one (marked ✔ in the list) to drop it. Show all, among the buttons on the left, lists every slice again. A click on a slice opens this page again, so the chart's other choices and the time range stay as they are. (Grafana cannot tell a Ctrl or Cmd click from a click, so there is no modifier: a Ctrl or Cmd click opens the same page in a new tab.)",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
       },
       "gridPos": {
         "h": 12,
-        "w": 18,
-        "x": 6,
+        "w": 9,
+        "x": 5,
         "y": 33
       },
       "targets": [
@@ -2644,8 +2665,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "WITH held AS (\n  SELECT session_date, 0 AS live FROM market_session\n  UNION\n  SELECT session_date, 1 FROM live_price\n  WHERE session_date NOT IN (SELECT session_date FROM market_session)\n),\npicked AS (\n  SELECT session_date, live FROM held\n  WHERE ${moves_range} = 0\n    AND session_date BETWEEN date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes')\n                         AND date($__to/1000, 'unixepoch', '+5 hours', '+30 minutes')\n  UNION ALL\n  SELECT session_date, live FROM (SELECT session_date, live FROM held ORDER BY session_date DESC LIMIT ${moves_range})\n),\nbars AS (\n  SELECT b.instrument_id, b.session_date, b.close,\n         LAG(b.close) OVER (PARTITION BY b.instrument_id ORDER BY b.session_date) AS previous\n  FROM daily_bar b\n  JOIN instrument i ON i.id = b.instrument_id AND i.segment = 'CASH'\n  WHERE b.session_date >= date((SELECT MIN(session_date) FROM picked), '-14 days')\n    AND b.session_date <= (SELECT MAX(session_date) FROM picked WHERE live = 0)\n),\nmoves AS (\n  SELECT instrument_id, ROUND(100.0 * (close - previous) / previous, 6) AS change\n  FROM bars\n  WHERE session_date IN (SELECT session_date FROM picked WHERE live = 0) AND previous > 0\n  UNION ALL\n  SELECT i.id, ROUND(100.0 * (l.price - l.previous_close) / l.previous_close, 6)\n  FROM live_price l\n  JOIN instrument i ON i.symbol = l.symbol AND i.exchange = l.exchange AND i.segment = 'CASH'\n  WHERE l.session_date IN (SELECT session_date FROM picked WHERE live = 1) AND l.previous_close > 0\n)\nSELECT CASE '${moves_by}'\n         WHEN 'industry' THEN CASE WHEN TRIM(COALESCE(p.classification, '')) = '' THEN 'Unclassified'\n                                   ELSE TRIM(SUBSTR(p.classification, LENGTH(RTRIM(p.classification,\n                                          REPLACE(p.classification, '›', ''))) + 1)) END\n         ELSE COALESCE(s.name, 'Unclassified') END AS \"Group\",\n       COUNT(*) AS \"Moves\"\nFROM moves m\nLEFT JOIN company_profile p ON p.instrument_id = m.instrument_id\nLEFT JOIN sector s ON s.code = p.sector_code\nWHERE CASE '${moves_filter}'\n        WHEN 'up2' THEN m.change >= 2\n        WHEN 'down2' THEN m.change <= -2\n        WHEN 'up5' THEN m.change >= 5\n        WHEN 'down5' THEN m.change <= -5\n        WHEN 'up' THEN m.change > 0\n        WHEN 'down' THEN m.change < 0\n      END\nGROUP BY 1\nORDER BY 2 DESC, 1",
-          "queryText": "WITH held AS (\n  SELECT session_date, 0 AS live FROM market_session\n  UNION\n  SELECT session_date, 1 FROM live_price\n  WHERE session_date NOT IN (SELECT session_date FROM market_session)\n),\npicked AS (\n  SELECT session_date, live FROM held\n  WHERE ${moves_range} = 0\n    AND session_date BETWEEN date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes')\n                         AND date($__to/1000, 'unixepoch', '+5 hours', '+30 minutes')\n  UNION ALL\n  SELECT session_date, live FROM (SELECT session_date, live FROM held ORDER BY session_date DESC LIMIT ${moves_range})\n),\nbars AS (\n  SELECT b.instrument_id, b.session_date, b.close,\n         LAG(b.close) OVER (PARTITION BY b.instrument_id ORDER BY b.session_date) AS previous\n  FROM daily_bar b\n  JOIN instrument i ON i.id = b.instrument_id AND i.segment = 'CASH'\n  WHERE b.session_date >= date((SELECT MIN(session_date) FROM picked), '-14 days')\n    AND b.session_date <= (SELECT MAX(session_date) FROM picked WHERE live = 0)\n),\nmoves AS (\n  SELECT instrument_id, ROUND(100.0 * (close - previous) / previous, 6) AS change\n  FROM bars\n  WHERE session_date IN (SELECT session_date FROM picked WHERE live = 0) AND previous > 0\n  UNION ALL\n  SELECT i.id, ROUND(100.0 * (l.price - l.previous_close) / l.previous_close, 6)\n  FROM live_price l\n  JOIN instrument i ON i.symbol = l.symbol AND i.exchange = l.exchange AND i.segment = 'CASH'\n  WHERE l.session_date IN (SELECT session_date FROM picked WHERE live = 1) AND l.previous_close > 0\n)\nSELECT CASE '${moves_by}'\n         WHEN 'industry' THEN CASE WHEN TRIM(COALESCE(p.classification, '')) = '' THEN 'Unclassified'\n                                   ELSE TRIM(SUBSTR(p.classification, LENGTH(RTRIM(p.classification,\n                                          REPLACE(p.classification, '›', ''))) + 1)) END\n         ELSE COALESCE(s.name, 'Unclassified') END AS \"Group\",\n       COUNT(*) AS \"Moves\"\nFROM moves m\nLEFT JOIN company_profile p ON p.instrument_id = m.instrument_id\nLEFT JOIN sector s ON s.code = p.sector_code\nWHERE CASE '${moves_filter}'\n        WHEN 'up2' THEN m.change >= 2\n        WHEN 'down2' THEN m.change <= -2\n        WHEN 'up5' THEN m.change >= 5\n        WHEN 'down5' THEN m.change <= -5\n        WHEN 'up' THEN m.change > 0\n        WHEN 'down' THEN m.change < 0\n      END\nGROUP BY 1\nORDER BY 2 DESC, 1"
+          "rawQueryText": "WITH RECURSIVE held AS (\n  SELECT session_date, 0 AS live FROM market_session\n  UNION\n  SELECT session_date, 1 FROM live_price\n  WHERE session_date NOT IN (SELECT session_date FROM market_session)\n),\npicked AS (\n  SELECT session_date, live FROM held\n  WHERE ${moves_range} = 0\n    AND session_date BETWEEN date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes')\n                         AND date($__to/1000, 'unixepoch', '+5 hours', '+30 minutes')\n  UNION ALL\n  SELECT session_date, live FROM (SELECT session_date, live FROM held ORDER BY session_date DESC LIMIT ${moves_range})\n),\nbars AS (\n  SELECT b.instrument_id, b.session_date, b.close,\n         LAG(b.close) OVER (PARTITION BY b.instrument_id ORDER BY b.session_date) AS previous\n  FROM daily_bar b\n  JOIN instrument i ON i.id = b.instrument_id AND i.segment = 'CASH'\n  WHERE b.session_date >= date((SELECT MIN(session_date) FROM picked), '-14 days')\n    AND b.session_date <= (SELECT MAX(session_date) FROM picked WHERE live = 0)\n),\nmoves AS (\n  SELECT instrument_id, ROUND(100.0 * (close - previous) / previous, 6) AS change\n  FROM bars\n  WHERE session_date IN (SELECT session_date FROM picked WHERE live = 0) AND previous > 0\n  UNION ALL\n  SELECT i.id, ROUND(100.0 * (l.price - l.previous_close) / l.previous_close, 6)\n  FROM live_price l\n  JOIN instrument i ON i.symbol = l.symbol AND i.exchange = l.exchange AND i.segment = 'CASH'\n  WHERE l.session_date IN (SELECT session_date FROM picked WHERE live = 1) AND l.previous_close > 0\n),\ngrouped AS (\n  SELECT CASE '${moves_by}'\n         WHEN 'industry' THEN CASE WHEN TRIM(COALESCE(p.classification, '')) = '' THEN 'Unclassified'\n                                   ELSE TRIM(SUBSTR(p.classification, LENGTH(RTRIM(p.classification,\n                                          REPLACE(p.classification, '›', ''))) + 1)) END\n         ELSE COALESCE(s.name, 'Unclassified') END AS g, COUNT(*) AS n\n  FROM moves m\n  LEFT JOIN company_profile p ON p.instrument_id = m.instrument_id\n  LEFT JOIN sector s ON s.code = p.sector_code\n  WHERE CASE '${moves_filter}'\n          WHEN 'up2' THEN m.change >= 2\n          WHEN 'down2' THEN m.change <= -2\n          WHEN 'up5' THEN m.change >= 5\n          WHEN 'down5' THEN m.change <= -5\n          WHEN 'up' THEN m.change > 0\n          WHEN 'down' THEN m.change < 0\n        END\n  GROUP BY 1\n),\ntok(item, rest) AS (\n  SELECT '', ${moves_pick:sqlstring} || '|'\n  UNION ALL\n  SELECT substr(rest, 1, instr(rest, '|') - 1), substr(rest, instr(rest, '|') + 1) FROM tok WHERE rest <> ''\n),\nchosen AS (\n  SELECT replace(item, '✔ ', '') AS item FROM tok WHERE item <> ''\n  GROUP BY 1 HAVING COUNT(*) % 2 = 1\n)\nSELECT CASE WHEN g IN (SELECT item FROM chosen) THEN '✔ ' ELSE '' END || g AS \"Group\",\n       n AS \"Moves\"\nFROM grouped\nORDER BY n DESC, g",
+          "queryText": "WITH RECURSIVE held AS (\n  SELECT session_date, 0 AS live FROM market_session\n  UNION\n  SELECT session_date, 1 FROM live_price\n  WHERE session_date NOT IN (SELECT session_date FROM market_session)\n),\npicked AS (\n  SELECT session_date, live FROM held\n  WHERE ${moves_range} = 0\n    AND session_date BETWEEN date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes')\n                         AND date($__to/1000, 'unixepoch', '+5 hours', '+30 minutes')\n  UNION ALL\n  SELECT session_date, live FROM (SELECT session_date, live FROM held ORDER BY session_date DESC LIMIT ${moves_range})\n),\nbars AS (\n  SELECT b.instrument_id, b.session_date, b.close,\n         LAG(b.close) OVER (PARTITION BY b.instrument_id ORDER BY b.session_date) AS previous\n  FROM daily_bar b\n  JOIN instrument i ON i.id = b.instrument_id AND i.segment = 'CASH'\n  WHERE b.session_date >= date((SELECT MIN(session_date) FROM picked), '-14 days')\n    AND b.session_date <= (SELECT MAX(session_date) FROM picked WHERE live = 0)\n),\nmoves AS (\n  SELECT instrument_id, ROUND(100.0 * (close - previous) / previous, 6) AS change\n  FROM bars\n  WHERE session_date IN (SELECT session_date FROM picked WHERE live = 0) AND previous > 0\n  UNION ALL\n  SELECT i.id, ROUND(100.0 * (l.price - l.previous_close) / l.previous_close, 6)\n  FROM live_price l\n  JOIN instrument i ON i.symbol = l.symbol AND i.exchange = l.exchange AND i.segment = 'CASH'\n  WHERE l.session_date IN (SELECT session_date FROM picked WHERE live = 1) AND l.previous_close > 0\n),\ngrouped AS (\n  SELECT CASE '${moves_by}'\n         WHEN 'industry' THEN CASE WHEN TRIM(COALESCE(p.classification, '')) = '' THEN 'Unclassified'\n                                   ELSE TRIM(SUBSTR(p.classification, LENGTH(RTRIM(p.classification,\n                                          REPLACE(p.classification, '›', ''))) + 1)) END\n         ELSE COALESCE(s.name, 'Unclassified') END AS g, COUNT(*) AS n\n  FROM moves m\n  LEFT JOIN company_profile p ON p.instrument_id = m.instrument_id\n  LEFT JOIN sector s ON s.code = p.sector_code\n  WHERE CASE '${moves_filter}'\n          WHEN 'up2' THEN m.change >= 2\n          WHEN 'down2' THEN m.change <= -2\n          WHEN 'up5' THEN m.change >= 5\n          WHEN 'down5' THEN m.change <= -5\n          WHEN 'up' THEN m.change > 0\n          WHEN 'down' THEN m.change < 0\n        END\n  GROUP BY 1\n),\ntok(item, rest) AS (\n  SELECT '', ${moves_pick:sqlstring} || '|'\n  UNION ALL\n  SELECT substr(rest, 1, instr(rest, '|') - 1), substr(rest, instr(rest, '|') + 1) FROM tok WHERE rest <> ''\n),\nchosen AS (\n  SELECT replace(item, '✔ ', '') AS item FROM tok WHERE item <> ''\n  GROUP BY 1 HAVING COUNT(*) % 2 = 1\n)\nSELECT CASE WHEN g IN (SELECT item FROM chosen) THEN '✔ ' ELSE '' END || g AS \"Group\",\n       n AS \"Moves\"\nFROM grouped\nORDER BY n DESC, g"
         }
       ],
       "fieldConfig": {
@@ -2663,7 +2684,25 @@
             }
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Moves"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Pick this slice, or drop it when it is picked",
+                    "url": "/d/stockanalyzer-marketwatch/market-watch?${index:queryparam}&${moves_range:queryparam}&${moves_filter:queryparam}&${moves_by:queryparam}&var-moves_pick=${moves_pick}|${__data.fields.Group}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
@@ -2691,6 +2730,147 @@
           "sort": "none"
         }
       }
+    },
+    {
+      "id": 14,
+      "type": "table",
+      "title": "The stocks behind the chart: ${moves_filter:text} against the previous close, ${moves_range:text}",
+      "description": "Every stock the pie counts, the biggest moves first: its symbol (a click opens it on CAN SLIM), company, sector or industry, the session it moved in, the move against the previous close and its price then. Click slices of the pie to list only those sectors or industries; none picked lists them all. Over more than one session a stock is listed once for each session it moved so. The 3,000 biggest moves are listed.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 10,
+        "x": 14,
+        "y": 33
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Symbol"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 140
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "${__value.raw} on CAN SLIM",
+                    "url": "/d/stockanalyzer-canslim/can-slim?var-symbol=${__value.raw}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Change %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Price"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 85
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Group"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 140
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Session"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 115
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "WITH RECURSIVE held AS (\n  SELECT session_date, 0 AS live FROM market_session\n  UNION\n  SELECT session_date, 1 FROM live_price\n  WHERE session_date NOT IN (SELECT session_date FROM market_session)\n),\npicked AS (\n  SELECT session_date, live FROM held\n  WHERE ${moves_range} = 0\n    AND session_date BETWEEN date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes')\n                         AND date($__to/1000, 'unixepoch', '+5 hours', '+30 minutes')\n  UNION ALL\n  SELECT session_date, live FROM (SELECT session_date, live FROM held ORDER BY session_date DESC LIMIT ${moves_range})\n),\nbars AS (\n  SELECT b.instrument_id, b.session_date, b.close,\n         LAG(b.close) OVER (PARTITION BY b.instrument_id ORDER BY b.session_date) AS previous\n  FROM daily_bar b\n  JOIN instrument i ON i.id = b.instrument_id AND i.segment = 'CASH'\n  WHERE b.session_date >= date((SELECT MIN(session_date) FROM picked), '-14 days')\n    AND b.session_date <= (SELECT MAX(session_date) FROM picked WHERE live = 0)\n),\nmoves AS (\n  SELECT instrument_id, session_date, close AS price, ROUND(100.0 * (close - previous) / previous, 6) AS change\n  FROM bars\n  WHERE session_date IN (SELECT session_date FROM picked WHERE live = 0) AND previous > 0\n  UNION ALL\n  SELECT i.id, l.session_date, l.price, ROUND(100.0 * (l.price - l.previous_close) / l.previous_close, 6)\n  FROM live_price l\n  JOIN instrument i ON i.symbol = l.symbol AND i.exchange = l.exchange AND i.segment = 'CASH'\n  WHERE l.session_date IN (SELECT session_date FROM picked WHERE live = 1) AND l.previous_close > 0\n),\nnamed AS (\n  SELECT m.*, CASE '${moves_by}'\n         WHEN 'industry' THEN CASE WHEN TRIM(COALESCE(p.classification, '')) = '' THEN 'Unclassified'\n                                   ELSE TRIM(SUBSTR(p.classification, LENGTH(RTRIM(p.classification,\n                                          REPLACE(p.classification, '›', ''))) + 1)) END\n         ELSE COALESCE(s.name, 'Unclassified') END AS g\n  FROM moves m\n  LEFT JOIN company_profile p ON p.instrument_id = m.instrument_id\n  LEFT JOIN sector s ON s.code = p.sector_code\n  WHERE CASE '${moves_filter}'\n          WHEN 'up2' THEN m.change >= 2\n          WHEN 'down2' THEN m.change <= -2\n          WHEN 'up5' THEN m.change >= 5\n          WHEN 'down5' THEN m.change <= -5\n          WHEN 'up' THEN m.change > 0\n          WHEN 'down' THEN m.change < 0\n        END\n),\ntok(item, rest) AS (\n  SELECT '', ${moves_pick:sqlstring} || '|'\n  UNION ALL\n  SELECT substr(rest, 1, instr(rest, '|') - 1), substr(rest, instr(rest, '|') + 1) FROM tok WHERE rest <> ''\n),\nchosen AS (\n  SELECT replace(item, '✔ ', '') AS item FROM tok WHERE item <> ''\n  GROUP BY 1 HAVING COUNT(*) % 2 = 1\n)\nSELECT i.symbol AS \"Symbol\", COALESCE(i.name, '') AS \"Company\", ROUND(n.change, 2) AS \"Change %\",\n       n.price AS \"Price\", n.g AS \"Group\", n.session_date AS \"Session\"\nFROM named n\nJOIN instrument i ON i.id = n.instrument_id\nWHERE NOT EXISTS (SELECT 1 FROM chosen) OR n.g IN (SELECT item FROM chosen)\nORDER BY ABS(n.change) DESC, i.symbol, n.session_date DESC\nLIMIT 3000",
+          "queryText": "WITH RECURSIVE held AS (\n  SELECT session_date, 0 AS live FROM market_session\n  UNION\n  SELECT session_date, 1 FROM live_price\n  WHERE session_date NOT IN (SELECT session_date FROM market_session)\n),\npicked AS (\n  SELECT session_date, live FROM held\n  WHERE ${moves_range} = 0\n    AND session_date BETWEEN date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes')\n                         AND date($__to/1000, 'unixepoch', '+5 hours', '+30 minutes')\n  UNION ALL\n  SELECT session_date, live FROM (SELECT session_date, live FROM held ORDER BY session_date DESC LIMIT ${moves_range})\n),\nbars AS (\n  SELECT b.instrument_id, b.session_date, b.close,\n         LAG(b.close) OVER (PARTITION BY b.instrument_id ORDER BY b.session_date) AS previous\n  FROM daily_bar b\n  JOIN instrument i ON i.id = b.instrument_id AND i.segment = 'CASH'\n  WHERE b.session_date >= date((SELECT MIN(session_date) FROM picked), '-14 days')\n    AND b.session_date <= (SELECT MAX(session_date) FROM picked WHERE live = 0)\n),\nmoves AS (\n  SELECT instrument_id, session_date, close AS price, ROUND(100.0 * (close - previous) / previous, 6) AS change\n  FROM bars\n  WHERE session_date IN (SELECT session_date FROM picked WHERE live = 0) AND previous > 0\n  UNION ALL\n  SELECT i.id, l.session_date, l.price, ROUND(100.0 * (l.price - l.previous_close) / l.previous_close, 6)\n  FROM live_price l\n  JOIN instrument i ON i.symbol = l.symbol AND i.exchange = l.exchange AND i.segment = 'CASH'\n  WHERE l.session_date IN (SELECT session_date FROM picked WHERE live = 1) AND l.previous_close > 0\n),\nnamed AS (\n  SELECT m.*, CASE '${moves_by}'\n         WHEN 'industry' THEN CASE WHEN TRIM(COALESCE(p.classification, '')) = '' THEN 'Unclassified'\n                                   ELSE TRIM(SUBSTR(p.classification, LENGTH(RTRIM(p.classification,\n                                          REPLACE(p.classification, '›', ''))) + 1)) END\n         ELSE COALESCE(s.name, 'Unclassified') END AS g\n  FROM moves m\n  LEFT JOIN company_profile p ON p.instrument_id = m.instrument_id\n  LEFT JOIN sector s ON s.code = p.sector_code\n  WHERE CASE '${moves_filter}'\n          WHEN 'up2' THEN m.change >= 2\n          WHEN 'down2' THEN m.change <= -2\n          WHEN 'up5' THEN m.change >= 5\n          WHEN 'down5' THEN m.change <= -5\n          WHEN 'up' THEN m.change > 0\n          WHEN 'down' THEN m.change < 0\n        END\n),\ntok(item, rest) AS (\n  SELECT '', ${moves_pick:sqlstring} || '|'\n  UNION ALL\n  SELECT substr(rest, 1, instr(rest, '|') - 1), substr(rest, instr(rest, '|') + 1) FROM tok WHERE rest <> ''\n),\nchosen AS (\n  SELECT replace(item, '✔ ', '') AS item FROM tok WHERE item <> ''\n  GROUP BY 1 HAVING COUNT(*) % 2 = 1\n)\nSELECT i.symbol AS \"Symbol\", COALESCE(i.name, '') AS \"Company\", ROUND(n.change, 2) AS \"Change %\",\n       n.price AS \"Price\", n.g AS \"Group\", n.session_date AS \"Session\"\nFROM named n\nJOIN instrument i ON i.id = n.instrument_id\nWHERE NOT EXISTS (SELECT 1 FROM chosen) OR n.g IN (SELECT item FROM chosen)\nORDER BY ABS(n.change) DESC, i.symbol, n.session_date DESC\nLIMIT 3000"
+        }
+      ]
     },
     {
       "id": 21,

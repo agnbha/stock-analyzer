@@ -672,6 +672,13 @@ is Unclassified), over the sessions the *Date range* buttons pick: today (the se
 until the evening batch counts the day from its bars; when the market is shut, the last session), the last 5, 20 or 60
 sessions, or those within the page's time range. Over several sessions a stock counts once for each session it moved
 so, so the slices are moves rather than stocks. The list beside it gives each slice's moves and share, largest first.
+On the right, **the stocks behind the chart**: a table of the stocks the pie counts, biggest moves first (up to 3,000), each
+with its company, move, price, sector or industry and session, the symbol linking to CAN SLIM. Clicking a slice picks it, so the
+table lists only its stocks, and the slice is marked with a tick in the list; clicking another picks it as well, and clicking a
+picked slice drops it; *Show all* (and the *Group by* buttons, since a sector is not an industry) clears the pick. The picks
+live in the hidden `moves_pick` variable in the page's link: a click's link adds the slice's name after the picked ones, and a
+name that appears an even number of times is not picked (a link cannot test whether a slice is picked). Grafana cannot tell a
+Ctrl or Cmd click from a click on a slice, so there is no modifier: a Ctrl or Cmd click opens the same link in a new tab.
 The three choices are buttons to the left of the chart rather than boxes at the top of the page, as they change only
 this chart (Grafana has no boxes of a panel's own): each opens the page again with its choice, keeping the others, the
 Index box and the time range, and the one picked is marked (hidden `*_look_*` variables colour it).

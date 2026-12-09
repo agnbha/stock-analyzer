@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.ResultSet;
@@ -31,6 +32,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.Random;
 import java.util.TreeMap;
 import java.util.stream.StreamSupport;
@@ -401,18 +403,26 @@ class MarketWatchDashboardTest {
         }
     }
 
-    /** The moves chart's query as Grafana sends it, with the page's range from {@code from} to {@code to}. */
-    private Map<String, Integer> moves(String range, String move, String by, LocalDate from, LocalDate to)
+    /** A moves panel's query (12 the pie, 14 the stocks) as Grafana sends it, with the page's range from {@code from} to {@code to}. */
+    private String movesSql(int panel, String range, String move, String by, String pick, LocalDate from, LocalDate to)
             throws IOException {
         JsonNode found = StreamSupport.stream(dashboard("10-market-watch.json").path("panels").spliterator(), false)
-                .filter(p -> p.path("id").asInt() == 12).findFirst().orElseThrow();
+                .filter(p -> p.path("id").asInt() == panel).findFirst().orElseThrow();
         String sql = found.path("targets").get(0).path("rawQueryText").asText()
                 .replace("${moves_range}", range).replace("${moves_filter}", move).replace("${moves_by}", by)
+                .replace("${moves_pick:sqlstring}", "'" + pick + "'")
                 .replace("$__from/1000", String.valueOf(CLOCK.sessionOpenEpoch(from)))
                 .replace("$__to/1000", String.valueOf(CLOCK.sessionCloseEpoch(to)));
         assertTrue(!sql.contains("$"), sql);
+        return sql;
+    }
+
+    /** The moves chart's slices as Grafana sends the query, nothing picked. */
+    private Map<String, Integer> moves(String range, String move, String by, LocalDate from, LocalDate to)
+            throws IOException {
         Map<String, Integer> slices = new LinkedHashMap<>();
-        rows(sql).forEach(row -> slices.put((String) row.get("Group"), ((Number) row.get("Moves")).intValue()));
+        rows(movesSql(12, range, move, by, "", from, to))
+                .forEach(row -> slices.put((String) row.get("Group"), ((Number) row.get("Moves")).intValue()));
         return slices;
     }
 
@@ -467,13 +477,66 @@ class MarketWatchDashboardTest {
     }
 
     @Test
+    @DisplayName("picking slices: a click on a slice adds it to the picked ones or drops it, the chart marks the picked "
+            + "and the table lists only their stocks, all of them when none is picked")
+    void movesPick() throws IOException {
+        List<LocalDate> days = sessions(LocalDate.of(2026, 11, 2), 4);
+        String bank = "Financial Services \u203a Private Sector Bank";
+        classifiedStock("BANKA", bank, days, 100, 103, 106.09);
+        classifiedStock("BANKB", bank, days, 100, 105, 110.25);
+        classifiedStock("SOFT", "Software Products", days, 100, 102, 107.1);
+        classifiedStock("CHEM", "Commodities \u203a Chemicals \u203a Chemicals & Petrochemicals \u203a Specialty Chemicals",
+                days, 50, 50, 51.5);
+        counted();
+        LocalDate from = days.get(0);
+        LocalDate to = days.get(3);
+
+        Function<String, List<String>> stocks = pick -> {
+            try {
+                return rows(movesSql(14, "5", "up2", "sector", pick, from, to)).stream()
+                        .map(r -> r.get("Symbol") + "@" + r.get("Group")).sorted().toList();
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        };
+        Function<String, List<String>> slices = pick -> {
+            try {
+                return rows(movesSql(12, "5", "up2", "sector", pick, from, to)).stream()
+                        .map(r -> (String) r.get("Group")).toList();
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        };
+        List<String> all = stocks.apply("");
+        assertTrue(all.size() >= 5, "every stock that moved, one row for each session: " + all);
+        assertTrue(all.stream().anyMatch(x -> x.startsWith("SOFT@Information Technology")), all.toString());
+        assertEquals(all, stocks.apply("|"), "nothing picked, a stray bar and all");
+        assertEquals(List.of("Financial Services", "Information Technology", "Chemicals"), slices.apply(""),
+                "no slice marked");
+
+        List<String> banks = stocks.apply("Financial Services");
+        assertTrue(!banks.isEmpty() && banks.stream().allMatch(x -> x.endsWith("@Financial Services")), banks.toString());
+        assertEquals(all.stream().filter(x -> x.endsWith("@Financial Services")).toList(), banks);
+        assertEquals(List.of("\u2714 Financial Services", "Information Technology", "Chemicals"),
+                slices.apply("Financial Services"), "the picked slice is marked, and every slice is still there");
+
+        // The link adds the clicked slice's name (marked or not) after the picked ones; an even number of clicks drops it.
+        assertEquals(all.stream().filter(x -> !x.endsWith("@Chemicals")).toList(),
+                stocks.apply("Financial Services|Information Technology"), "two picked");
+        assertEquals(banks, stocks.apply("Financial Services|Chemicals|Chemicals"), "picked, then dropped");
+        assertEquals(banks, stocks.apply("|Chemicals|Financial Services|\u2714 Chemicals"),
+                "dropped by a click on the marked slice");
+        assertEquals(all, stocks.apply("Chemicals|\u2714 Chemicals"), "all picked slices dropped: every stock again");
+    }
+
+    @Test
     @DisplayName("the moves chart's choices: today, 2% up and by sector to start with, set by buttons beside it and not "
             + "boxes at the top; the title says what is shown")
     void movesBoxes() throws IOException {
         JsonNode root = dashboard("10-market-watch.json");
         Map<String, JsonNode> boxes = new LinkedHashMap<>();
         root.path("templating").path("list").forEach(v -> boxes.put(v.path("name").asText(), v));
-        assertEquals(List.of("index", "moves_range", "moves_filter", "moves_by",
+        assertEquals(List.of("index", "moves_range", "moves_filter", "moves_by", "moves_pick",
                         "range_look_1", "range_look_5", "range_look_20", "range_look_60", "range_look_0",
                         "move_look_up2", "move_look_down2", "move_look_up5", "move_look_down5", "move_look_up",
                         "move_look_down", "by_look_sector", "by_look_industry", "live_span", "live_shift"),
@@ -537,6 +600,9 @@ class MarketWatchDashboardTest {
                 for (String choice : options.keySet()) {
                     query.add(choice.equals(name) ? "var-" + name + "=" + value : "${" + choice + ":queryparam}");
                 }
+                if (!name.equals("moves_by")) {
+                    query.add("${moves_pick:queryparam}");
+                }
                 query.add("${__url_time_range}");
                 assertEquals("/d/" + root.path("uid").asText() + "/market-watch?" + String.join("&", query),
                         button.group(1), pair + ": this page, its own choice, the others, the index and the time kept");
@@ -549,9 +615,14 @@ class MarketWatchDashboardTest {
                 }
             }
         }
+        assertTrue(button.find(), "Show all");
+        assertEquals("/d/" + root.path("uid").asText() + "/market-watch?${index:queryparam}&${moves_range:queryparam}"
+                + "&${moves_filter:queryparam}&${moves_by:queryparam}&${__url_time_range}", button.group(1),
+                "Show all: the choices, the index and the time kept, the picked slices dropped");
+        labels.add(button.group(3));
         assertFalse(button.find(), "no other buttons");
         assertEquals(List.of("Today", "Last 5 sessions", "Last 20 sessions", "Last 60 sessions", "Page's time range",
-                "Up 2%+", "Down 2%+", "Up 5%+", "Down 5%+", "Up", "Down", "Sector", "Industry"), labels);
+                "Up 2%+", "Down 2%+", "Up 5%+", "Down 5%+", "Up", "Down", "Sector", "Industry", "Show all"), labels);
         java.util.regex.Matcher style = java.util.regex.Pattern.compile("<div style=\"([^\"]*)\"").matcher(content);
         while (style.find()) {
             for (String declaration : style.group(1).split(";")) {
@@ -561,7 +632,7 @@ class MarketWatchDashboardTest {
                 }
             }
         }
-        for (String heading : List.of("Date range", "Move", "Group by")) {
+        for (String heading : List.of("Date range", "Move", "Group by", "Picked slices")) {
             assertTrue(content.contains(">" + heading + "</div>"), heading + " heads its buttons");
         }
 
@@ -843,11 +914,11 @@ class MarketWatchDashboardTest {
                 rows(variable.path("query").asText()).stream().map(row -> row.get("index_name")).toList());
         List<JsonNode> panels = StreamSupport.stream(root.path("panels").spliterator(), false).toList();
         assertTrue(panels.stream().noneMatch(p -> p.has("repeat")), "no row repeated for each index: no RSI charts");
-        assertEquals(List.of(2, 3, 10, 11, 13, 12, 21, 4), panels.subList(panels.size() - 8, panels.size()).stream()
+        assertEquals(List.of(3, 10, 11, 13, 12, 14, 21, 4), panels.subList(panels.size() - 8, panels.size()).stream()
                         .map(p -> p.path("id").asInt()).toList(),
                 "the latest session's table, the whole market's net new highs, its advances and declines a day and "
-                        + "today's a minute at a time, the moves chart's buttons and the chart, then a row of its own "
-                        + "for the list");
+                        + "today's a minute at a time, the moves chart's buttons, the chart and its stocks, then a row of "
+                        + "its own for the list");
 
         for (String page : new String[]{"06-canslim.json", "04-stock-trend.json"}) {
             assertTrue(StreamSupport.stream(dashboard(page).path("links").spliterator(), false)
@@ -933,7 +1004,7 @@ class MarketWatchDashboardTest {
     void layout() throws IOException {
         Map<Integer, JsonNode> at = new LinkedHashMap<>();
         dashboard("10-market-watch.json").path("panels").forEach(p -> at.put(p.path("id").asInt(), p.path("gridPos")));
-        assertEquals(List.of(1, 90, 7, 5, 8, 2, 3, 10, 11, 13, 12, 21, 4), new ArrayList<>(at.keySet()));
+        assertEquals(List.of(1, 90, 7, 5, 8, 2, 3, 10, 11, 13, 12, 14, 21, 4), new ArrayList<>(at.keySet()));
         assertEquals(List.of(0, 2, 24), List.of(at.get(7).path("x").asInt(), at.get(7).path("y").asInt(),
                 at.get(7).path("w").asInt()));
         int below = at.get(7).path("y").asInt() + at.get(7).path("h").asInt();
@@ -950,11 +1021,13 @@ class MarketWatchDashboardTest {
             assertEquals(left.path("h").asInt(), right.path("h").asInt(), "panels " + pair.subList(0, 2) + " are as tall");
             below += left.path("h").asInt();
         }
-        assertEquals(List.of(0, below, 6, 6, below, 18), List.of(at.get(13).path("x").asInt(),
+        assertEquals(List.of(0, below, 5, 5, below, 9, 14, below, 10), List.of(at.get(13).path("x").asInt(),
                 at.get(13).path("y").asInt(), at.get(13).path("w").asInt(), at.get(12).path("x").asInt(),
-                at.get(12).path("y").asInt(), at.get(12).path("w").asInt()),
-                "the moves by sector right under the advances, its buttons on its left");
+                at.get(12).path("y").asInt(), at.get(12).path("w").asInt(), at.get(14).path("x").asInt(),
+                at.get(14).path("y").asInt(), at.get(14).path("w").asInt()),
+                "the moves by sector right under the advances, its buttons on its left and its stocks on its right");
         assertEquals(at.get(13).path("h").asInt(), at.get(12).path("h").asInt(), "the buttons as tall as the chart");
+        assertEquals(at.get(14).path("h").asInt(), at.get(12).path("h").asInt(), "the stocks as tall as the chart");
         below += at.get(12).path("h").asInt();
         assertEquals(below, at.get(21).path("y").asInt(), "the stocks list follows");
     }
