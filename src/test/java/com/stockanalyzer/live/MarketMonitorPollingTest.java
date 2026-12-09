@@ -182,6 +182,28 @@ class MarketMonitorPollingTest {
     }
 
     @Test
+    @DisplayName("a stock first traded today has its candles stored and shown like the ones followed from the start")
+    void aTradedStockIsStagedAndShown() {
+        fill("INFY", Side.BUY, at(9, 20, 0));
+        MarketMonitor monitor = monitor(List.of("AAA"));
+        monitor.prepare(DAY);
+
+        monitor.tick(DAY);
+
+        assertEquals(List.of("AAA", "INFY"), snapshots.getLast().symbols().stream().map(state -> state.symbol())
+                .toList(), "in the view");
+        long stored = database.read(connection -> {
+            try (var statement = connection.createStatement();
+                 var rs = statement.executeQuery("SELECT COUNT(*) FROM live_candle c JOIN instrument i "
+                         + "ON i.id = c.instrument_id WHERE i.symbol = 'INFY'")) {
+                rs.next();
+                return rs.getLong(1);
+            }
+        });
+        assertTrue(stored > 0, "staged for Candles and Calls");
+    }
+
+    @Test
     @DisplayName("with nothing traded, ticks between full polls fetch nothing and wait out the rest of the interval")
     void quietTicksFetchNothing() {
         MarketMonitor monitor = monitor(List.of("AAA", "BBB"));
