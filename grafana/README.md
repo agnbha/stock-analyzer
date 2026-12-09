@@ -354,9 +354,14 @@ command that reads the company picked now (`ops/bin/company.sh details RELIANCE`
 --symbol RELIANCE`): Grafana cannot run it, so paste it into Terminal on the Mac and refresh the page. Until a company has been
 read its panels are empty, and **Read on** says how old each copy is, since nothing refreshes them on a schedule.
 
-*Announcements and concalls.* After the shareholding, Company Details lists the company's five latest filings as its
-page shows them, newest first, each with its time and the line screener.in writes on what it says (a merger, an order
-won, a change of CFO; routine filings have none). Click a subject to open the filing on the exchange's site. Beside
+*Announcements and concalls.* After the shareholding, Company Details lists the company's latest filings, newest first, each
+with its time, the exchange it came from and, for NSE's and BSE's, the green or red mark the Announcements page gives it. Those
+rows are the exchanges' own feeds (the same filings as the Announcements page, read every 15 minutes), so a filing both carried
+is listed once. Beneath them, screener.in's five latest filings from its page, with the line it writes on each (a merger, an
+order won, a change of CFO; routine filings have none), fill in what the feeds do not hold: the feeds were kept from early
+December 2026 on and give no history before, so an older filing, or a quiet company's, comes from screener.in. A screener.in
+filing within two hours of an exchange one is the same filing and is left out. Click a subject to open the filing on the
+exchange's site. Beside
 them are its latest earnings calls, with links to their transcripts and presentations when screener.in has them, and
 recordings.
 
