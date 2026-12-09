@@ -14,6 +14,8 @@ public enum WedgePopSignal {
     IN_TREND,
     /** In a wedge, its close just under the pivot. */
     NEAR_PIVOT,
+    /** In a wedge, but its close has pulled back further under the pivot than a setup is. */
+    PULLBACK,
     /** Popped recently, and a sell signal has already ended it. */
     POP_ENDED,
     /** Nothing to show. */

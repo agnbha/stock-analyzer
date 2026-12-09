@@ -40,6 +40,21 @@ class WedgePopAnalyzerTest {
     }
 
     @Test
+    @DisplayName("a wedge whose close has fallen further under the pivot than a setup is, is a pullback, still drawn as a wedge")
+    void pullback() {
+        WedgePopReading reading = read(WedgeBars.wedge().add(82, 1000));
+
+        assertEquals(WedgePopSignal.PULLBACK, reading.signal(), reading.reason());
+        assertTrue(reading.reason().startsWith("pulled back 6.2% under the pivot 87.43 within a wedge off the low of "),
+                reading.reason());
+        assertNotNull(reading.forming(), "its wedge is kept for the chart");
+        assertEquals(87 * 1.005, reading.forming().pivot(), 1e-9);
+        assertEquals(WedgePopSignal.NEAR_PIVOT, read(WedgeBars.wedge().add(84, 1000)).signal(),
+                "4.0% under is still near the pivot");
+        assertEquals(WedgePopSignal.NONE, read(WedgeBars.wedge(1500).add(82, 1000)).signal(), "no dry-up, no wedge");
+    }
+
+    @Test
     @DisplayName("volume dries up in the wedge: the sessions since the low trade under the 50 before it, and the reason says how much")
     void volumeDriesUp() {
         WedgePopReading reading = read(WedgeBars.wedge(600));

@@ -17,6 +17,8 @@ import java.util.Locale;
  *       both": the 10- and 20-day EMAs have tightened (close together, and much closer than around the low), the highest
  *       high since the low - the pivot - stands against them rather than far above, the range is tight, and volume
  *       has dried up: the sessions since the low trade no more than the 50 before it did, on average.</li>
+ *   <li><b>A pullback</b> is a wedge whose close has fallen further under the pivot than {@code nearPivotPct}: still a
+ *       wedge, but no pop is near until it climbs back.</li>
  *   <li><b>The pop.</b> The first close above the pivot that is also above both EMAs, on a strong bar (closing in the
  *       upper part of its range) with volume well over its 50-day average. A gap up is noted: "most Wedge Pops that lead
  *       to new, powerful trends start with gaps".</li>
@@ -160,6 +162,13 @@ public final class WedgePopAnalyzer {
                             + "on %.2fx the volume before the low; a close above it and both EMAs on %.1fx volume is "
                             + "the pop", (1 - close / forming.pivot()) * 100, forming.pivot(), forming.low(),
                     forming.lowDate(), now.dryUp(), criteria.popVolumeRatio());
+        } else if (forming != null && close < forming.pivot() * (1 - criteria.nearPivotPct() / 100)) {
+            signal = WedgePopSignal.PULLBACK;
+            reason = String.format(Locale.ROOT, "pulled back %.1f%% under the pivot %.2f within a wedge off the low of "
+                            + "%.2f on %s, on %.2fx the volume before the low; within %.0f%% of the pivot it is a "
+                            + "setup again, and a close above it and both EMAs on %.1fx volume is the pop",
+                    (1 - close / forming.pivot()) * 100, forming.pivot(), forming.low(), forming.lowDate(),
+                    now.dryUp(), criteria.nearPivotPct(), criteria.popVolumeRatio());
         } else if (recent != null) {
             about = recent;
             signal = WedgePopSignal.POP_ENDED;
@@ -172,7 +181,8 @@ public final class WedgePopAnalyzer {
                     });
         }
         return new WedgePopReading(latest.date(), close, fast[last], slow[last], pops,
-                signal == WedgePopSignal.NEAR_PIVOT ? forming : null, signal, recent != null,
+                signal == WedgePopSignal.NEAR_PIVOT || signal == WedgePopSignal.PULLBACK ? forming : null, signal,
+                recent != null,
                 about == null ? null : pop(bars, about), reason);
     }
 
