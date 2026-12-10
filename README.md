@@ -303,6 +303,19 @@ Oliver Kell's Wedge Pop, read from the daily bars held for every stock that trad
 pivot, the pops of the last 10 sessions, the ones in the buy range, the sell signals, and each pop's expected top. The
 nightly `evening.sh` runs it after the CAN SLIM scan. Rules and thresholds: [docs/WEDGEPOP.md](docs/WEDGEPOP.md).
 
+### Stop losses for held shares
+
+```bash
+java $JOPTS -cp $CP com.stockanalyzer.StopLossMain suggest                    # after today's bars are stored
+java $JOPTS -cp $CP com.stockanalyzer.StopLossMain suggest --date 2026-01-15 --no-notify
+```
+
+For every account's held shares, the stop to sell at in the next session and what it rests on: the 10- or 20-day EMA,
+a rising trend line, the key candle's low, the swing low, the last candle's low or the 50-day average, a quarter of a
+day's swing (ATR) under it. Shares in profit keep it where a normal day would not set the stop off: at least the average
+cost, and from a 5% gain half the gain. The nightly `evening.sh` runs it last, prints the stops to its log and sends each
+as a notification. Rules and settings: [docs/STOP-LOSS.md](docs/STOP-LOSS.md). It suggests; it places no orders.
+
 ### The original ML growth report
 
 The pre-existing `Main` entry point is untouched and still works as before:

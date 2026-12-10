@@ -716,6 +716,11 @@ public final class AppConfig {
                 .toList();
     }
 
+    /** A {@code stoploss.*} setting, or the default given. */
+    public double stopLoss(String key, double fallback) {
+        return Double.parseDouble(get("stoploss." + key, String.valueOf(fallback)));
+    }
+
     /** A {@code wedgepop.*} threshold, or the default given. */
     public double wedgePop(String key, double fallback) {
         return Double.parseDouble(get("wedgepop." + key, String.valueOf(fallback)));

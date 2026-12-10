@@ -14,6 +14,7 @@
 #   8. Market Watch            - the indices' members and own bars, the span of bars the scan's 400 days leave
 #                                short, and the market's breadth
 #   9. Wedge Pop               - reads every stock's daily bars, so after the scan and Market Watch have stored them
+#  10. stop losses             - the stops for the held shares in the next session, from the day's bars; notified
 #
 # Every step is idempotent. If the daemon already reconciled the session, step 1
 # finds nothing missing and does nothing; if the daemon never ran, step 1 is what
@@ -96,5 +97,10 @@ run_step "Market Watch: members, bars, breadth" com.stockanalyzer.CanSlimMain ma
 # Wedge Pop: Oliver Kell's pattern, read from the daily bars the two steps above have just stored, for every stock that
 # trades enough. Only the database: no broker, no website, a minute or so.
 run_step "Wedge Pop scan" com.stockanalyzer.WedgePopMain scan
+# The stops to sell the held shares at in the next session, every account's, each with what it rests on (an EMA, a trend
+# line, a candle's low, the swing low, the cost of the shares): printed here, so this log keeps them, and sent as
+# notifications. Only the database, from the bars the CAN SLIM scan stored for today; a second run tells only a stop
+# that has changed.
+run_step "stop losses for the next session" com.stockanalyzer.StopLossMain suggest --date "$SESSION_DATE"
 
 finish

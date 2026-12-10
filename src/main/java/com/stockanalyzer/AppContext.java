@@ -814,6 +814,30 @@ public final class AppContext implements AutoCloseable {
                         (int) config.wedgePop("keep.runs", 30)));
     }
 
+    /**
+     * The stops for every account's held shares in the next session, from the daily bars the CAN SLIM scan stores.
+     * Reads only the database.
+     */
+    public com.stockanalyzer.stoploss.StopLossService stopLossService() {
+        com.stockanalyzer.stoploss.StopLossCriteria d = com.stockanalyzer.stoploss.StopLossCriteria.defaults();
+        com.stockanalyzer.stoploss.StopLossCriteria criteria = new com.stockanalyzer.stoploss.StopLossCriteria(
+                (int) config.stopLoss("swing.sessions", d.swingSessions()),
+                (int) config.stopLoss("key.candle.sessions", d.keyCandleSessions()),
+                config.stopLoss("key.candle.volume.ratio", d.keyCandleVolumeRatio()),
+                (int) config.stopLoss("trend.sessions", d.trendSessions()),
+                (int) config.stopLoss("pivot.strength", d.pivotStrength()),
+                (int) config.stopLoss("atr.sessions", d.atrSessions()),
+                config.stopLoss("buffer.atr", d.bufferAtr()),
+                config.stopLoss("min.gap.atr", d.minGapAtr()),
+                config.stopLoss("max.risk.pct", d.maxRiskPct()),
+                config.stopLoss("lock.from.pct", d.lockFromPct()),
+                config.stopLoss("lock.share.pct", d.lockSharePct()),
+                config.alertSellTickSize());
+        return new com.stockanalyzer.stoploss.StopLossService(SqliteHeldStockRepository.everyAccount(database),
+                instrumentRepository, new SqliteDailyBarRepository(database), tradingCalendar, criteria,
+                config.segment());
+    }
+
     /** The listings of the sectors asked to be listed in full, as the company pages read so far name them. */
     private java.util.Set<String> canSlimListingsInFull() {
         SqliteCompanyProfileRepository profiles = new SqliteCompanyProfileRepository(database);
