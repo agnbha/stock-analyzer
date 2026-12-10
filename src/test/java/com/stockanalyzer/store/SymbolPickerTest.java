@@ -111,7 +111,8 @@ class SymbolPickerTest {
         Map<String, Map<String, String>> pickers = pickers();
 
         assertEquals(List.of("02-candles-and-calls.json", "04-stock-trend.json", "06-canslim.json",
-                "07-company-details.json", "12-announcements.json", "13-wedge-pop.json"), new ArrayList<>(pickers.keySet()));
+                "07-company-details.json", "12-announcements.json", "13-wedge-pop.json", "14-setups.json"),
+                new ArrayList<>(pickers.keySet()));
         Map<String, String> every = new LinkedHashMap<>();
         every.put("ACME · Acme Widgets", "ACME");
         every.put("BOLT · Bolt Industries Limited", "BOLT");

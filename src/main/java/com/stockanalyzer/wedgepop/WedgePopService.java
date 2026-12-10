@@ -91,6 +91,7 @@ public final class WedgePopService {
         Map<Long, List<WedgePop>> pops = new LinkedHashMap<>();
         Map<WedgePopSignal, Integer> counts = new TreeMap<>();
         Map<String, WedgePopReading> readings = new LinkedHashMap<>();
+        Map<Long, WedgePopRepository.Averages> averages = new LinkedHashMap<>();
         int scanned = 0;
         int recentPops = 0;
         for (Map.Entry<Long, List<DailyBar>> entry : usable.entrySet()) {
@@ -112,6 +113,7 @@ public final class WedgePopService {
                 continue;
             }
             scanned++;
+            averages.put(entry.getKey(), averages(bars));
             if (!reading.pops().isEmpty()) {
                 pops.put(entry.getKey(), reading.pops());
             }
@@ -126,8 +128,21 @@ public final class WedgePopService {
         }
         long runId = repository.save(clock.instant().getEpochSecond(), newest, scanned, signals, pops,
                 settings.keepRuns());
+        repository.replaceAverages(averages);
         log.info("Wedge Pop: {} stocks read, {} with something to show; left out {}", scanned, signals.size(), leftOut);
         return new Summary(runId, newest, usable.size(), scanned, leftOut, counts, recentPops, readings);
+    }
+
+    /** The close and its 10-, 20-, 50- and 200-day EMAs as of the last bar, as the Setups page reads them. */
+    static WedgePopRepository.Averages averages(List<DailyBar> bars) {
+        DailyBar last = bars.getLast();
+        return new WedgePopRepository.Averages(last.date(), last.close(), ema(bars, 10), ema(bars, 20), ema(bars, 50),
+                ema(bars, 200));
+    }
+
+    /** The EMA at the last bar, from the first close; null with fewer bars than its length. */
+    private static Double ema(List<DailyBar> bars, int length) {
+        return bars.size() < length ? null : WedgePopAnalyzer.ema(bars, length)[bars.size() - 1];
     }
 
     /** Why a stock is not read, or null when it is. */

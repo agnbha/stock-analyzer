@@ -375,6 +375,17 @@ public final class CanSlimService {
         MarketSummary summary = null;
         if (wide != null) {
             runs.pruneMarketScores(wide.keepRuns());
+            // Every stock ranked, for the Setups page's list by RS: the scores above keep only the ones read in full.
+            Map<Long, CanSlimRepository.Rating> ranked = new LinkedHashMap<>();
+            for (Map.Entry<String, Integer> rating : ratings.entrySet()) {
+                PriceAction action = actions.get(rating.getKey());
+                if (rating.getValue() != null && action != null) {
+                    ranked.put(instruments.findOrCreate(rating.getKey(),
+                                    exchangeOf.getOrDefault(rating.getKey(), settings.exchange()), settings.segment()),
+                            new CanSlimRepository.Rating(action.asOf(), rating.getValue(), action.weightedReturn()));
+                }
+            }
+            runs.replaceRatings(runId, ranked);
             // The company names, so the pages' symbol pickers find a stock by its name as well as its symbol.
             int named = instruments.name(settings.segment(), wide.listings().stream()
                     .map(l -> new InstrumentRepository.Named(l.symbol(), l.exchange(), l.name())).toList());

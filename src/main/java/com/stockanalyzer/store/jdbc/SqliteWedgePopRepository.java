@@ -145,4 +145,29 @@ public final class SqliteWedgePopRepository implements WedgePopRepository {
             statement.setString(index, date.toString());
         }
     }
+
+    @Override
+    public void replaceAverages(Map<Long, Averages> averages) {
+        database.inTransaction(connection -> {
+            try (Statement statement = connection.createStatement()) {
+                statement.executeUpdate("DELETE FROM stock_ema");
+            }
+            try (PreparedStatement insert = connection.prepareStatement("""
+                    INSERT INTO stock_ema (instrument_id, as_of, close, ema10, ema20, ema50, ema200)
+                    VALUES (?,?,?,?,?,?,?)""")) {
+                for (Map.Entry<Long, Averages> entry : averages.entrySet()) {
+                    Averages a = entry.getValue();
+                    insert.setLong(1, entry.getKey());
+                    insert.setString(2, a.asOf().toString());
+                    insert.setDouble(3, a.close());
+                    JdbcSupport.setNullableDouble(insert, 4, a.ema10());
+                    JdbcSupport.setNullableDouble(insert, 5, a.ema20());
+                    JdbcSupport.setNullableDouble(insert, 6, a.ema50());
+                    JdbcSupport.setNullableDouble(insert, 7, a.ema200());
+                    insert.addBatch();
+                }
+                insert.executeBatch();
+            }
+        });
+    }
 }
