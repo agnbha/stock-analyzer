@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * Keeps the company profiles the Candles and Calls page shows up to date from screener.in.
@@ -36,6 +37,7 @@ import java.util.Set;
 public final class CompanyProfileService {
 
     private static final Logger log = LoggerFactory.getLogger(CompanyProfileService.class);
+    private static final String BSE = "BSE";
     /**
      * The evening run starts at about the same time each night but reaches a company a little earlier or later than
      * the night before. A copy this close to its refresh period counts as due, so a page read last night is read
@@ -49,9 +51,21 @@ public final class CompanyProfileService {
     private final Clock clock;
     private final String exchange;
     private final String segment;
+    private final Function<String, String> bseScripCode;
 
     public CompanyProfileService(CompanyFundamentalsClient client, CompanyProfileRepository profiles,
                                  InstrumentRepository instruments, Clock clock, String exchange, String segment) {
+        this(client, profiles, instruments, clock, exchange, segment, symbol -> null);
+    }
+
+    /**
+     * @param bseScripCode a BSE-only listing's BSE symbol to its scrip code, or null for one without: screener.in files
+     *                     those companies under the code, so the sweep asks for the page by it
+     */
+    public CompanyProfileService(CompanyFundamentalsClient client, CompanyProfileRepository profiles,
+                                 InstrumentRepository instruments, Clock clock, String exchange, String segment,
+                                 Function<String, String> bseScripCode) {
+        this.bseScripCode = bseScripCode;
         this.client = client;
         this.profiles = profiles;
         this.instruments = instruments;
@@ -119,7 +133,8 @@ public final class CompanyProfileService {
      * <p>The line is the order of last reads, never-read companies first and then the oldest copy, so a company just
      * read goes to the back and is not asked about again until every other one has had its turn, however many runs
      * that takes. Among the never-read, stocks in {@code traded} come first (they are the ones opened on the page);
-     * after that the order is alphabetical, so the same database always gives the same line. Pages that held
+     * after that the order is alphabetical, so the same database always gives the same line. Listings on BSE alone are
+     * in the line too, asked for by their BSE scrip code. Pages that held
      * nothing (an ETF) count as read, so they rotate too. A refusal ends the turn; the company it refused is
      * still at the front of the line next time.
      *
@@ -136,7 +151,15 @@ public final class CompanyProfileService {
         List<Due> line = new ArrayList<>();
         for (Instrument instrument : instruments.findAll()) {
             if (exchange.equals(instrument.exchange()) && segment.equals(instrument.segment())) {
-                line.add(new Due(instrument.symbol(), instrument.id(), profiles.fetchedAt(instrument.id()).orElse(0L)));
+                line.add(new Due(instrument.symbol(), instrument.id(), profiles.fetchedAt(instrument.id()).orElse(0L),
+                        instrument.symbol()));
+            } else if (BSE.equals(instrument.exchange()) && segment.equals(instrument.segment())) {
+                // A listing on BSE alone: its page is under its BSE scrip code. One the code list lacks has no page to ask for.
+                String code = bseScripCode.apply(instrument.symbol());
+                if (code != null && !code.isBlank()) {
+                    line.add(new Due(instrument.symbol(), instrument.id(),
+                            profiles.fetchedAt(instrument.id()).orElse(0L), code));
+                }
             }
         }
         line.sort(Comparator.comparingLong(Due::fetchedAt)
@@ -148,7 +171,8 @@ public final class CompanyProfileService {
     private record Candidate(String symbol, long instrumentId) {
     }
 
-    private record Due(String symbol, long instrumentId, long fetchedAt) {
+    /** {@code page} is what screener.in is asked for: the symbol, or a BSE-only listing's scrip code. */
+    private record Due(String symbol, long instrumentId, long fetchedAt, String page) {
     }
 
     /** The candidates whose copy is stale (within the nightly slack), never-read ones first and then the oldest. */
@@ -158,7 +182,7 @@ public final class CompanyProfileService {
         for (Candidate candidate : candidates) {
             long fetchedAt = profiles.fetchedAt(candidate.instrumentId()).orElse(0L);
             if (force || fetchedAt == 0 || now - fetchedAt >= threshold) {
-                due.add(new Due(candidate.symbol(), candidate.instrumentId(), fetchedAt));
+                due.add(new Due(candidate.symbol(), candidate.instrumentId(), fetchedAt, candidate.symbol()));
             }
         }
         due.sort(Comparator.comparingLong(Due::fetchedAt).thenComparing(Due::symbol));
@@ -174,7 +198,7 @@ public final class CompanyProfileService {
         String stoppedBy = null;
         for (Due company : due.subList(0, budget)) {
             try {
-                Optional<CompanyProfile> profile = client.fetchProfile(company.symbol());
+                Optional<CompanyProfile> profile = client.fetchProfile(company.page());
                 if (profile.isPresent()) {
                     profiles.save(company.instrumentId(), profile.get(), now);
                     fetched++;

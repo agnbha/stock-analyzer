@@ -672,7 +672,26 @@ public final class AppContext implements AutoCloseable {
                 new ScreenerCompanyClient(httpClient, config.screenerBaseUrl(),
                         config.screenerRequestIntervalMillis(), config.screenerRateLimitBackoffMillis()),
                 companyProfileRepository, instrumentRepository, java.time.Clock.systemUTC(),
-                config.exchange(), config.segment());
+                config.exchange(), config.segment(), bseScripCodes());
+    }
+
+    /**
+     * A BSE-only listing's BSE symbol to its scrip code, from the list of BSE's equities held (read once, when first
+     * asked): screener.in files those companies under the code.
+     */
+    private java.util.function.Function<String, String> bseScripCodes() {
+        java.util.Map<String, String> codes = new java.util.HashMap<>();
+        boolean[] loaded = {false};
+        return symbol -> {
+            synchronized (codes) {
+                if (!loaded[0]) {
+                    announcementRepository().bseEquities().forEach(equity -> codes.putIfAbsent(equity.symbol(),
+                            equity.scripCode()));
+                    loaded[0] = true;
+                }
+                return codes.get(symbol);
+            }
+        };
     }
 
     /**

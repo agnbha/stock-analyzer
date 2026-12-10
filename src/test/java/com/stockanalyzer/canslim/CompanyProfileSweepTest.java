@@ -196,6 +196,36 @@ class CompanyProfileSweepTest {
     }
 
     @Test
+    @DisplayName("a listing on BSE alone is in the line, asked for by its scrip code, and its profile is kept for it; one with no code is left out")
+    void bseOnlyByScripCode() {
+        id("AAA");
+        long coated = instruments.findOrCreate("ACTIVE", "BSE", "CASH");
+        instruments.findOrCreate("NOCODE", "BSE", "CASH");
+
+        CompanyProfileService.Result result = bseService(clockAt(NOW), java.util.Map.of("ACTIVE", "541144")::get)
+                .sweep(List.of(), 10);
+
+        assertEquals(List.of("AAA", "541144"), asked, "both never read, so by symbol; the BSE name is asked for by its code");
+        assertEquals(2, result.fetched());
+        assertEquals(Optional.of(NOW), profiles.fetchedAt(coated), "the profile belongs to the BSE instrument");
+        assertTrue(profiles.fetchedAt(instruments.findOrCreate("NOCODE", "BSE", "CASH")).isEmpty());
+    }
+
+    @Test
+    @DisplayName("once read, a BSE-only listing rotates with the rest and is not asked again before they are")
+    void bseOnlyRotates() {
+        id("AAA");
+        instruments.findOrCreate("ACTIVE", "BSE", "CASH");
+        java.util.function.Function<String, String> codes = java.util.Map.of("ACTIVE", "541144")::get;
+
+        bseService(clockAt(NOW), codes).sweep(List.of(), 1);
+        bseService(clockAt(NOW + 3_600), codes).sweep(List.of(), 1);
+        bseService(clockAt(NOW + 7_200), codes).sweep(List.of(), 1);
+
+        assertEquals(List.of("AAA", "541144", "AAA"), asked, "each once before either is asked again");
+    }
+
+    @Test
     @DisplayName("a sweep needs a page budget of at least one: zero does not mean the whole market")
     void budgetMustBePositive() {
         id("AAA");
@@ -231,6 +261,22 @@ class CompanyProfileSweepTest {
             }
         };
         return new CompanyProfileService(client, profiles, instruments, clock, "NSE", "CASH");
+    }
+
+    private CompanyProfileService bseService(Clock clock, java.util.function.Function<String, String> codes) {
+        CompanyFundamentalsClient client = new CompanyFundamentalsClient() {
+            @Override
+            public Optional<CompanyFundamentals> fetch(String symbol) {
+                return Optional.empty();
+            }
+
+            @Override
+            public Optional<CompanyProfile> fetchProfile(String symbol) {
+                asked.add(symbol);
+                return Optional.of(welspun);
+            }
+        };
+        return new CompanyProfileService(client, profiles, instruments, clock, "NSE", "CASH", codes);
     }
 
     private long id(String symbol) {
