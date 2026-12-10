@@ -33,6 +33,17 @@ public interface CanSlimRepository {
      */
     void saveBases(Map<Long, List<BaseMark>> bases);
 
+    /**
+     * Replaces every stock's RS rating with the ones a market scan ranked: the whole field, not only the stocks it scored.
+     *
+     * @param ratings keyed by instrument id
+     */
+    void replaceRatings(long runId, Map<Long, Rating> ratings);
+
+    /** A stock's RS rating in a market scan, and the weighted return it ranks by. */
+    record Rating(java.time.LocalDate asOf, int rsRating, double weightedReturn) {
+    }
+
     /** The instrument ids the latest scan scored: the stocks the CAN SLIM chart can be asked for. */
     List<Long> latestScoredInstruments();
 }

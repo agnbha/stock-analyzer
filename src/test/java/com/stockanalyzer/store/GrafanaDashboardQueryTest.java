@@ -95,7 +95,10 @@ class GrafanaDashboardQueryTest {
                         .replace("$max_position", "")
                         // Candles and Calls: every CPR level drawn.
                         .replace("${levels:csv}", "r1,r2,r3,pivots,predicted,hl,prevclose,ema10,ema35,ema60,vwap")
-                        .replace("$detector", "topk-nonoverlap/highlow/v1");
+                        .replace("$detector", "topk-nonoverlap/highlow/v1")
+                        // Setups: two EMAs and the CAN SLIM bases shown, and a close up to 2% under an EMA about to cross it.
+                        .replace("${overlays:sqlstring}", "'EMA 10','EMA 50','CAN SLIM bases'")
+                        .replace("${near}", "2");
                 assertFalse(executable.contains("$"),
                         "unsubstituted variable in " + file.getFileName() + ": " + sql);
                 try {

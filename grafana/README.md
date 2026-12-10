@@ -148,6 +148,7 @@ What each tab needs:
 | Decision Reasons | trades with reasons attached | `trades reasons --month ...` |
 | CAN SLIM | a scan | `CanSlimMain scan` (or the nightly `evening.sh`) |
 | Wedge Pop | the daily bars, then a scan of them | `CanSlimMain scan --market`, then `WedgePopMain scan` (or `evening.sh`) |
+| Setups | both scans: CAN SLIM's for the RS ratings, Wedge Pop's for the EMAs | `CanSlimMain scan --market`, then `WedgePopMain scan` (or `evening.sh`) |
 | Bonds and Commodities | the yields and prices; Groww's login for the MCX ones | `CanSlimMain markets` (or the nightly `evening.sh`) |
 | Institutional Investment | the FPI, FII and DII flows and positions | `CanSlimMain markets` (or `evening.sh`) |
 | Market Watch | the indices' members and own bars, every stock's bars two years back, the breadth | `CanSlimMain marketwatch` (or `evening.sh`) |
@@ -171,7 +172,7 @@ holdings to show, when there is more than one Groww account (see
 to add them together: the tiles sum each account at its own latest reading, the per-day charts add the accounts day
 by day, and the tables gain an Account column. Prices, candles and windows are the same whichever is picked.
 
-**Symbol** (Candles and Calls, Stock Trend, CAN SLIM, Company Details, Announcements and Wedge Pop) — type part of the symbol or
+**Symbol** (Candles and Calls, Stock Trend, CAN SLIM, Company Details, Announcements, Wedge Pop and Setups) — type part of the symbol or
 of the company's name: each choice reads the symbol and the name (`RELIANCE · Reliance Industries`) and picks the
 symbol. The names are Groww's, from its instrument list, which the nightly CAN SLIM scan stores for every listed stock
 it reads (`instrument.name`); a stock it has not named yet shows the name NSE's list of listed companies gives it, and
@@ -740,7 +741,8 @@ average volume or more, closing in the upper half of the day.
     - the pop failed: a close under the pop day's low, the **stop**;
     - wedge drop: a close under both EMAs;
     - reached the expected top.
-- **The header** links to CAN SLIM, Bonds and Commodities, Institutional Investment, Market Watch and Announcements.
+- **The header** links to CAN SLIM, Bonds and Commodities, Institutional Investment, Market Watch, Announcements and
+  Setups.
 - **The chart** draws the stock's candles with each day's volume along the bottom (colored as on CAN SLIM: heaviest and
   lightest of 20 sessions, bull snorts, the highest and lowest of 3 and 12 months, the magenta glow), both EMAs, each wedge as a yellow
   box up to its pop, the pop, the stop, and the **expected top**. The expected top is the high the decline began from (the highest of the 60 sessions before the
@@ -754,6 +756,29 @@ average volume or more, closing in the upper half of the day.
 
 The description of the pattern gives no numbers; the 5%, 1.4x and the rest are this project's (`wedgepop.*` in
 `application.properties`).
+
+**Setups** — opened from CAN SLIM's and Wedge Pop's headers (on the same range): the two scans' setups side by side,
+and one chart to look at a stock with both.
+
+- **The chart** draws up to the last two years of daily candles (the time range; the bars held reach back about that
+  far), with each day's volume along the bottom colored as on CAN SLIM. **Show on the chart** picks what else is drawn:
+  - the 10-, 20-, 50- and 200-day EMAs (red, blue, purple, orange), each once there are as many bars as its length;
+  - CAN SLIM's bases (light blue boxes);
+  - Wedge Pop's wedges (light yellow boxes).
+
+  An overlay left out is dropped from the legend too.
+- **The buttons under it** open the stock on Company Details, Stock Trend, Announcements, Candles and Calls, CAN SLIM
+  and Wedge Pop. **Last scan** beside them is the older of the two scans' last runs.
+- **The setups table** lists the stocks in a setup in either scan's last run: the buy range, near the pivot, a pullback
+  in the base or the wedge, a strong chart (CAN SLIM's strong charts its buy rules do not flag; Wedge Pop's popped and
+  still in the trend), and extended. A stock is listed only when it trades above every EMA chosen in **Show on the
+  chart**, or under one by no more than **About to cross** (1, 2, 3 or 5%), so a close up through it is near. Each
+  **vs EMA** column is green above the EMA, yellow up to 5% under, and red further.
+- **The RS table** lists every stock the CAN SLIM market scan ranked, strongest first: the RS rating, the weighted
+  return it ranks by, the close against the 50- and 200-day EMAs, and each scan's reading. The scan keeps every rating
+  in `stock_rs` and the Wedge Pop scan every stock's EMAs in `stock_ema`, both replaced each evening. Until the first
+  CAN SLIM scan after the page was added, the table lists only the stocks the scan scored in full.
+- **Click a symbol** in either table to chart it at the top, keeping the overlays, the margin and the time range.
 
 **Watchlist** — market breadth, how many tracked stocks read bullish, a shortlist of the five highest trend scores,
 the shortlist's own scorecard, and the stocks sitting in the bottom decile of their range or of value traded.
@@ -796,7 +821,7 @@ pick. The scripts that produced the numbers are in `scripts/research/` and open 
 (`python3 -I scripts/research/market_backtest.py [path/to/stock-analyzer.db]`); rerun them as the history grows.
 
 **Last data refresh** — a one-line label in the top-right corner of every page
-except CAN SLIM and Wedge Pop (each has its own *Last scan*) and Candles and Calls (whose
+except CAN SLIM, Wedge Pop and Setups (each has its own *Last scan*) and Candles and Calls (whose
 header carries **As of**, to the second), showing how long ago the page's
 data was last written. It is a small stat panel without a title, so it takes one
 row and sits beside or above the first panel. What it counts differs by page:

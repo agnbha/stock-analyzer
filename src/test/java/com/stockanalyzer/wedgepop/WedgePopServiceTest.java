@@ -129,6 +129,36 @@ class WedgePopServiceTest {
     }
 
     @Test
+    @DisplayName("every stock read keeps its close and 10-, 20-, 50- and 200-day EMAs, with or without a signal, for Setups")
+    void keepsEveryStocksAverages() {
+        List<DailyBar> long_ = drifting(260);
+        List<DailyBar> quiet = long_.subList(125, 260);
+        stock("QUIET", quiet);
+        stock("LONG", long_);
+        stock("THIN", thin(WedgeBars.wedge().pop().build()));
+        scanAfterClose(long_);
+
+        assertEquals(List.of("LONG", "QUIET"), strings("""
+                SELECT i.symbol FROM stock_ema e JOIN instrument i ON i.id = e.instrument_id ORDER BY i.symbol"""),
+                "both read, neither with a signal; THIN is not read");
+        assertEquals(List.of(String.format(java.util.Locale.ROOT, "%.6f|%.6f|%.6f|null",
+                        WedgePopAnalyzer.ema(quiet, 10)[134], WedgePopAnalyzer.ema(quiet, 20)[134],
+                        WedgePopAnalyzer.ema(quiet, 50)[134])),
+                strings("""
+                        SELECT printf('%.6f|%.6f|%.6f|', ema10, ema20, ema50) || COALESCE(ema200, 'null')
+                        FROM stock_ema e JOIN instrument i ON i.id = e.instrument_id WHERE i.symbol = 'QUIET'"""),
+                "as the chart works them out; no 200-day EMA from 135 bars");
+        assertEquals(List.of(String.format(java.util.Locale.ROOT, "%.6f", WedgePopAnalyzer.ema(long_, 200)[259])),
+                strings("""
+                        SELECT printf('%.6f', ema200)
+                        FROM stock_ema e JOIN instrument i ON i.id = e.instrument_id WHERE i.symbol = 'LONG'"""));
+
+        stock("QUIET2", quiet);
+        scanAfterClose(long_);
+        assertEquals(3, number("SELECT COUNT(*) FROM stock_ema"), "replaced by each run");
+    }
+
+    @Test
     @DisplayName("a run replaces the pops, and keeps the signals of only the newest runs")
     void replacesAndPrunes() {
         List<DailyBar> popper = WedgeBars.wedge().pop().build();

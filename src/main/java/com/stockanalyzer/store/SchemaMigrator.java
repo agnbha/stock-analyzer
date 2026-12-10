@@ -121,7 +121,34 @@ public final class SchemaMigrator {
         all.put(40, v40());
         all.put(41, v41());
         all.put(42, v42());
+        all.put(43, v43());
         return all;
+    }
+
+    /**
+     * v43: for the Setups page, a row per stock that the nightly scans read, replaced by each run. {@code stock_rs} is
+     * every stock the CAN SLIM market scan ranked, with its RS rating (the scan stores a score only for the stocks it
+     * reads the earnings of); {@code stock_ema} is every stock the Wedge Pop scan read, with its 10-, 20-, 50- and 200-day
+     * EMAs of the close as of its latest bar (null with fewer bars than the average's length).
+     */
+    private List<String> v43() {
+        return List.of("""
+                CREATE TABLE stock_rs (
+                  instrument_id INTEGER PRIMARY KEY REFERENCES instrument(id),
+                  run_id INTEGER NOT NULL,
+                  as_of TEXT,
+                  rs_rating INTEGER NOT NULL,
+                  weighted_return REAL NOT NULL
+                ) WITHOUT ROWID""", """
+                CREATE TABLE stock_ema (
+                  instrument_id INTEGER PRIMARY KEY REFERENCES instrument(id),
+                  as_of TEXT NOT NULL,
+                  close REAL NOT NULL,
+                  ema10 REAL,
+                  ema20 REAL,
+                  ema50 REAL,
+                  ema200 REAL
+                ) WITHOUT ROWID""");
     }
 
     /**

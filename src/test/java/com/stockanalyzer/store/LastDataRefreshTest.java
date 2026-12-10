@@ -263,8 +263,9 @@ class LastDataRefreshTest {
                     checked++;
                     continue;
                 }
-                // CAN SLIM and Wedge Pop are each drawn from one scan, and say when it ran.
-                String title = java.util.List.of("06-canslim.json", "13-wedge-pop.json").contains(file.getFileName().toString())
+                // CAN SLIM and Wedge Pop are each drawn from one scan, and say when it ran; Setups from the two of them.
+                String title = java.util.List.of("06-canslim.json", "13-wedge-pop.json", "14-setups.json")
+                        .contains(file.getFileName().toString())
                         ? "Last scan" : "Last data refresh";
                 JsonNode tile = tile(root, title);
                 assertTrue(tile != null, file.getFileName() + " needs a '" + title + "' tile");
@@ -274,7 +275,7 @@ class LastDataRefreshTest {
                 checked++;
             }
         }
-        assertEquals(13, checked);
+        assertEquals(14, checked);
     }
 
     @Test

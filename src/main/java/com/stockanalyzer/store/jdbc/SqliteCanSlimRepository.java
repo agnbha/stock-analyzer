@@ -90,6 +90,28 @@ public final class SqliteCanSlimRepository implements CanSlimRepository {
     }
 
     @Override
+    public void replaceRatings(long runId, Map<Long, Rating> ratings) {
+        database.inTransaction(connection -> {
+            try (Statement statement = connection.createStatement()) {
+                statement.executeUpdate("DELETE FROM stock_rs");
+            }
+            try (PreparedStatement insert = connection.prepareStatement("""
+                    INSERT INTO stock_rs (instrument_id, run_id, as_of, rs_rating, weighted_return) VALUES (?,?,?,?,?)""")) {
+                for (Map.Entry<Long, Rating> entry : ratings.entrySet()) {
+                    Rating rating = entry.getValue();
+                    insert.setLong(1, entry.getKey());
+                    insert.setLong(2, runId);
+                    insert.setString(3, rating.asOf() == null ? null : rating.asOf().toString());
+                    insert.setInt(4, rating.rsRating());
+                    insert.setDouble(5, rating.weightedReturn());
+                    insert.addBatch();
+                }
+                insert.executeBatch();
+            }
+        });
+    }
+
+    @Override
     public void saveBases(Map<Long, List<BaseMark>> bases) {
         if (bases.isEmpty()) {
             return;

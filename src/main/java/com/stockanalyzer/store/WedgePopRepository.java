@@ -25,4 +25,15 @@ public interface WedgePopRepository {
      */
     long save(long runAtEpoch, LocalDate asOf, int scanned, Map<Long, WedgePopReading> signals,
               Map<Long, List<WedgePop>> pops, int keepRuns);
+
+    /**
+     * Replaces every stock's moving averages with the ones a run read, in a transaction.
+     *
+     * @param averages keyed by instrument id
+     */
+    void replaceAverages(Map<Long, Averages> averages);
+
+    /** A stock's close and its EMAs of the close as of its latest bar; an EMA is null with fewer bars than its length. */
+    record Averages(LocalDate asOf, double close, Double ema10, Double ema20, Double ema50, Double ema200) {
+    }
 }

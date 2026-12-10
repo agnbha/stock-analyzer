@@ -416,6 +416,43 @@ class CanSlimServiceTest {
     }
 
     @Test
+    @DisplayName("a market scan keeps every ranked stock's RS rating, not only the ones it scored, and replaces them each scan")
+    void keepsEveryRating() {
+        CanSlimService service = marketService(Map.of(
+                "500001", withCap(5000), "LEAD", withCap(800), "MID", withCap(1500)));
+        CanSlimReport report = service.scan("q", wholeMarket(5));
+
+        Map<String, Integer> kept = database.read(connection -> {
+            Map<String, Integer> ratings = new java.util.TreeMap<>();
+            try (java.sql.Statement statement = connection.createStatement();
+                 java.sql.ResultSet rs = statement.executeQuery("""
+                         SELECT i.symbol || '@' || i.exchange, r.rs_rating, r.run_id = (SELECT MAX(id) FROM canslim_run)
+                         FROM stock_rs r JOIN instrument i ON i.id = r.instrument_id""")) {
+                while (rs.next()) {
+                    assertTrue(rs.getBoolean(3), "the scan's run");
+                    ratings.put(rs.getString(1), rs.getInt(2));
+                }
+            }
+            return ratings;
+        });
+        assertEquals(2, report.scores().size(), "BSEONLY and MID scored");
+        assertEquals(java.util.Set.of("BSEONLY@BSE", "MID@NSE", "FELL@NSE", "WEAK@NSE"), kept.keySet(),
+                "the field once LEAD left it as small: FELL and WEAK ranked without being scored");
+        assertEquals(99, kept.get("BSEONLY@BSE"));
+        assertEquals(66, kept.get("MID@NSE"), "as the score has it");
+        assertTrue(kept.get("FELL@NSE") > kept.get("WEAK@NSE"));
+
+        service.scan("q", wholeMarket(5));
+        assertEquals(4, (int) database.<Integer>read(connection -> {
+            try (java.sql.Statement statement = connection.createStatement();
+                 java.sql.ResultSet rs = statement.executeQuery("SELECT COUNT(*) FROM stock_rs")) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        }), "replaced, not added to");
+    }
+
+    @Test
     @DisplayName("a size learned once is remembered: the next scan starts without the small company in the field")
     void smallCompaniesAreRemembered() {
         CanSlimService service = marketService(Map.of(

@@ -303,6 +303,11 @@ Oliver Kell's Wedge Pop, read from the daily bars held for every stock that trad
 pivot, the pops of the last 10 sessions, the ones in the buy range, the sell signals, and each pop's expected top. The
 nightly `evening.sh` runs it after the CAN SLIM scan. Rules and thresholds: [docs/WEDGEPOP.md](docs/WEDGEPOP.md).
 
+The **Setups** page puts the two scans side by side: a chart with the 10-, 20-, 50- and 200-day EMAs, CAN SLIM's bases
+and Wedge Pop's wedges, each shown or not; the stocks in either scan's setup that trade above the EMAs chosen or are
+about to cross them; and every ranked stock by RS rating. The CAN SLIM market scan keeps every stock's RS rating for it,
+and the Wedge Pop scan every stock's EMAs.
+
 ### Stop losses for held shares
 
 ```bash

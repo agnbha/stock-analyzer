@@ -111,6 +111,18 @@
       "asDropdown": false,
       "tags": [],
       "tooltip": "NSE's corporate announcements, with summaries and a green or red mark"
+    },
+    {
+      "title": "Setups",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/stockanalyzer-setups/setups",
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": "CAN SLIM's and Wedge Pop's setups over their EMAs, every stock by RS, and a chart with both"
     }
   ],
   "annotations": {
