@@ -140,7 +140,7 @@ class SetupsDashboardTest {
             assertEquals(raw, query.path("queryText").asText());
         }
         String sql = raw.replace("${overlays:sqlstring}", overlays).replace("${near}", near)
-                .replace("$symbol", "ALPHA").replace("$__from/1000", "0").replace("$__to/1000", "9999999999");
+                .replace("$frame", "daily").replace("$symbol", "ALPHA").replace("$__from/1000", "0").replace("$__to/1000", "9999999999");
         assertFalse(sql.contains("$"), sql);
         return sql;
     }
@@ -273,7 +273,7 @@ class SetupsDashboardTest {
                 }
             }
             assertEquals("/d/stockanalyzer-setups/setups?orgId=1&var-symbol=${__value.raw}&${overlays:queryparam}"
-                    + "&${near:queryparam}&${__url_time_range}", links.get(0).path("url").asText());
+                    + "&${near:queryparam}&${frame:queryparam}&${__url_time_range}", links.get(0).path("url").asText());
         }
     }
 }

@@ -523,7 +523,7 @@ compares with the stock's own; the candles keep their colors.
   The bar is 4.95% rather than 5% so that a 5% upper circuit counts: the limit price is rounded to the tick, so such a
   day can close 4.99% up.
 
-On CAN SLIM's weekly candles the same rules compare weeks: a week's close against the week before, 20 weeks for light
+On the weekly candles of CAN SLIM, Wedge Pop and Setups the same rules compare weeks: a week's close against the week before, 20 weeks for light
 blue and yellow, the 50 weeks before for a bull snort's volume, a week's total for the 1 million of the glow.
 
 Percentages are rounded to six places before they are compared, so a move of exactly 5% (or 4.95%) counts. Q and Y start only once
@@ -751,7 +751,12 @@ average volume or more, closing in the upper half of the day.
   average, and the volume a pop needs (1.4 times it).
 - **Under the chart**, on the same dates, CAN SLIM's quarterly results and announcements chart: revenue and net profit
   on the day the results came out, and each window of announcements shaded green, red, purple or grey.
-- **The buttons under them** open the stock on Stock Trend, Company Details and Announcements.
+- **The buttons under them**: **Daily** and **Weekly** switch the chart between a candle a day and a candle a week, as on
+  CAN SLIM, keeping the symbol and the time range; the others open the stock on Stock Trend, Company Details and
+  Announcements. A week is drawn at its first session (the first open, the highest high, the lowest low, the last close,
+  the week's volume), with the 10- and 20-day EMAs as they stood at its last session; a wedge covers every week it
+  touches, and a pop or a sell marks its week at that day's price. The volume against the 50-day average is a day's
+  measure, so the tooltip gives it in Daily only. Clicking a symbol in the lists keeps the choice.
 - **The table at the bottom** lists every pop found in the bars held, and how it ended.
 
 The description of the pattern gives no numbers; the 5%, 1.4x and the rest are this project's (`wedgepop.*` in
@@ -767,7 +772,9 @@ and one chart to look at a stock with both.
   - Wedge Pop's wedges (light yellow boxes).
 
   An overlay left out is dropped from the legend too.
-- **The buttons under it** open the stock on Company Details, Stock Trend, Announcements, Candles and Calls, CAN SLIM
+- **The buttons under it**: **Daily** and **Weekly** switch the chart between a candle a day and a candle a week, as on
+  CAN SLIM (the EMAs stay the daily ones, as they stood at each week's last session; a base or wedge covers every week
+  it touches); the others open the stock on Company Details, Stock Trend, Announcements, Candles and Calls, CAN SLIM
   and Wedge Pop. **Last scan** beside them is the older of the two scans' last runs.
 - **The setups table** lists the stocks in a setup in either scan's last run: the buy range, near the pivot, a pullback
   in the base or the wedge, a strong chart (CAN SLIM's strong charts its buy rules do not flag; Wedge Pop's popped and
@@ -778,7 +785,8 @@ and one chart to look at a stock with both.
   return it ranks by, the close against the 50- and 200-day EMAs, and each scan's reading. The scan keeps every rating
   in `stock_rs` and the Wedge Pop scan every stock's EMAs in `stock_ema`, both replaced each evening. Until the first
   CAN SLIM scan after the page was added, the table lists only the stocks the scan scored in full.
-- **Click a symbol** in either table to chart it at the top, keeping the overlays, the margin and the time range.
+- **Click a symbol** in either table to chart it at the top, keeping the overlays, the margin, Daily or Weekly and the
+  time range.
 
 **Watchlist** — market breadth, how many tracked stocks read bullish, a shortlist of the five highest trend scores,
 the shortlist's own scorecard, and the stocks sitting in the bottom decile of their range or of value traded.
