@@ -223,6 +223,15 @@ quarter's results arrive with the annual accounts, so the same rule covers them.
 The scan's report counts how many symbols are still showing an earlier quarter
 than the one that has just ended - the ones the next few nights will be checking.
 
+## Consolidated or standalone
+
+A company page is read consolidated first (`/company/<SYMBOL>/consolidated/`), as screener.in shows it for any
+company that has subsidiaries, and standalone for one that has none. A company that once had a subsidiary keeps its
+old consolidated page on screener.in after it stops filing consolidated results, with nothing newer than the year it
+stopped. So when the consolidated page's latest results are more than nine months old, the standalone page is read
+too, and whichever has the later results is kept: the fundamentals, the quarterly results and the rest of the profile
+all come from it.
+
 ## The screener.in session
 
 Only the **query** needs a session; the company pages the fundamentals fall back
