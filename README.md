@@ -152,13 +152,21 @@ the notification's own sound setting). `alerts.desktop.min-severity` sets the lo
 severity that reaches the desktop; drop `macos` from `alerts.sinks` to turn the
 banners off. `--dry-run` never posts one.
 
-osascript posts the banner as *Script Editor*, so macOS shows nothing until that
-app is allowed to notify (System Settings > Notifications > Script Editor, and
-check that Focus modes are not hiding it). To test the channel without waiting
-for a market event:
+Clicking a banner opens the Grafana Setups page with the alert's stock charted
+(`alerts.desktop.link`, plus `var-symbol`; an alert about no one stock opens the
+page as it is). That needs `terminal-notifier` (`brew install terminal-notifier`;
+`alerts.desktop.notifier` is where it is looked for). Without it the banner is
+osascript's, which macOS files under *Script Editor*, and clicking it opens
+Script Editor instead. Either way macOS shows nothing until the app posting it
+is allowed to notify (System Settings > Notifications > terminal-notifier, or
+Script Editor; check that Focus modes are not hiding it either). The daemon
+reads the setting when it starts. To test the channel without waiting for a
+market event:
 
 ```bash
 afplay /System/Library/Sounds/Glass.aiff
+/opt/homebrew/bin/terminal-notifier -title stock-analyzer -message test \
+  -open 'http://127.0.0.1:3000/d/stockanalyzer-setups/setups?orgId=1&var-symbol=INFY'
 osascript -e 'display notification "test" with title "stock-analyzer"'
 ```
 
