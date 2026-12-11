@@ -386,7 +386,8 @@ public final class AppContext implements AutoCloseable {
                 case "console" -> sinks.add(new ConsoleAlertSink(clock));
                 case "macos" -> {
                     if (MacNotificationSink.supportedHere()) {
-                        sinks.add(new MacNotificationSink(desktopMinSeverity()));
+                        sinks.add(new MacNotificationSink(desktopMinSeverity(),
+                                config.alertDesktopNotifier(), config.alertDesktopLink()));
                     }
                 }
                 case "file" -> sinks.add(new FileAlertSink(Path.of(config.alertFilePath())));
