@@ -122,7 +122,27 @@ public final class SchemaMigrator {
         all.put(41, v41());
         all.put(42, v42());
         all.put(43, v43());
+        all.put(44, v44());
         return all;
+    }
+
+    /**
+     * v44: the shape of a CAN SLIM base (flat base, double bottom, or base), which decides its pivot: a double bottom's is
+     * the W's middle peak. {@code canslim_score.base_pattern} is the shape of the base a score's pivot comes from (the
+     * one broken out of, once there is a breakout); a base's box keeps its high as its top and gains its shape and that
+     * buy point. Rows written before stay null until the next scan or {@code CanSlimMain bases}.
+     */
+    private List<String> v44() {
+        return List.of(
+                "ALTER TABLE canslim_score ADD COLUMN base_pattern TEXT",
+                "ALTER TABLE canslim_base ADD COLUMN pattern TEXT",
+                "ALTER TABLE canslim_base ADD COLUMN buy_point REAL",
+                "DROP VIEW v_canslim_base", """
+                CREATE VIEW v_canslim_base AS
+                SELECT i.symbol AS symbol, b.pivot_date, b.end_date, b.kind, b.pivot, b.low, b.depth_pct, b.sessions, b.seq,
+                       b.pattern, b.buy_point
+                FROM canslim_base b
+                JOIN instrument i ON i.id = b.instrument_id""");
     }
 
     /**

@@ -261,7 +261,8 @@ class AnnouncementsDashboardTest {
     private void score(Map<Long, CanSlimScore> scores, String symbol, CanSlimSignal signal, int rs, Double pctFromPivot) {
         long id = new SqliteInstrumentRepository(database).findOrCreate(symbol, "NSE", "CASH");
         PriceAction.Base base = pctFromPivot == null ? null
-                : new PriceAction.Base(DAY.minusDays(60), 200.0, 40, 12.0, 30.0, pctFromPivot);
+                : new PriceAction.Base(DAY.minusDays(60), 200.0, 40, 12.0, 30.0, pctFromPivot,
+                        PriceAction.Pattern.FLAT_BASE, DAY.minusDays(60), 200.0);
         PriceAction action = new PriceAction(DAY, 300, 196.0, 196.0, null, null, null, 1.2, null, 196.0, 1.0, 1.5, null,
                 null, null, base, null, null, null, false);
         CanSlimScore.Letters letters = new CanSlimScore.Letters(true, true, true, true, rs >= 80, true, true);

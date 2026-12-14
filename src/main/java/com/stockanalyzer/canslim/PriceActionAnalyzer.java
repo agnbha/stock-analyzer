@@ -19,6 +19,14 @@ import java.util.Set;
  * consolidation under a resistance level after a run-up - without trying to
  * classify the pattern, which is where chart-pattern code usually goes wrong.
  *
+ * <p><b>Patterns.</b> The base found is then named, because one shape moves the pivot. A base no deeper than
+ * {@code flatBaseMaxDepthPct} is a <i>flat base</i>. A deeper one shaped like a W is a <i>double bottom</i>: its
+ * lowest low (the second) at or just under an earlier one (the first), at least {@code doubleBottomMinLegSessions}
+ * apart, with a middle peak between them that wins back a good part of the fall from the base's high. O'Neil's buy
+ * point for a double bottom is that middle peak, not the base's high, so that is its pivot. The second low must have
+ * held for {@code doubleBottomMinRightSessions}, and a W the stock has already run more than {@code buyRangePct} past
+ * is spent. Anything else is a <i>base</i> (a cup, a saucer, one without a name), its pivot its high.
+ *
  * <p><b>Breakouts</b> are a close through a base's pivot, from at or below it,
  * on volume at least {@code breakoutVolumeRatio} times the 50-day average.
  * The base is recomputed as of each session in the look-back, so a breakout is
@@ -113,17 +121,79 @@ public final class PriceActionAnalyzer {
         if (pivotIndex < 0) {
             return null;
         }
-        double pivot = bars.get(pivotIndex).high();
+        double high = bars.get(pivotIndex).high();
         Double priorAdvance = null;
         int runUpStart = Math.max(0, pivotIndex - RS_QUARTER);
         if (pivotIndex - runUpStart >= 20) {
-            priorAdvance = Bars.pctChange(Bars.minLow(bars, runUpStart, pivotIndex - 1), pivot);
+            priorAdvance = Bars.pctChange(Bars.minLow(bars, runUpStart, pivotIndex - 1), high);
             if (priorAdvance < criteria.minPriorAdvancePct()) {
                 return null;
             }
         }
-        return new PriceAction.Base(bars.get(pivotIndex).date(), pivot, index - pivotIndex, depth,
-                priorAdvance, Bars.pctChange(pivot, bars.get(index).close()));
+        if (depth <= criteria.flatBaseMaxDepthPct()) {
+            return base(bars, index, pivotIndex, depth, priorAdvance, PriceAction.Pattern.FLAT_BASE, pivotIndex);
+        }
+        int middlePeak = middlePeak(bars, pivotIndex, index);
+        return middlePeak < 0
+                ? base(bars, index, pivotIndex, depth, priorAdvance, PriceAction.Pattern.BASE, pivotIndex)
+                : base(bars, index, pivotIndex, depth, priorAdvance, PriceAction.Pattern.DOUBLE_BOTTOM, middlePeak);
+    }
+
+    private static PriceAction.Base base(List<DailyBar> bars, int index, int highIndex, double depth,
+                                        Double priorAdvance, PriceAction.Pattern pattern, int pivotIndex) {
+        double pivot = bars.get(pivotIndex).high();
+        return new PriceAction.Base(bars.get(pivotIndex).date(), pivot, index - highIndex, depth, priorAdvance,
+                Bars.pctChange(pivot, bars.get(index).close()), pattern, bars.get(highIndex).date(),
+                bars.get(highIndex).high());
+    }
+
+    /**
+     * The bar of a double bottom's middle peak, in the base from {@code highIndex} (its high) to the session before
+     * {@code index}; -1 when the base is not one. The second low is the base's lowest low, the latest bar at it. The
+     * first is the lowest low before it, at least {@code doubleBottomMinLegSessions} earlier and no more than
+     * {@code doubleBottomMaxLowGapPct} above it. The middle peak is the highest high between the two, under the base's
+     * high and winning back at least {@code doubleBottomMinRecoveryPct} of the fall from it to the first low. The
+     * second low must be at least {@code doubleBottomMinRightSessions} old, and no high since it more than
+     * {@code buyRangePct} over the middle peak: a W the stock has run past is spent.
+     */
+    int middlePeak(List<DailyBar> bars, int highIndex, int index) {
+        if (index - highIndex < criteria.doubleBottomMinSessions()) {
+            return -1;
+        }
+        int second = -1;
+        for (int i = highIndex + 1; i < index; i++) {
+            if (second < 0 || bars.get(i).low() <= bars.get(second).low()) {
+                second = i;
+            }
+        }
+        int first = -1;
+        for (int i = highIndex + 1; i <= second - criteria.doubleBottomMinLegSessions(); i++) {
+            if (first < 0 || bars.get(i).low() < bars.get(first).low()) {
+                first = i;
+            }
+        }
+        if (first < 0 || index - second < criteria.doubleBottomMinRightSessions()) {
+            return -1;
+        }
+        double high = bars.get(highIndex).high();
+        double firstLow = bars.get(first).low();
+        double secondLow = bars.get(second).low();
+        if (Bars.pctChange(secondLow, firstLow) > criteria.doubleBottomMaxLowGapPct()) {
+            return -1;
+        }
+        int peak = -1;
+        for (int i = first + 1; i < second; i++) {
+            if (peak < 0 || bars.get(i).high() > bars.get(peak).high()) {
+                peak = i;
+            }
+        }
+        if (peak < 0) {
+            return -1;
+        }
+        double middle = bars.get(peak).high();
+        boolean recovered = middle - firstLow >= (high - firstLow) * criteria.doubleBottomMinRecoveryPct() / 100.0;
+        boolean spent = Bars.maxHigh(bars, second, index - 1) > middle * (1 + criteria.buyRangePct() / 100.0);
+        return recovered && !spent && middle < high ? peak : -1;
     }
 
     private PriceAction.Breakout latestBreakout(List<DailyBar> bars) {
@@ -141,7 +211,7 @@ public final class PriceActionAnalyzer {
             if (ratio >= criteria.breakoutVolumeRatio()) {
                 return new PriceAction.Breakout(bars.get(b).date(), pivot, ratio, t - b,
                         Bars.pctChange(pivot, bars.get(t).close()),
-                        Bars.pctChange(pivot, Bars.maxHigh(bars, b, t)));
+                        Bars.pctChange(pivot, Bars.maxHigh(bars, b, t)), base.pattern());
             }
         }
         return null;
@@ -189,27 +259,28 @@ public final class PriceActionAnalyzer {
      * the stock is in now, to its latest bar. Judged session by session with {@link #baseAsOf}, so a base here is a
      * base the scan would have called one on that day, and a pivot appears once: the base standing before it was
      * cleared. Not every day's snapshot is drawn: as the pivot gives way to a lower one, the snapshots overlap and
-     * only the ones that led to a breakout, or stand today, mean anything.
+     * only the ones that led to a breakout, or stand today, mean anything. A base is known by its high, so a double
+     * bottom's box, like any other, runs from the base's high, with the high its top; its pattern goes with it.
      */
     public List<BaseMark> basesIn(List<DailyBar> bars) {
         List<BaseMark> marks = new ArrayList<>();
         Set<LocalDate> seen = new HashSet<>();
         for (int b = 1; b < bars.size(); b++) {
             PriceAction.Base base = baseAsOf(bars, b);
-            if (base == null || seen.contains(base.pivotDate())) {
+            if (base == null || seen.contains(base.highDate())) {
                 continue;
             }
             Double ratio = crossingVolumeRatio(bars, b, base.pivot());
             if (ratio != null && ratio >= criteria.breakoutVolumeRatio()) {
-                seen.add(base.pivotDate());
-                marks.add(mark(BaseMark.Kind.BREAKOUT, bars, b - base.sessions(), b, base.pivot()));
+                seen.add(base.highDate());
+                marks.add(mark(BaseMark.Kind.BREAKOUT, bars, b - base.sessions(), b, base));
             }
         }
         if (bars.size() >= 2) {
             int last = bars.size() - 1;
             PriceAction.Base now = baseAsOf(bars, last);
-            if (now != null && !seen.contains(now.pivotDate())) {
-                marks.add(mark(BaseMark.Kind.CURRENT, bars, last - now.sessions(), last, now.pivot()));
+            if (now != null && !seen.contains(now.highDate())) {
+                marks.add(mark(BaseMark.Kind.CURRENT, bars, last - now.sessions(), last, now));
             }
         }
         marks.sort(java.util.Comparator.comparing(BaseMark::pivotDate));
@@ -217,9 +288,11 @@ public final class PriceActionAnalyzer {
     }
 
     /** The box's bottom is the lowest low up to the session before its end: the depth {@link #baseAsOf} judged it by. */
-    private static BaseMark mark(BaseMark.Kind kind, List<DailyBar> bars, int pivotIndex, int endIndex, double pivot) {
-        return new BaseMark(kind, bars.get(pivotIndex).date(), bars.get(endIndex).date(), pivot,
-                Bars.minLow(bars, pivotIndex, endIndex - 1), endIndex - pivotIndex + 1);
+    private static BaseMark mark(BaseMark.Kind kind, List<DailyBar> bars, int highIndex, int endIndex,
+                                 PriceAction.Base base) {
+        return new BaseMark(kind, bars.get(highIndex).date(), bars.get(endIndex).date(), base.high(),
+                Bars.minLow(bars, highIndex, endIndex - 1), endIndex - highIndex + 1, base.pattern(),
+                base.pivot());
     }
 
     /** A close below the 50-day average within the last few sessions, while still below it. */

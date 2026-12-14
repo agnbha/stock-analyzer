@@ -127,7 +127,8 @@ class CanSlimPivotMarkTest {
     void storedDateOfAnotherBase() throws IOException {
         List<DailyBar> bars = series(3_000L, 6);
         PriceAction read = analyze(bars);
-        PriceAction.Base newer = new PriceAction.Base(bars.get(CROSS + 3).date(), 212.0, 3, 5.0, 30.0, -2.0);
+        PriceAction.Base newer = new PriceAction.Base(bars.get(CROSS + 3).date(), 212.0, 3, 5.0, 30.0, -2.0,
+                PriceAction.Pattern.FLAT_BASE, bars.get(CROSS + 3).date(), 212.0);
         save("TWICE", bars, withBase(read, newer));
 
         assertEquals(Map.of(bars.get(HIGH).date(), 200.0), marked(rows("TWICE", "daily"), POINT));
@@ -157,7 +158,7 @@ class CanSlimPivotMarkTest {
         PriceAction read = analyze(bars);
         PriceAction.Breakout b = read.breakout();
         save("SPLIT", bars, withBreakout(read,
-                new PriceAction.Breakout(b.date(), 199.0, b.volumeRatio(), b.sessionsAgo(), 3.0, 4.0)));
+                new PriceAction.Breakout(b.date(), 199.0, b.volumeRatio(), b.sessionsAgo(), 3.0, 4.0, b.pattern())));
 
         List<Map<String, Object>> rows = rows("SPLIT", "daily");
 

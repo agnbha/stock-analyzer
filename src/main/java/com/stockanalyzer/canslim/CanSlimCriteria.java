@@ -32,6 +32,12 @@ package com.stockanalyzer.canslim;
  * @param distributionDropPct     an index decline at least this large on rising volume is a distribution day
  * @param distributionUnderPressure distribution days in 25 sessions that put the uptrend under pressure
  * @param distributionCorrection  distribution days in 25 sessions that end it
+ * @param flatBaseMaxDepthPct     a base no deeper than this is a flat base (O'Neil: 10-15%, at least five weeks)
+ * @param doubleBottomMinSessions the shortest base read as a double bottom (seven weeks)
+ * @param doubleBottomMinLegSessions the least time between the W's two lows
+ * @param doubleBottomMaxLowGapPct how far above the second low the first may sit: the second undercuts it, or nearly
+ * @param doubleBottomMinRecoveryPct how much of the fall from the base's high to the first low the middle peak wins back
+ * @param doubleBottomMinRightSessions how long the second low must have held: before that, the stock may still be falling
  */
 public record CanSlimCriteria(
         double minQtrProfitGrowthPct,
@@ -57,7 +63,13 @@ public record CanSlimCriteria(
         double rallyMinPct,
         double distributionDropPct,
         int distributionUnderPressure,
-        int distributionCorrection) {
+        int distributionCorrection,
+        double flatBaseMaxDepthPct,
+        int doubleBottomMinSessions,
+        int doubleBottomMinLegSessions,
+        double doubleBottomMaxLowGapPct,
+        double doubleBottomMinRecoveryPct,
+        int doubleBottomMinRightSessions) {
 
     /** Sessions over which a climax run is measured: roughly three weeks. */
     public static final int CLIMAX_WINDOW = 15;
@@ -68,6 +80,7 @@ public record CanSlimCriteria(
         return new CanSlimCriteria(25, 20, 25, 17, 15, 1.0, 80,
                 25, 325, 35, 20, 1.4, 5, 5, 5, 60,
                 8, 1.4, 25, 20, 25,
-                0.2, 4, 6);
+                0.2, 4, 6,
+                15, 35, 10, 5, 40, 5);
     }
 }
