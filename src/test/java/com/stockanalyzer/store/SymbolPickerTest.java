@@ -124,7 +124,8 @@ class SymbolPickerTest {
                 pickers.get("07-company-details.json"), "the companies whose page is held");
         Map<String, String> announcements = new LinkedHashMap<>();
         announcements.put("CAN SLIM symbols", "CAN SLIM symbols");
+        announcements.put("Wedge Pop symbols", "Wedge Pop symbols");
         announcements.putAll(every);
-        assertEquals(announcements, pickers.get("12-announcements.json"), "the CAN SLIM choice first, as it was");
+        assertEquals(announcements, pickers.get("12-announcements.json"), "the CAN SLIM and Wedge Pop choices first");
     }
 }
