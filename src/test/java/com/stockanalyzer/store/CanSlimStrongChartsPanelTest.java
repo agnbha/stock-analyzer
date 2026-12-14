@@ -88,7 +88,8 @@ class CanSlimStrongChartsPanelTest {
     }
 
     private static PriceAction.Base base(double pivot, double pctFromPivot) {
-        return new PriceAction.Base(AS_OF.minusDays(60), pivot, 40, 12.0, 30.0, pctFromPivot);
+        return new PriceAction.Base(AS_OF.minusDays(60), pivot, 40, 12.0, 30.0, pctFromPivot,
+                PriceAction.Pattern.FLAT_BASE, AS_OF.minusDays(60), pivot);
     }
 
     @Test
@@ -118,7 +119,7 @@ class CanSlimStrongChartsPanelTest {
     void nearPivotWithEarningsShort() throws IOException {
         score("NEAR", true, false, 88, CanSlimSignal.NONE, action(196.0, base(200.0, -2.0), null, null));
         score("BROKE", true, false, 86, CanSlimSignal.NONE, action(309.0, null,
-                new PriceAction.Breakout(AS_OF.minusDays(3), 300.0, 2.0, 3, 3.0, 4.0), null));
+                new PriceAction.Breakout(AS_OF.minusDays(3), 300.0, 2.0, 3, 3.0, 4.0, PriceAction.Pattern.BASE), null));
         save();
 
         List<Map<String, Object>> rows = rows();

@@ -63,8 +63,8 @@ public final class SqliteCanSlimRepository implements CanSlimRepository {
                        rs_rating, weighted_return, up_down_volume, pct_from_high, sma50, sma200,
                        volume_ratio, dry_up_ratio, pivot, pivot_date, base_sessions, base_depth_pct,
                        pct_from_pivot, breakout_date, buy_point, signal, reason, ratios_json,
-                       cleared_pivot, cleared_date, cleared_volume_ratio)
-                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""")) {
+                       cleared_pivot, cleared_date, cleared_volume_ratio, base_pattern)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""")) {
                 for (Map.Entry<Long, CanSlimScore> entry : scores.entrySet()) {
                     bind(insert, runId, entry.getKey(), entry.getValue());
                     insert.addBatch();
@@ -120,8 +120,9 @@ public final class SqliteCanSlimRepository implements CanSlimRepository {
             try (PreparedStatement delete = connection.prepareStatement("DELETE FROM canslim_base WHERE instrument_id = ?");
                  PreparedStatement insert = connection.prepareStatement("""
                          INSERT INTO canslim_base
-                           (instrument_id, pivot_date, end_date, kind, pivot, low, depth_pct, sessions, seq)
-                         VALUES (?,?,?,?,?,?,?,?,?)""")) {
+                           (instrument_id, pivot_date, end_date, kind, pivot, low, depth_pct, sessions, seq, pattern,
+                            buy_point)
+                         VALUES (?,?,?,?,?,?,?,?,?,?,?)""")) {
                 for (Map.Entry<Long, List<BaseMark>> entry : bases.entrySet()) {
                     delete.setLong(1, entry.getKey());
                     delete.executeUpdate();
@@ -136,6 +137,8 @@ public final class SqliteCanSlimRepository implements CanSlimRepository {
                         insert.setDouble(7, mark.depthPct());
                         insert.setInt(8, mark.sessions());
                         insert.setInt(9, seq++);
+                        insert.setString(10, mark.pattern() == null ? null : mark.pattern().name());
+                        insert.setDouble(11, mark.buyPoint());
                         insert.executeUpdate();
                     }
                 }
@@ -214,6 +217,9 @@ public final class SqliteCanSlimRepository implements CanSlimRepository {
         }
         JdbcSupport.setNullableDouble(ps, k++, cleared == null ? null : cleared.pivot());
         ps.setString(k++, cleared == null ? null : cleared.date().toString());
-        JdbcSupport.setNullableDouble(ps, k, cleared == null ? null : cleared.volumeRatio());
+        JdbcSupport.setNullableDouble(ps, k++, cleared == null ? null : cleared.volumeRatio());
+        // The shape of the base the pivot above comes from.
+        PriceAction.Pattern pattern = breakout != null ? breakout.pattern() : base != null ? base.pattern() : null;
+        ps.setString(k, pattern == null ? null : pattern.name());
     }
 }

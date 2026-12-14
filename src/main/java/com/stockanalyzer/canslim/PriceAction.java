@@ -42,16 +42,43 @@ public record PriceAction(
         boolean exhaustionDay) {
 
     /**
+     * The shape of a base, as O'Neil names them. It decides the pivot: a double bottom's is the W's middle peak, every
+     * other base's its high.
+     */
+    public enum Pattern {
+        /** No deeper than {@link CanSlimCriteria#flatBaseMaxDepthPct()}: a sideways base, the pivot its high. */
+        FLAT_BASE("flat base"),
+        /** A W: two lows, the second at or under the first, a middle peak between them that is the pivot. */
+        DOUBLE_BOTTOM("double bottom"),
+        /** Any other base the rules accept: a cup, a saucer, a base without a name. The pivot is its high. */
+        BASE("base");
+
+        private final String label;
+
+        Pattern(String label) {
+            this.label = label;
+        }
+
+        public String label() {
+            return label;
+        }
+    }
+
+    /**
      * A consolidation under a pivot.
      *
-     * @param pivot         the base's left-side high: the price a breakout has to clear
-     * @param sessions      how long the stock has stayed under the pivot
-     * @param depthPct      the deepest correction from the pivot inside the base
-     * @param priorAdvancePct the run-up into the pivot; null when history does not reach back that far
+     * @param pivotDate     the bar of the pivot
+     * @param pivot         the price a breakout has to clear: the base's left-side high, or a double bottom's middle peak
+     * @param sessions      how long the stock has stayed under the base's high
+     * @param depthPct      the deepest correction from the base's high inside the base
+     * @param priorAdvancePct the run-up into the base's high; null when history does not reach back that far
      * @param pctFromPivot  where the close sits relative to the pivot; negative is below
+     * @param pattern       the base's shape
+     * @param highDate      the bar of the base's high, where the base starts
+     * @param high          the base's high: the pivot, except for a double bottom
      */
     public record Base(LocalDate pivotDate, double pivot, int sessions, double depthPct,
-                       Double priorAdvancePct, double pctFromPivot) {
+                       Double priorAdvancePct, double pctFromPivot, Pattern pattern, LocalDate highDate, double high) {
     }
 
     /**
@@ -60,9 +87,10 @@ public record PriceAction(
      * @param sessionsAgo   0 when it happened on the latest bar
      * @param pctFromPivot  where the latest close sits relative to that pivot
      * @param maxGainPct    the furthest the stock has run above the pivot since
+     * @param pattern       the shape of the base it broke out of
      */
     public record Breakout(LocalDate date, double pivot, double volumeRatio, int sessionsAgo,
-                           double pctFromPivot, double maxGainPct) {
+                           double pctFromPivot, double maxGainPct, Pattern pattern) {
     }
 
     /**

@@ -120,8 +120,8 @@ public final class CanSlimEvaluator {
         if (buy == null) {
             return new Decision(CanSlimSignal.NONE, (pa.base() == null
                     ? "not in a base"
-                    : String.format(Locale.ROOT, "in a base but %.1f%% from its pivot %.2f",
-                    pa.base().pctFromPivot(), pa.base().pivot())) + clearedNote(pa));
+                    : String.format(Locale.ROOT, "in a %s but %.1f%% from its pivot %.2f",
+                    pa.base().pattern().label(), pa.base().pctFromPivot(), pa.base().pivot())) + clearedNote(pa));
         }
         if (buy.signal() == CanSlimSignal.EXTENDED) {
             return buy;
@@ -191,9 +191,10 @@ public final class CanSlimEvaluator {
         if (breakout != null && breakout.sessionsAgo() <= criteria.buyWindowSessions()
                 && breakout.pctFromPivot() >= 0 && breakout.pctFromPivot() <= criteria.buyRangePct()) {
             return new Decision(breakout.sessionsAgo() == 0 ? CanSlimSignal.BUY_BREAKOUT : CanSlimSignal.BUY_ZONE,
-                    String.format(Locale.ROOT, "broke out over the pivot %.2f on %s at %.1fx average volume; "
+                    String.format(Locale.ROOT, "broke out of a %s over the pivot %.2f on %s at %.1fx average volume; "
                                     + "now %.1f%% above it (buy range to %.2f)",
-                            breakout.pivot(), breakout.date(), breakout.volumeRatio(), breakout.pctFromPivot(),
+                            breakout.pattern().label(), breakout.pivot(), breakout.date(), breakout.volumeRatio(),
+                            breakout.pctFromPivot(),
                             breakout.pivot() * (1 + criteria.buyRangePct() / 100.0)));
         }
         if (breakout != null && breakout.pctFromPivot() > criteria.buyRangePct()) {
@@ -212,18 +213,25 @@ public final class CanSlimEvaluator {
                     base.pctFromPivot(), base.pivot())
                     : String.format(Locale.ROOT, "%.1f%% under the pivot %.2f", -base.pctFromPivot(), base.pivot());
             return new Decision(CanSlimSignal.WATCH_SETUP, String.format(Locale.ROOT,
-                    "%s, in a %d-session base %.1f%% deep%s; a close above %.2f on %.1fx volume is the breakout",
-                    position, base.sessions(), base.depthPct(), volume, base.pivot(),
-                    criteria.breakoutVolumeRatio()));
+                    "%s, in a %d-session %s %.1f%% deep%s%s; a close above %.2f on %.1fx volume is the breakout",
+                    position, base.sessions(), base.pattern().label(), base.depthPct(), middlePeak(base), volume,
+                    base.pivot(), criteria.breakoutVolumeRatio()));
         }
         if (base != null && base.pctFromPivot() < -criteria.watchWithinPct()) {
             return new Decision(CanSlimSignal.PULLBACK, String.format(Locale.ROOT,
-                    "pulled back %.1f%% under the pivot %.2f, within a %d-session base %.1f%% deep%s; "
+                    "pulled back %.1f%% under the pivot %.2f, within a %d-session %s %.1f%% deep%s%s; "
                             + "within %.0f%% of the pivot it is a setup, and a close above it on %.1fx volume the breakout",
-                    -base.pctFromPivot(), base.pivot(), base.sessions(), base.depthPct(), volume,
+                    -base.pctFromPivot(), base.pivot(), base.sessions(), base.pattern().label(), base.depthPct(),
+                    middlePeak(base), volume,
                     criteria.watchWithinPct(), criteria.breakoutVolumeRatio()));
         }
         return null;
+    }
+
+    /** For a double bottom, where its pivot comes from: the middle peak, under the base's high. */
+    private static String middlePeak(PriceAction.Base base) {
+        return base.pattern() != PriceAction.Pattern.DOUBLE_BOTTOM ? "" : String.format(Locale.ROOT,
+                " (the pivot is the W's middle peak on %s, under the base's high %.2f)", base.pivotDate(), base.high());
     }
 
     private static Double sum(Double a, Double b) {

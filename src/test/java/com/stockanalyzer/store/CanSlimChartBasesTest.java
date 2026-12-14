@@ -2,6 +2,7 @@ package com.stockanalyzer.store;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.stockanalyzer.canslim.BaseMark;
+import com.stockanalyzer.canslim.PriceAction;
 import com.stockanalyzer.store.jdbc.SqliteCanSlimRepository;
 import com.stockanalyzer.store.jdbc.SqliteInstrumentRepository;
 import com.stockanalyzer.util.JsonMapper;
@@ -68,7 +69,7 @@ class CanSlimChartBasesTest {
     }
 
     private BaseMark box(BaseMark.Kind kind, int from, int to, double pivot, double low) {
-        return new BaseMark(kind, days.get(from), days.get(to), pivot, low, to - from + 1);
+        return new BaseMark(kind, days.get(from), days.get(to), pivot, low, to - from + 1, PriceAction.Pattern.BASE, pivot);
     }
 
     @Test

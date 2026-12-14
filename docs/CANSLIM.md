@@ -138,9 +138,27 @@ way a chart reader would: the highest high that nothing since has exceeded, at
 least five weeks (25 sessions) old, whose correction since is no deeper than
 35%. If the 63 sessions before the pivot are available, the stock must have
 risen at least 20% into it; a recent listing without that history still
-qualifies. This covers flat bases, cups and saucers by their shared shape
-without classifying patterns. The pivot used is the base's high, which is
-slightly stricter than O'Neil's handle-high pivot for a cup with handle.
+qualifies. This finds flat bases, cups, saucers and double bottoms by their
+shared shape: a consolidation under a high after a run-up.
+
+**The base's shape.** Each base found is then named, because one shape moves the
+pivot (`canslim.flat.base.*`, `canslim.double.bottom.*`):
+
+| Pattern | What it is | Pivot |
+|---|---|---|
+| **Flat base** | no deeper than 15%, at least five weeks long: a sideways base, usually after a breakout from a deeper one | the base's high |
+| **Double bottom** | a W, at least seven weeks long and deeper than a flat base: a first low, a middle peak that wins back at least 40% of the fall from the base's high, and a second low at least 10 sessions after the first, at or under it (the first no more than 5% above), which has held for at least 5 sessions | the **middle peak**, O'Neil's buy point for the pattern |
+| **Base** | any other base the rules accept: a cup, a saucer, one without a name | the base's high |
+
+O'Neil's double bottom's buy point is the middle peak of the W, under the base's
+high, so a double bottom's breakout is a close through the middle peak on
+breakout volume; reading it at the base's high would flag it late, or not at all.
+A W the stock has already run more than the buy range (5%) past is spent, and the
+base's high is the pivot again. For a cup with handle the pivot is still the base's
+high, which is slightly stricter than O'Neil's handle-high pivot. The signal's
+reason names the pattern, and the buy and setup lists on the dashboard have a
+**Base** column. The box drawn for a base runs from its high, with the high its top,
+whatever its shape; a double bottom's pivot line sits at its middle peak.
 
 **Marking bases on the chart.** The chart on the dashboard draws each base as a box: from the bar of the pivot to the day
 the base ended, between the pivot and the lowest low before that day (the depth the scan reports). It marks the base the
