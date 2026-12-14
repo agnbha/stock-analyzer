@@ -43,12 +43,13 @@ class StockLinksTest {
     }
 
     private static final List<Row> ROWS = List.of(
-            new Row("02-candles-and-calls.json", 20, List.of("CAN SLIM", "Stock Trend", "Company Details")),
-            new Row("04-stock-trend.json", 10, List.of("Candles and Calls", "CAN SLIM", "Company Details")),
+            new Row("02-candles-and-calls.json", 20, List.of("CAN SLIM", "Wedge Pop", "Stock Trend", "Company Details")),
+            new Row("04-stock-trend.json", 10, List.of("Candles and Calls", "CAN SLIM", "Wedge Pop", "Company Details")),
             new Row("06-canslim.json", 20, List.of("Candles and Calls", "Stock Trend", "Company Details",
-                    "Company Announcements")),
+                    "Company Announcements", "Wedge Pop")),
             // Wedge Pop's chart has its results-and-announcements chart (23) straight under it, on the same dates.
-            new Row("13-wedge-pop.json", 23, List.of("Stock Trend", "Company Details", "Company Announcements")));
+            new Row("13-wedge-pop.json", 23, List.of("Stock Trend", "Company Details", "Company Announcements",
+                    "CAN SLIM")));
 
     /** A button named for what it shows of the stock rather than for its page: the page it opens. */
     private static final Map<String, String> PAGE_OF = Map.of("Company Announcements", "Announcements");
@@ -134,7 +135,7 @@ class StockLinksTest {
                 "carrying the page's variables carries the symbol alone");
         Map<String, String> pages = Map.of("Candles and Calls", "stockanalyzer-candles",
                 "Stock Trend", "stockanalyzer-trend", "CAN SLIM", "stockanalyzer-canslim",
-                "Announcements", "stockanalyzer-announcements");
+                "Wedge Pop", "stockanalyzer-wedgepop", "Announcements", "stockanalyzer-announcements");
         List<String> titles = new ArrayList<>();
         for (JsonNode link : dashboard.path("links")) {
             String title = link.path("title").asText();
@@ -144,7 +145,7 @@ class StockLinksTest {
             assertTrue(link.path("includeVars").asBoolean(), title + " takes the symbol along");
             assertFalse(link.path("keepTime").asBoolean(), title + " opens on its own range");
         }
-        assertEquals(List.of("Candles and Calls", "Stock Trend", "CAN SLIM", "Announcements"), titles);
+        assertEquals(List.of("Candles and Calls", "Stock Trend", "CAN SLIM", "Wedge Pop", "Announcements"), titles);
     }
 
     @Test

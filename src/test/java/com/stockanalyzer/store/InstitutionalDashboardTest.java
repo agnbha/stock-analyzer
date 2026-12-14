@@ -204,7 +204,9 @@ class InstitutionalDashboardTest {
 
         assertTrue(page.path("links").get(0).path("url").asText()
                 .startsWith("/d/" + canslim.path("uid").asText() + "/"));
-        assertTrue(page.path("links").get(1).path("url").asText()
+        assertTrue(page.path("links").get(1).path("url").asText().startsWith("/d/stockanalyzer-wedgepop/"),
+                "Wedge Pop beside CAN SLIM");
+        assertTrue(page.path("links").get(2).path("url").asText()
                 .startsWith("/d/" + dashboard("08-markets.json").path("uid").asText() + "/"));
         assertEquals(0, page.path("templating").path("list").size(), "no symbol and no account to pick");
     }

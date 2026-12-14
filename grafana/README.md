@@ -322,13 +322,20 @@ the very first stored session the difference is about a hundred-thousandth of th
 candle's close alone, volume does not enter them; VWAP, which weighs prices by volume, restarts every session.
 
 **The same stock on the other pages.** Under the minute chart, a row of buttons opens the symbol picked on **CAN
-SLIM**, **Stock Trend** and **Company Details**. Stock Trend has the same row under its daily candles (**Candles and
-Calls**, **CAN SLIM**, **Company Details**), and CAN SLIM under its chart of the symbol (**Candles and Calls**,
-**Stock Trend**, **Company Details**, after its own **Daily** and **Weekly**). A button
+SLIM**, **Wedge Pop**, **Stock Trend** and **Company Details**. Stock Trend has the same row under its daily candles
+(**Candles and Calls**, **CAN SLIM**, **Wedge Pop**, **Company Details**), CAN SLIM under its chart of the symbol
+(**Candles and Calls**, **Stock Trend**, **Company Details**, **Company Announcements**, **Wedge Pop**, after its own
+**Daily** and **Weekly**), and Wedge Pop has **CAN SLIM** at the end of its row. A button
 takes the symbol along, and the detector between Candles and Calls and Stock Trend, which both have that box. It does
 not take the time range: each page opens on its own, because today's minutes would be a single candle on a page of
-daily ones. CAN SLIM lists only the stocks in its last scan, and Company Details only the companies whose page has been
-read. Every tracked and every traded stock is in both, but a stock outside them opens as itself with empty panels. On
+daily ones. CAN SLIM and Wedge Pop list their own stocks first (the last scan's, the ones with a signal), then every
+other stock the scans read, so a symbol brought from another page is always in their box; Company Details lists only
+the companies whose page has been read. A stock outside a page's list opens as itself with empty panels.
+
+**CAN SLIM and Wedge Pop at the top.** Every page that links to CAN SLIM at its top links to **Wedge Pop** beside it.
+On a page with a Symbol box (Company Details, Announcements, CAN SLIM, Wedge Pop, Setups) those links, and **Setups**,
+open on the symbol picked; between CAN SLIM and Wedge Pop the Sector box goes along too. From Announcements with
+several symbols or All picked, the page opens on its own first stock. On
 Stock Trend the **CAN SLIM** tile at the top says whether the stock is in that scan before you click.
 
 **Why F&O stocks have no candles after 15:15.** Since 3 August 2026 NSE runs a closing auction for stocks in the F&O
@@ -626,8 +633,8 @@ out, and a filing NSE's feed did not carry. Each read of either feed is logged i
 newest item the feed held, which shows whether reads come often enough.
 
 **Market Watch** — opened from CAN SLIM's and Stock Trend's headers (on the same range), for the state of the market
-as a whole and which way its leadership is turning. Its own header links to CAN SLIM, Liquidity and Float, Bonds and
-Commodities, Institutional Investment and Announcements.
+as a whole and which way its leadership is turning. Its own header links to CAN SLIM, Wedge Pop, Liquidity and Float,
+Bonds and Commodities, Institutional Investment and Announcements.
 
 *The whole market's breadth* comes first: of every listed NSE and BSE equity the nightly scan prices (each company once,
 the main boards; about 2,800), the share that closed above its own 10-, 20-, 50- and 200-day average and the share below
@@ -742,7 +749,7 @@ average volume or more, closing in the upper half of the day.
     - wedge drop: a close under both EMAs;
     - reached the expected top.
 - **The header** links to CAN SLIM, Bonds and Commodities, Institutional Investment, Market Watch, Announcements and
-  Setups.
+  Setups; CAN SLIM and Setups open on the symbol picked.
 - **The chart** draws the stock's candles with each day's volume along the bottom (colored as on CAN SLIM: heaviest and
   lightest of 20 sessions, bull snorts, the highest and lowest of 3 and 12 months, the magenta glow), both EMAs, each wedge as a yellow
   box up to its pop, the pop, the stop, and the **expected top**. The expected top is the high the decline began from (the highest of the 60 sessions before the
@@ -752,8 +759,8 @@ average volume or more, closing in the upper half of the day.
 - **Under the chart**, on the same dates, CAN SLIM's quarterly results and announcements chart: revenue and net profit
   on the day the results came out, and each window of announcements shaded green, red, purple or grey.
 - **The buttons under them**: **Daily** and **Weekly** switch the chart between a candle a day and a candle a week, as on
-  CAN SLIM, keeping the symbol and the time range; the others open the stock on Stock Trend, Company Details and
-  Announcements. A week is drawn at its first session (the first open, the highest high, the lowest low, the last close,
+  CAN SLIM, keeping the symbol and the time range; the others open the stock on Stock Trend, Company Details,
+  Announcements and CAN SLIM. A week is drawn at its first session (the first open, the highest high, the lowest low, the last close,
   the week's volume), with the 10- and 20-day EMAs as they stood at its last session; a wedge covers every week it
   touches, and a pop or a sell marks its week at that day's price. The volume against the 50-day average is a day's
   measure, so the tooltip gives it in Daily only. Clicking a symbol in the lists keeps the choice.

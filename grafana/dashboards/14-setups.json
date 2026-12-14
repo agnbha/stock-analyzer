@@ -21,13 +21,25 @@
       "title": "CAN SLIM",
       "type": "link",
       "icon": "dashboard",
-      "url": "/d/stockanalyzer-canslim/can-slim",
+      "url": "/d/stockanalyzer-canslim/can-slim?${symbol:queryparam}",
       "includeVars": false,
       "keepTime": true,
       "targetBlank": false,
       "asDropdown": false,
       "tags": [],
       "tooltip": "William O'Neil's CAN SLIM: the letters, the buy and sell signals, the bases"
+    },
+    {
+      "title": "Wedge Pop",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/stockanalyzer-wedgepop/wedge-pop?${symbol:queryparam}",
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": "Oliver Kell's Wedge Pop: a bottom popping through its pivot on volume, with its expected top"
     },
     {
       "title": "Bonds and Commodities",
@@ -78,22 +90,10 @@
       "tooltip": "NSE's corporate announcements, with summaries and a green or red mark"
     },
     {
-      "title": "Wedge Pop",
-      "type": "link",
-      "icon": "dashboard",
-      "url": "/d/stockanalyzer-wedgepop/wedge-pop",
-      "includeVars": false,
-      "keepTime": true,
-      "targetBlank": false,
-      "asDropdown": false,
-      "tags": [],
-      "tooltip": "Oliver Kell's Wedge Pop: a bottom popping through its pivot on volume, with its expected top"
-    },
-    {
       "title": "Setups",
       "type": "link",
       "icon": "dashboard",
-      "url": "/d/stockanalyzer-setups/setups",
+      "url": "/d/stockanalyzer-setups/setups?${symbol:queryparam}",
       "includeVars": false,
       "keepTime": true,
       "targetBlank": false,
