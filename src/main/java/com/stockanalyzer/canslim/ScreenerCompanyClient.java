@@ -9,8 +9,12 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.YearMonth;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Reads fundamentals from screener.in's public company pages. No account is
@@ -27,10 +31,18 @@ public final class ScreenerCompanyClient implements CompanyFundamentalsClient {
 
     private static final Logger log = LoggerFactory.getLogger(ScreenerCompanyClient.class);
 
+    /**
+     * A consolidated page whose latest results are older than this many months is taken for one the company has
+     * stopped filing (it last had a subsidiary years ago), and the standalone page is read as well. Nine months
+     * leaves room for a quarter filed late.
+     */
+    static final int STALE_AFTER_MONTHS = 9;
+
     private final HttpClient httpClient;
     private final String baseUrl;
     private final long minIntervalMillis;
     private final long rateLimitBackoffMillis;
+    private final Clock clock;
     private long lastRequestAt;
 
     /**
@@ -42,6 +54,12 @@ public final class ScreenerCompanyClient implements CompanyFundamentalsClient {
      */
     public ScreenerCompanyClient(HttpClient httpClient, String baseUrl, long minIntervalMillis,
                                  long rateLimitBackoffMillis) {
+        this(httpClient, baseUrl, minIntervalMillis, rateLimitBackoffMillis, Clock.systemUTC());
+    }
+
+    ScreenerCompanyClient(HttpClient httpClient, String baseUrl, long minIntervalMillis, long rateLimitBackoffMillis,
+                          Clock clock) {
+        this.clock = clock;
         this.httpClient = httpClient;
         this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
         this.minIntervalMillis = minIntervalMillis;
@@ -50,45 +68,69 @@ public final class ScreenerCompanyClient implements CompanyFundamentalsClient {
 
     /**
      * The consolidated statements first, as screener does for any company that
-     * has them, then the standalone ones for a company that does not.
+     * has them, then the standalone ones for a company that does not, or whose
+     * consolidated ones stopped years ago ({@link #STALE_AFTER_MONTHS}).
      */
     @Override
     public Optional<CompanyFundamentals> fetch(String symbol) {
-        String encoded = URLEncoder.encode(symbol, StandardCharsets.UTF_8);
-        for (String path : new String[]{"/company/" + encoded + "/consolidated/", "/company/" + encoded + "/"}) {
-            String html = get(baseUrl + path, symbol);
-            if (html == null) {
-                continue;
-            }
-            CompanyFundamentals fundamentals = ScreenerCompanyParser.fundamentals(html);
-            if (fundamentals.ratios().containsKey(ScreenerRatios.QTR_PROFIT_GROWTH)
-                    || fundamentals.ratios().containsKey(ScreenerRatios.PROFIT_GROWTH_3Y)) {
-                return Optional.of(fundamentals);
-            }
-            log.debug("{}{} carried no growth figures", symbol, path);
-        }
-        return Optional.empty();
+        return latest(symbol, ScreenerCompanyParser::fundamentals,
+                fundamentals -> fundamentals.ratios().containsKey(ScreenerRatios.QTR_PROFIT_GROWTH)
+                        || fundamentals.ratios().containsKey(ScreenerRatios.PROFIT_GROWTH_3Y),
+                CompanyFundamentals::resultsQuarter, "growth figures");
     }
 
     /**
      * The company profile from the same pages: consolidated first, then standalone. A page that has the
-     * company but nothing in it (an ETF) is skipped like a missing one.
+     * company but nothing in it (an ETF) is skipped like a missing one, and a consolidated page whose results
+     * stopped years ago gives way to a standalone one with later results.
      */
     @Override
     public Optional<CompanyProfile> fetchProfile(String symbol) {
+        return latest(symbol, ScreenerCompanyParser::profile, profile -> !profile.isEmpty(),
+                CompanyProfile::resultsQuarter, "profile figures");
+    }
+
+    /**
+     * The consolidated page's reading when it has the figures and recent results; otherwise the standalone page's
+     * too, keeping whichever has the later results (the consolidated on a tie). A company that stopped filing
+     * consolidated results, its subsidiary sold or merged years ago, keeps that old page on screener.in: read alone, it
+     * would show results from years back.
+     */
+    private <T> Optional<T> latest(String symbol, Function<String, T> parse, Predicate<T> usable,
+                                   Function<T, YearMonth> quarterOf, String figures) {
         String encoded = URLEncoder.encode(symbol, StandardCharsets.UTF_8);
+        T kept = null;
         for (String path : new String[]{"/company/" + encoded + "/consolidated/", "/company/" + encoded + "/"}) {
             String html = get(baseUrl + path, symbol);
             if (html == null) {
                 continue;
             }
-            CompanyProfile profile = ScreenerCompanyParser.profile(html);
-            if (!profile.isEmpty()) {
-                return Optional.of(profile);
+            T found = parse.apply(html);
+            if (!usable.test(found)) {
+                log.debug("{}{} carried no {}", symbol, path, figures);
+                continue;
             }
-            log.debug("{}{} carried no profile figures", symbol, path);
+            if (kept == null) {
+                kept = found;
+            } else if (later(quarterOf.apply(found), quarterOf.apply(kept))) {
+                log.info("{}: screener.in's consolidated results end at {}; the standalone ones, to {}, are kept",
+                        symbol, quarterOf.apply(kept), quarterOf.apply(found));
+                kept = found;
+            }
+            if (!stale(quarterOf.apply(kept))) {
+                break;
+            }
         }
-        return Optional.empty();
+        return Optional.ofNullable(kept);
+    }
+
+    /** Results older than {@link #STALE_AFTER_MONTHS}, or none at all. */
+    boolean stale(YearMonth resultsQuarter) {
+        return resultsQuarter == null || resultsQuarter.isBefore(YearMonth.now(clock).minusMonths(STALE_AFTER_MONTHS));
+    }
+
+    private static boolean later(YearMonth candidate, YearMonth kept) {
+        return candidate != null && (kept == null || candidate.isAfter(kept));
     }
 
     /**
