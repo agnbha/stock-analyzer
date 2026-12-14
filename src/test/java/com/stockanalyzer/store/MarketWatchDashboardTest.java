@@ -928,7 +928,8 @@ class MarketWatchDashboardTest {
         List<String> back = StreamSupport.stream(root.path("links").spliterator(), false)
                 .map(link -> link.path("url").asText()).toList();
         // No Stock Trend: nothing on this page picks a stock for it to open.
-        assertEquals(List.of("/d/stockanalyzer-canslim/can-slim", "/d/stockanalyzer-liquidity/liquidity-and-float",
+        assertEquals(List.of("/d/stockanalyzer-canslim/can-slim", "/d/stockanalyzer-wedgepop/wedge-pop",
+                "/d/stockanalyzer-liquidity/liquidity-and-float",
                 "/d/stockanalyzer-markets/bonds-and-commodities",
                 "/d/stockanalyzer-institutional/institutional-investment",
                 "/d/stockanalyzer-announcements/announcements"), back);
