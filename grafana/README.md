@@ -583,8 +583,9 @@ exchange's line on it, a link to the document, and a green or red mark. It opens
 Boxes at the top narrow it by **sector** (the 22, as on CAN SLIM), **symbol** (every stock the database holds, and any
 other company that has filed, in the sectors picked: one with nothing filed in the range shows an empty list, so a link
 from another page always lands on the company it names; first after *All*, **CAN SLIM symbols** picks every stock on
-CAN SLIM's buy-signal, strong-chart and ended-rally lists after its last scan, and any symbol picked beside it is
-added), **subject** (NSE's, such as *Bagging/Receiving of orders/contracts*; a BSE filing takes the one its headline
+CAN SLIM's buy-signal, strong-chart and ended-rally lists after its last scan, and **Wedge Pop symbols** under it
+every stock on Wedge Pop's three lists (buy range, near the pivot and pulled back; popped in the last 10 sessions; sell
+signals of the last 5); any symbol picked beside either is added), **subject** (NSE's, such as *Bagging/Receiving of orders/contracts*; a BSE filing takes the one its headline
 names) and **impact**. Above the list, the counts for the range picked and a bar a day, stacked green, red
 and grey. The header also opens **Bonds and Commodities**, **Institutional Investment** and **Market Watch**, each on
 its own range.

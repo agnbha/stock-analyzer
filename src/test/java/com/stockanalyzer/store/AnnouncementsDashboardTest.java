@@ -26,6 +26,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
+import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -52,6 +53,8 @@ class AnnouncementsDashboardTest {
     private static final String ALL_SECTORS = "'Chemicals','Financial Services','Unclassified'";
     /** The Symbol box's choice, first after All, for every stock on CAN SLIM's lists. */
     private static final String CAN_SLIM = "'CAN SLIM symbols'";
+    /** The choice after it, for every stock on Wedge Pop's lists. */
+    private static final String WEDGE_POP = "'Wedge Pop symbols'";
 
     @TempDir
     Path directory;
@@ -199,9 +202,10 @@ class AnnouncementsDashboardTest {
                     box + ": All is one word, not 2,000 names, and quoted, since Grafana puts it in as written");
         }
         assertEquals("Unclassified", select(variables.get("sector").path("query").asText()).getLast());
-        assertEquals(List.of("CAN SLIM symbols", "ACME"), select(variables.get("symbol").path("query").asText()
-                .replace("${sector:sqlstring}", "'Chemicals'")), "CAN SLIM's choice whatever the sectors, ahead of the names");
-        assertEquals(List.of("CAN SLIM symbols", "ACME", "BOLT", "CRANE", "DELTA", "EMBER"),
+        assertEquals(List.of("CAN SLIM symbols", "Wedge Pop symbols", "ACME"), select(variables.get("symbol").path("query")
+                .asText().replace("${sector:sqlstring}", "'Chemicals'")),
+                "CAN SLIM's and Wedge Pop's choices whatever the sectors, ahead of the names");
+        assertEquals(List.of("CAN SLIM symbols", "Wedge Pop symbols", "ACME", "BOLT", "CRANE", "DELTA", "EMBER"),
                 select(variables.get("symbol").path("query").asText().replace("${sector:sqlstring}", ALL_SECTORS)),
                 "every stock held, filed or not, and a company that filed without being held: Grafana drops a symbol a "
                         + "link brings that is not among the box's choices and shows All instead");
@@ -271,6 +275,77 @@ class AnnouncementsDashboardTest {
     }
 
     /** Every symbol on the CAN SLIM page's buy, strong-chart and ended-rally lists, by those panels' own queries. */
+    @Test
+    @DisplayName("Wedge Pop symbols: the stocks on Wedge Pop's three lists after its last scan, in the sectors picked, with any picked beside it")
+    void wedgePopSymbols() throws IOException {
+        SqliteInstrumentRepository instruments = new SqliteInstrumentRepository(database);
+        Map<String, String> signals = new LinkedHashMap<>();
+        signals.put("BREAKER", "BUY_RANGE");
+        signals.put("INZONE", "NEAR_PIVOT");
+        signals.put("SLUMP", "PULLBACK");
+        signals.put("RUNNER", "IN_TREND");      // popped within 10 sessions: on the popped list
+        signals.put("STOPPED", "SELL_FAILED");
+        signals.put("DROPPED", "SELL_WEDGE_DROP");
+        signals.put("TOPPED", "SELL_TOP");
+        signals.put("OLDPOP", "IN_TREND");      // popped longer ago: on no list
+        signals.put("ENDED", "POP_ENDED");      // on no list
+        Map<String, Long> ids = new LinkedHashMap<>();
+        signals.keySet().forEach(symbol -> ids.put(symbol, instruments.findOrCreate(symbol, "NSE", "CASH")));
+        database.inTransaction(connection -> {
+            try (Statement s = connection.createStatement()) {
+                s.executeUpdate("INSERT INTO wedge_pop_run (id, run_at, as_of, scanned) VALUES (1, 1794000000, '"
+                        + DAY + "', 10)");
+            }
+            try (PreparedStatement insert = connection.prepareStatement("""
+                    INSERT INTO wedge_pop_signal (run_id, instrument_id, signal, recent_pop, as_of, close, reason)
+                    VALUES (1, ?, ?, ?, ?, 100, 'x')""")) {
+                for (Map.Entry<String, String> stock : signals.entrySet()) {
+                    insert.setLong(1, ids.get(stock.getKey()));
+                    insert.setString(2, stock.getValue());
+                    insert.setInt(3, stock.getKey().equals("RUNNER") || stock.getKey().equals("BREAKER") ? 1 : 0);
+                    insert.setString(4, DAY.toString());
+                    insert.executeUpdate();
+                }
+            }
+        });
+        AnnouncementMarker marker = new AnnouncementMarker();
+        List<Marked> filings = new ArrayList<>();
+        int id = 300;
+        for (String symbol : signals.keySet()) {
+            Announcement a = filing(String.valueOf(id++), symbol, DAY, 8, "Press Release", symbol + " Ltd said a thing.", null);
+            filings.add(new Marked(a, marker.mark(a.category(), a.text())));
+        }
+        new SqliteAnnouncementRepository(database).save(filings, 2);
+
+        Set<String> lists = wedgePopLists();
+        assertEquals(new TreeSet<>(List.of("BREAKER", "INZONE", "SLUMP", "RUNNER", "STOPPED", "DROPPED", "TOPPED")), lists,
+                "the Wedge Pop page's own three queries");
+        assertEquals(lists, new TreeSet<>(column(rows(4, ALL_SECTORS, WEDGE_POP, ALL, ALL), "Symbol")),
+                "the same stocks as the Wedge Pop page lists, read by its own queries, so the two cannot drift apart");
+        Set<String> withBolt = new TreeSet<>(lists);
+        withBolt.add("BOLT");
+        assertEquals(withBolt, new TreeSet<>(column(rows(4, ALL_SECTORS, WEDGE_POP + ",'BOLT'", ALL, ALL), "Symbol")),
+                "a symbol picked beside it is added");
+        assertEquals(List.of(), column(rows(4, "'Chemicals'", WEDGE_POP, ALL, ALL), "Symbol"),
+                "the Sector box still narrows it");
+        assertEquals(lists.size(), ((Number) rows(2, ALL_SECTORS, WEDGE_POP, ALL, ALL).getFirst().get("Announcements"))
+                .intValue(), "the counts are of the same filings");
+    }
+
+    private Set<String> wedgePopLists() throws IOException {
+        Set<String> listed = new TreeSet<>();
+        int panels = 0;
+        for (JsonNode panel : dashboard("13-wedge-pop.json").path("panels")) {
+            if (List.of(10, 11, 12).contains(panel.path("id").asInt())) {
+                panels++;
+                listed.addAll(select(panel.path("targets").get(0).path("queryText").asText()
+                        .replace("${sector:sqlstring}", ALL_SECTORS)));
+            }
+        }
+        assertEquals(3, panels);
+        return listed;
+    }
+
     private Set<String> canSlimLists() throws IOException {
         Set<String> listed = new TreeSet<>();
         int panels = 0;
