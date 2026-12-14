@@ -283,6 +283,16 @@ public final class AppConfig {
         return get("alerts.desktop.min-severity", "NOTABLE").trim().toUpperCase();
     }
 
+    /** terminal-notifier, whose banner opens {@link #alertDesktopLink()} when clicked; blank for osascript's. */
+    public String alertDesktopNotifier() {
+        return get("alerts.desktop.notifier", "/opt/homebrew/bin/terminal-notifier");
+    }
+
+    /** The page a clicked banner opens, the alert's stock charted on it. */
+    public String alertDesktopLink() {
+        return get("alerts.desktop.link", "http://127.0.0.1:3000/d/stockanalyzer-setups/setups?orgId=1");
+    }
+
     public String alertFilePath() {
         return get("alerts.file.path", "data/alerts.jsonl");
     }
