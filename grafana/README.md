@@ -332,6 +332,13 @@ daily ones. CAN SLIM and Wedge Pop list their own stocks first (the last scan's,
 other stock the scans read, so a symbol brought from another page is always in their box; Company Details lists only
 the companies whose page has been read. A stock outside a page's list opens as itself with empty panels.
 
+**Change since the last close.** Hovering a candle on any daily or weekly chart (Stock Trend, CAN SLIM, Wedge Pop,
+Setups, and Candles and Calls' weekly candles) shows **Change since last close**: how far that candle closed from the
+close of the one before it, the previous session's or, in weekly candles, the previous week's, in %. The value is green
+when the close rose, red when it fell (with its minus sign) and grey when it did not move; Grafana has no way to put a
+plus sign on a number, so the color carries the direction. The first candle drawn has one too: the close before it is
+read before the range is cut. The minute candles on Candles and Calls do not have it.
+
 **CAN SLIM and Wedge Pop at the top.** Every page that links to CAN SLIM at its top links to **Wedge Pop** beside it.
 On a page with a Symbol box (Company Details, Announcements, CAN SLIM, Wedge Pop, Setups) those links, and **Setups**,
 open on the symbol picked; between CAN SLIM and Wedge Pop the Sector box goes along too. From Announcements with

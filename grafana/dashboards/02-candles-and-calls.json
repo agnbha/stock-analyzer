@@ -1929,8 +1929,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "WITH sessions AS (\n  -- Minute-derived sessions where there are some; the daily bar for a session that has none. This symbol only, in\n  -- each branch: over the whole market's daily bars the query would take over a second.\n  SELECT t.session_date AS session_date, t.first_candle_ts AS ts_epoch,\n         t.open AS open, t.high AS high, t.low AS low, t.close AS close, t.volume AS volume\n  FROM trading_day t JOIN instrument i ON i.id = t.instrument_id\n  WHERE i.symbol = '$symbol'\n  UNION ALL\n  SELECT d.session_date, d.ts_epoch, d.open, d.high, d.low, d.close, d.volume\n  FROM daily_bar d JOIN instrument i ON i.id = d.instrument_id\n  WHERE i.symbol = '$symbol'\n    AND NOT EXISTS (SELECT 1 FROM trading_day t\n                    WHERE t.instrument_id = d.instrument_id AND t.session_date = d.session_date)),\nranked AS (\n  SELECT strftime('%Y-%W', session_date) AS week, session_date, ts_epoch, open, high, low, close, volume,\n         ROW_NUMBER() OVER (PARTITION BY strftime('%Y-%W', session_date) ORDER BY session_date)      AS first_in_week,\n         ROW_NUMBER() OVER (PARTITION BY strftime('%Y-%W', session_date) ORDER BY session_date DESC) AS last_in_week\n  FROM sessions),\nw AS (\n  SELECT week,\n         MIN(session_date)                                AS session_date,\n         MIN(ts_epoch)                                    AS ts_epoch,\n         MAX(CASE WHEN first_in_week = 1 THEN open END)   AS open,\n         MAX(high)                                        AS high,\n         MIN(low)                                         AS low,\n         MAX(CASE WHEN last_in_week = 1 THEN close END)   AS close,\n         SUM(volume)                                      AS volume\n  FROM ranked GROUP BY week)\nSELECT w.ts_epoch AS time,\n       w.open  AS open,\n       w.high  AS high,\n       w.low   AS low,\n       w.close AS close,\n       w.volume AS volume,\n       b.price AS \"Buy\",\n       s.price AS \"Sell\"\nFROM w\nLEFT JOIN (SELECT strftime('%Y-%W', session_date) AS week, AVG(price) AS price\n             FROM v_trade_markers WHERE side = 'BUY' AND symbol = '$symbol' AND profile IN (${profile:sqlstring}) GROUP BY week) b\n       ON b.week = w.week\nLEFT JOIN (SELECT strftime('%Y-%W', session_date) AS week, AVG(price) AS price\n             FROM v_trade_markers WHERE side = 'SELL' AND symbol = '$symbol' AND profile IN (${profile:sqlstring}) GROUP BY week) s\n       ON s.week = w.week\nWHERE w.session_date >= date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes', '-6 days')\nORDER BY w.session_date",
-          "queryText": "WITH sessions AS (\n  -- Minute-derived sessions where there are some; the daily bar for a session that has none. This symbol only, in\n  -- each branch: over the whole market's daily bars the query would take over a second.\n  SELECT t.session_date AS session_date, t.first_candle_ts AS ts_epoch,\n         t.open AS open, t.high AS high, t.low AS low, t.close AS close, t.volume AS volume\n  FROM trading_day t JOIN instrument i ON i.id = t.instrument_id\n  WHERE i.symbol = '$symbol'\n  UNION ALL\n  SELECT d.session_date, d.ts_epoch, d.open, d.high, d.low, d.close, d.volume\n  FROM daily_bar d JOIN instrument i ON i.id = d.instrument_id\n  WHERE i.symbol = '$symbol'\n    AND NOT EXISTS (SELECT 1 FROM trading_day t\n                    WHERE t.instrument_id = d.instrument_id AND t.session_date = d.session_date)),\nranked AS (\n  SELECT strftime('%Y-%W', session_date) AS week, session_date, ts_epoch, open, high, low, close, volume,\n         ROW_NUMBER() OVER (PARTITION BY strftime('%Y-%W', session_date) ORDER BY session_date)      AS first_in_week,\n         ROW_NUMBER() OVER (PARTITION BY strftime('%Y-%W', session_date) ORDER BY session_date DESC) AS last_in_week\n  FROM sessions),\nw AS (\n  SELECT week,\n         MIN(session_date)                                AS session_date,\n         MIN(ts_epoch)                                    AS ts_epoch,\n         MAX(CASE WHEN first_in_week = 1 THEN open END)   AS open,\n         MAX(high)                                        AS high,\n         MIN(low)                                         AS low,\n         MAX(CASE WHEN last_in_week = 1 THEN close END)   AS close,\n         SUM(volume)                                      AS volume\n  FROM ranked GROUP BY week)\nSELECT w.ts_epoch AS time,\n       w.open  AS open,\n       w.high  AS high,\n       w.low   AS low,\n       w.close AS close,\n       w.volume AS volume,\n       b.price AS \"Buy\",\n       s.price AS \"Sell\"\nFROM w\nLEFT JOIN (SELECT strftime('%Y-%W', session_date) AS week, AVG(price) AS price\n             FROM v_trade_markers WHERE side = 'BUY' AND symbol = '$symbol' AND profile IN (${profile:sqlstring}) GROUP BY week) b\n       ON b.week = w.week\nLEFT JOIN (SELECT strftime('%Y-%W', session_date) AS week, AVG(price) AS price\n             FROM v_trade_markers WHERE side = 'SELL' AND symbol = '$symbol' AND profile IN (${profile:sqlstring}) GROUP BY week) s\n       ON s.week = w.week\nWHERE w.session_date >= date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes', '-6 days')\nORDER BY w.session_date",
+          "rawQueryText": "WITH sessions AS (\n  -- Minute-derived sessions where there are some; the daily bar for a session that has none. This symbol only, in\n  -- each branch: over the whole market's daily bars the query would take over a second.\n  SELECT t.session_date AS session_date, t.first_candle_ts AS ts_epoch,\n         t.open AS open, t.high AS high, t.low AS low, t.close AS close, t.volume AS volume\n  FROM trading_day t JOIN instrument i ON i.id = t.instrument_id\n  WHERE i.symbol = '$symbol'\n  UNION ALL\n  SELECT d.session_date, d.ts_epoch, d.open, d.high, d.low, d.close, d.volume\n  FROM daily_bar d JOIN instrument i ON i.id = d.instrument_id\n  WHERE i.symbol = '$symbol'\n    AND NOT EXISTS (SELECT 1 FROM trading_day t\n                    WHERE t.instrument_id = d.instrument_id AND t.session_date = d.session_date)),\nranked AS (\n  SELECT strftime('%Y-%W', session_date) AS week, session_date, ts_epoch, open, high, low, close, volume,\n         ROW_NUMBER() OVER (PARTITION BY strftime('%Y-%W', session_date) ORDER BY session_date)      AS first_in_week,\n         ROW_NUMBER() OVER (PARTITION BY strftime('%Y-%W', session_date) ORDER BY session_date DESC) AS last_in_week\n  FROM sessions),\nw AS (\n  SELECT week,\n         MIN(session_date)                                AS session_date,\n         MIN(ts_epoch)                                    AS ts_epoch,\n         MAX(CASE WHEN first_in_week = 1 THEN open END)   AS open,\n         MAX(high)                                        AS high,\n         MIN(low)                                         AS low,\n         MAX(CASE WHEN last_in_week = 1 THEN close END)   AS close,\n         SUM(volume)                                      AS volume\n  FROM ranked GROUP BY week),\nchanges AS (\n  SELECT week, LAG(close) OVER (ORDER BY session_date) AS previous_close FROM w)\nSELECT w.ts_epoch AS time,\n       w.open  AS open,\n       w.high  AS high,\n       w.low   AS low,\n       w.close AS close,\n       w.volume AS volume,\n       b.price AS \"Buy\",\n       s.price AS \"Sell\",\n       ROUND(100.0 * (w.close - c.previous_close) / c.previous_close, 2) AS \"Change since last close\"\nFROM w\nJOIN changes c ON c.week = w.week\nLEFT JOIN (SELECT strftime('%Y-%W', session_date) AS week, AVG(price) AS price\n             FROM v_trade_markers WHERE side = 'BUY' AND symbol = '$symbol' AND profile IN (${profile:sqlstring}) GROUP BY week) b\n       ON b.week = w.week\nLEFT JOIN (SELECT strftime('%Y-%W', session_date) AS week, AVG(price) AS price\n             FROM v_trade_markers WHERE side = 'SELL' AND symbol = '$symbol' AND profile IN (${profile:sqlstring}) GROUP BY week) s\n       ON s.week = w.week\nWHERE w.session_date >= date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes', '-6 days')\nORDER BY w.session_date",
+          "queryText": "WITH sessions AS (\n  -- Minute-derived sessions where there are some; the daily bar for a session that has none. This symbol only, in\n  -- each branch: over the whole market's daily bars the query would take over a second.\n  SELECT t.session_date AS session_date, t.first_candle_ts AS ts_epoch,\n         t.open AS open, t.high AS high, t.low AS low, t.close AS close, t.volume AS volume\n  FROM trading_day t JOIN instrument i ON i.id = t.instrument_id\n  WHERE i.symbol = '$symbol'\n  UNION ALL\n  SELECT d.session_date, d.ts_epoch, d.open, d.high, d.low, d.close, d.volume\n  FROM daily_bar d JOIN instrument i ON i.id = d.instrument_id\n  WHERE i.symbol = '$symbol'\n    AND NOT EXISTS (SELECT 1 FROM trading_day t\n                    WHERE t.instrument_id = d.instrument_id AND t.session_date = d.session_date)),\nranked AS (\n  SELECT strftime('%Y-%W', session_date) AS week, session_date, ts_epoch, open, high, low, close, volume,\n         ROW_NUMBER() OVER (PARTITION BY strftime('%Y-%W', session_date) ORDER BY session_date)      AS first_in_week,\n         ROW_NUMBER() OVER (PARTITION BY strftime('%Y-%W', session_date) ORDER BY session_date DESC) AS last_in_week\n  FROM sessions),\nw AS (\n  SELECT week,\n         MIN(session_date)                                AS session_date,\n         MIN(ts_epoch)                                    AS ts_epoch,\n         MAX(CASE WHEN first_in_week = 1 THEN open END)   AS open,\n         MAX(high)                                        AS high,\n         MIN(low)                                         AS low,\n         MAX(CASE WHEN last_in_week = 1 THEN close END)   AS close,\n         SUM(volume)                                      AS volume\n  FROM ranked GROUP BY week),\nchanges AS (\n  SELECT week, LAG(close) OVER (ORDER BY session_date) AS previous_close FROM w)\nSELECT w.ts_epoch AS time,\n       w.open  AS open,\n       w.high  AS high,\n       w.low   AS low,\n       w.close AS close,\n       w.volume AS volume,\n       b.price AS \"Buy\",\n       s.price AS \"Sell\",\n       ROUND(100.0 * (w.close - c.previous_close) / c.previous_close, 2) AS \"Change since last close\"\nFROM w\nJOIN changes c ON c.week = w.week\nLEFT JOIN (SELECT strftime('%Y-%W', session_date) AS week, AVG(price) AS price\n             FROM v_trade_markers WHERE side = 'BUY' AND symbol = '$symbol' AND profile IN (${profile:sqlstring}) GROUP BY week) b\n       ON b.week = w.week\nLEFT JOIN (SELECT strftime('%Y-%W', session_date) AS week, AVG(price) AS price\n             FROM v_trade_markers WHERE side = 'SELL' AND symbol = '$symbol' AND profile IN (${profile:sqlstring}) GROUP BY week) s\n       ON s.week = w.week\nWHERE w.session_date >= date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes', '-6 days')\nORDER BY w.session_date",
           "timeColumns": [
             "time"
           ]
@@ -2034,6 +2034,88 @@
               {
                 "id": "decimals",
                 "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Change since last close"
+            },
+            "properties": [
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "min",
+                "value": -1000000
+              },
+              {
+                "id": "max",
+                "value": 1000000
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "#8e8e8e",
+                      "value": -0.005
+                    },
+                    {
+                      "color": "green",
+                      "value": 0.005
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "description",
+                "value": "How far this candle closed from the close of the one before it (the previous session, or in weekly candles the previous week), in %: green up, red down."
               }
             ]
           }
