@@ -278,6 +278,19 @@ public final class AppConfig {
         return Integer.parseInt(get("watchlist.top", "5"));
     }
 
+    /**
+     * The Watchlist page's file, which Grafana writes when a stock is ticked (grafana/run-local.sh makes it); relative
+     * paths are read from where the command runs, like {@code db.url}.
+     */
+    public String watchlistDbPath() {
+        return get("watchlist.db.path", "data/watchlist/watchlist.db");
+    }
+
+    /** Whether the market-day daemon sends an alert for a Watchlist stock that opens with a gap. */
+    public boolean watchlistGapAlerts() {
+        return Boolean.parseBoolean(get("watchlist.gap.alerts", "true"));
+    }
+
     /** The least severe alert that becomes a desktop notification: INFO, NOTABLE or URGENT. */
     public String alertDesktopMinSeverity() {
         return get("alerts.desktop.min-severity", "NOTABLE").trim().toUpperCase();
