@@ -209,7 +209,7 @@ class SetupsDashboardTest {
     }
 
     @Test
-    @DisplayName("MDT: the close over its six-month average, now and one, two and three months back; blank across a split or without six months")
+    @DisplayName("MDT: the close over its six-month average, now and one, two and three months back; TI90: the last week's average over the last three months'; blank across a split or without the months")
     void momentum() {
         // ALPHA climbs a rupee a session from 100; BETA halves on its 151st session (a split); GAMMA has 100 sessions.
         closes("ALPHA", 200, i -> 100.0 + i);
@@ -224,15 +224,23 @@ class SetupsDashboardTest {
         assertEquals(278 / 215.5, (Double) alpha.get("MDT30"), 1e-12, "21 sessions back");
         assertEquals(257 / 194.5, (Double) alpha.get("MDT60"), 1e-12, "42 sessions back");
         assertEquals(236 / 173.5, (Double) alpha.get("MDT90"), 1e-12, "63 sessions back");
+        assertEquals(296 / 268.0, (Double) alpha.get("TI90"), 1e-12, "sessions 193-199 average 296, 137-199 average 268");
 
         Map<String, Object> beta = bySymbol.get("BETA");
         assertNull(beta.get("MDT"), "the split is inside the last six months");
         assertNull(beta.get("MDT30"));
         assertNull(beta.get("MDT60"));
         assertEquals(1.0, (Double) beta.get("MDT90"), 1e-12, "three months back the six months were before the split");
+        assertNull(beta.get("TI90"), "the split is inside the last three months");
+        closes("DELTA", 200, i -> i < 130 ? 100.0 : 50.0);
+        Map<String, Object> delta = rows(sql(panel(4).path("targets").get(0), ALL, "2")).stream()
+                .filter(row -> "DELTA".equals(row.get("Symbol"))).findFirst().orElseThrow();
+        assertNull(delta.get("MDT"), "its split is inside the six months");
+        assertEquals(1.0, (Double) delta.get("TI90"), 1e-12, "but before the three: 137-199 all at 50");
 
         Map<String, Object> gamma = bySymbol.get("GAMMA");
         assertNull(gamma.get("MDT"), "under six months of closes");
+        assertEquals(1.0, (Double) gamma.get("TI90"), 1e-12, "three months are enough for TI90");
         assertNull(bySymbol.get("ZETA").get("MDT"), "no closes at all");
     }
 
