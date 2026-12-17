@@ -265,6 +265,20 @@ class SetupsDashboardTest {
     }
 
     @Test
+    @DisplayName("Setups and the Watchlist offer CAN SLIM's time ranges, 7 days to 2 years, and open on 6 months")
+    void timeRanges() throws IOException {
+        JsonNode canSlim = JsonMapper.INSTANCE.readTree(Files.readString(Path.of("grafana", "dashboards", "06-canslim.json")));
+        JsonNode watchlist = JsonMapper.INSTANCE.readTree(Files.readString(Path.of("grafana", "dashboards", "05-watchlist.json")));
+        for (JsonNode page : List.of(root, watchlist)) {
+            assertEquals(canSlim.path("timepicker").path("quick_ranges"), page.path("timepicker").path("quick_ranges"),
+                    page.path("title").asText());
+            assertEquals("now-7d", page.path("timepicker").path("quick_ranges").get(0).path("from").asText());
+            assertEquals("now-6M", page.path("time").path("from").asText(), page.path("title").asText());
+            assertEquals("now", page.path("time").path("to").asText());
+        }
+    }
+
+    @Test
     @DisplayName("the chart draws only the overlays chosen, and the hidden pattern drops the rest from its legend")
     void overlays() {
         List<Map<String, Object>> bars = new ArrayList<>();

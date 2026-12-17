@@ -778,10 +778,11 @@ The description of the pattern gives no numbers; the 5%, 1.4x and the rest are t
 `application.properties`).
 
 **Setups** — opened from CAN SLIM's and Wedge Pop's headers (on the same range): the two scans' setups side by side,
-and one chart to look at a stock with both.
+and one chart to look at a stock with both. It opens on the last 6 months, and its time picker offers CAN SLIM's
+ranges, 7 days to 2 years (the Watchlist's the same).
 
-- **The chart** draws up to the last two years of daily candles (the time range; the bars held reach back about that
-  far), with each day's volume along the bottom colored as on CAN SLIM. **Show on the chart** picks what else is drawn:
+- **The chart** draws the daily candles of the time range (6 months unless another is picked; up to two years, as far
+  back as the bars held reach), with each day's volume along the bottom colored as on CAN SLIM. **Show on the chart** picks what else is drawn:
   - the 10-, 20-, 50- and 200-day EMAs (red, blue, purple, orange), each once there are as many bars as its length;
   - CAN SLIM's bases (light blue boxes);
   - Wedge Pop's wedges (light yellow boxes);
