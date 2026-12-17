@@ -34,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SetupsDashboardTest {
 
     private static final Path DASHBOARD = Path.of("grafana", "dashboards", "14-setups.json");
-    private static final String ALL = "'EMA 10','EMA 20','EMA 50','EMA 200','CAN SLIM bases','Wedge Pop wedges'";
+    private static final String ALL = "'EMA 10','EMA 20','EMA 50','EMA 200','CAN SLIM bases','Wedge Pop wedges','CAN SLIM pivot','Wedge Pop pivot'";
 
     @TempDir
     Path directory;
@@ -139,7 +139,7 @@ class SetupsDashboardTest {
         if (query.has("queryText")) {
             assertEquals(raw, query.path("queryText").asText());
         }
-        String sql = raw.replace("${overlays:sqlstring}", overlays).replace("${near}", near)
+        String sql = raw.replace("${overlays:sqlstring}", overlays).replace("${near}", near).replace("${watched:sqlstring}", "'-'")
                 .replace("$frame", "daily").replace("$symbol", "ALPHA").replace("$__from/1000", "0").replace("$__to/1000", "9999999999");
         assertFalse(sql.contains("$"), sql);
         return sql;
@@ -240,7 +240,7 @@ class SetupsDashboardTest {
         assertEquals(2, hidden.path("hide").asInt(), "a variable the page works out, not a box");
         assertEquals("^$", rows(sql(hidden, ALL, "2")).getFirst().values().iterator().next(), "all chosen: none dropped");
         String pattern = (String) rows(sql(hidden, "'EMA 10','Wedge Pop wedges'", "2")).getFirst().values().iterator().next();
-        assertEquals("^(EMA 20|EMA 50|EMA 200|CAN SLIM base.*)$", pattern);
+        assertEquals("^(EMA 20|EMA 50|EMA 200|CAN SLIM base.*|CAN SLIM pivot.*|Wedge Pop pivot.*)$", pattern);
         assertEquals("$hidden_series", panel(1).path("transformations").get(0).path("options").path("exclude")
                 .path("pattern").asText());
 
@@ -255,7 +255,10 @@ class SetupsDashboardTest {
         }
         assertEquals(List.of("EMA 10", "EMA 20", "EMA 50", "EMA 200", "CAN SLIM base: the pivot", "CAN SLIM base: the low",
                 "CAN SLIM base 2: the pivot", "CAN SLIM base 2: the low", "Wedge Pop wedge: the pivot",
-                "Wedge Pop wedge: the low"), dropped);
+                "Wedge Pop wedge: the low", "CAN SLIM pivot", "CAN SLIM pivot point: the high that set it",
+                "CAN SLIM pivot: broke out on 1.4× volume or more", "CAN SLIM pivot: cleared on under 1.4× volume",
+                "Wedge Pop pivot", "Wedge Pop pivot point: the wedge's highest high", "Wedge Pop pivot: the pop"),
+                dropped);
     }
 
     @Test

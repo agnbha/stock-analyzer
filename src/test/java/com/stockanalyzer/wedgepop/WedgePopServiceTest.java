@@ -475,6 +475,7 @@ class WedgePopServiceTest {
                 .collect(Collectors.joining(","));
         String query = panel(panel).path("targets").get(0).path("queryText").asText()
                 .replace("${sector:sqlstring}", picked)
+                .replace("${watched:sqlstring}", "'-'")
                 .replace("$symbol", symbol)
                 .replace("$__from/1000", "0")
                 .replace("$__to/1000", "9999999999");

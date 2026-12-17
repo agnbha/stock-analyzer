@@ -203,6 +203,52 @@ class CanSlimPivotMarkTest {
         }
     }
 
+    @Test
+    @DisplayName("the Setups and Watchlist charts mark CAN SLIM's pivot as its own chart does: the line, its point, the crossing")
+    void setupsAndWatchlistCharts() throws IOException {
+        Map<String, String> as = Map.of("Pivot", "CAN SLIM pivot",
+                POINT, "CAN SLIM pivot point: the high that set it",
+                HEAVY, "CAN SLIM pivot: broke out on 1.4× volume or more",
+                LIGHT, "CAN SLIM pivot: cleared on under 1.4× volume");
+        // Each its own scan: the charts read the latest.
+        for (String symbol : List.of("THIN", "LOUD")) {
+            List<DailyBar> bars = series(symbol.equals("THIN") ? 1_100L : 3_000L, 2);
+            save(symbol, bars, analyze(bars));
+            for (String page : List.of("14-setups.json", "05-watchlist.json")) {
+                for (String frame : List.of("daily", "weekly")) {
+                    List<Map<String, Object>> theirs = rows(symbol, frame);
+                    List<Map<String, Object>> ours = chartRows(page, symbol, frame, "'CAN SLIM pivot'");
+                    for (Map.Entry<String, String> name : as.entrySet()) {
+                        assertEquals(marked(theirs, name.getKey()), marked(ours, name.getValue()),
+                                page + " " + symbol + " " + frame + ": " + name.getValue());
+                    }
+                }
+            }
+        }
+        for (String page : List.of("14-setups.json", "05-watchlist.json")) {
+            List<Map<String, Object>> off = chartRows(page, "LOUD", "daily", "'EMA 10'");
+            for (String name : as.values()) {
+                assertEquals(Map.of(), marked(off, name), page + ": not chosen, not drawn: " + name);
+            }
+        }
+    }
+
+    /** A chart of Setups or the Watchlist (panel 1 of each), with {@code overlays} chosen above it. */
+    private List<Map<String, Object>> chartRows(String page, String symbol, String frame, String overlays)
+            throws IOException {
+        JsonNode chart = null;
+        for (JsonNode panel : JsonMapper.INSTANCE.readTree(Files.readString(DASHBOARD.resolveSibling(page)))
+                .path("panels")) {
+            if (panel.path("id").asInt() == 1) {
+                chart = panel;
+            }
+        }
+        String query = chart.path("targets").get(0).path("queryText").asText()
+                .replace("${overlays:sqlstring}", overlays).replace("$symbol", symbol).replace("$frame", frame)
+                .replace("$__from/1000", "0").replace("$__to/1000", "9999999999");
+        return select(query);
+    }
+
     /**
      * A run-up from 100, a high of 200 on session {@link #HIGH}, a flat base below it, and (when {@code crossVolume} is
      * given) a close of 205 on session {@link #CROSS} with that volume, then {@code after} sessions holding above.
@@ -296,8 +342,11 @@ class CanSlimPivotMarkTest {
     }
 
     private List<Map<String, Object>> rows(String symbol, String frame) throws IOException {
-        String query = panel().path("targets").get(0).path("queryText").asText()
-                .replace("$symbol", symbol).replace("$frame", frame);
+        return select(panel().path("targets").get(0).path("queryText").asText()
+                .replace("$symbol", symbol).replace("$frame", frame));
+    }
+
+    private List<Map<String, Object>> select(String query) {
         return database.read(connection -> {
             List<Map<String, Object>> rows = new ArrayList<>();
             try (Statement statement = connection.createStatement(); ResultSet rs = statement.executeQuery(query)) {

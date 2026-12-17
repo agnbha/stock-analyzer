@@ -21,6 +21,8 @@ REPO_ROOT="$(cd "$GRAFANA_DIR/.." && pwd)"
 RUNTIME="$GRAFANA_DIR/.runtime"
 HOME_PATH="$RUNTIME/grafana-v$GRAFANA_VERSION"
 DB_PATH="${STOCK_ANALYZER_DB:-$REPO_ROOT/data/stock-analyzer.db}"
+# The watchlist, which the Watchlist page writes (grafana/watchlist.sql): a file of its own beside the database.
+WATCHLIST_DB="${STOCK_ANALYZER_WATCHLIST_DB:-$REPO_ROOT/data/watchlist/watchlist.db}"
 
 case "$(uname -m)" in
   arm64) ARCH="darwin-arm64" ;;
@@ -79,9 +81,14 @@ fi
 # The committed provisioning uses the container's mount path; rewrite it with
 # the real one for a local run. Generated, so the checked-in copy stays correct
 # for docker compose.
-sed "s#/var/lib/stock-analyzer/stock-analyzer.db#$DB_PATH#" \
+sed -e "s#/var/lib/stock-analyzer/stock-analyzer.db#$DB_PATH#" \
+    -e "s#/var/lib/stock-analyzer-watchlist/watchlist.db#$WATCHLIST_DB#" \
   "$GRAFANA_DIR/provisioning/datasources/sqlite.yaml" \
   > "$RUNTIME/provisioning/datasources/sqlite.yaml"
+
+# The watchlist's table, made if it is not there yet (an existing one is left as it is).
+mkdir -p "$(dirname "$WATCHLIST_DB")"
+sqlite3 "$WATCHLIST_DB" < "$GRAFANA_DIR/watchlist.sql" > /dev/null
 
 sed "s#/etc/grafana/dashboards#$GRAFANA_DIR/dashboards#" \
   "$GRAFANA_DIR/provisioning/dashboards/dashboards.yaml" \
@@ -114,5 +121,6 @@ echo
 echo "Grafana starting on http://localhost:3000  (this Mac only; admin / admin on a fresh install)"
 echo "Dashboards are in the 'Stock Analyzer' folder. Ctrl-C to stop."
 echo "Reading: $DB_PATH"
+echo "Watchlist: $WATCHLIST_DB"
 echo
 exec "$HOME_PATH/bin/grafana" server --homepath "$HOME_PATH" --config "$RUNTIME/custom.ini"

@@ -453,8 +453,8 @@ CAN SLIM letters (a dash for each it fails) and RS rating (green from 80, as on 
 for a stock that scan did not read, which is most of the market, because the scan keeps to the stocks that rank high enough
 for a company page to be read, plus the tracked and traded ones. It is the same list as CAN SLIM's own symbol picker, so
 *Not scanned* is also what you would find there: a stock missing from the picker has nothing to show. Click either value, or
-the link beside the title, to open the stock on CAN SLIM. The trend, RSI and pivots are the same arithmetic as the Watchlist's. Market breadth is still the tracked stocks',
-the universe the Watchlist ranks. The time picker offers three months and longer only (3 and 6 months, 1 and 2 years),
+the link beside the title, to open the stock on CAN SLIM. The trend, RSI and pivots are the same arithmetic as the evening's trend-score shortlist (under Watchlist below).
+Market breadth is still the tracked stocks', the universe that shortlist ranks. The time picker offers three months and longer only (3 and 6 months, 1 and 2 years),
 because a few weeks of daily candles say little about a trend.
 
 *Liquidity*, between the candles and the RSI chart: the screen from the liquidity slide for the stock - a close above ₹25 and at most ₹10,000, a
@@ -784,7 +784,11 @@ and one chart to look at a stock with both.
   far), with each day's volume along the bottom colored as on CAN SLIM. **Show on the chart** picks what else is drawn:
   - the 10-, 20-, 50- and 200-day EMAs (red, blue, purple, orange), each once there are as many bars as its length;
   - CAN SLIM's bases (light blue boxes);
-  - Wedge Pop's wedges (light yellow boxes).
+  - Wedge Pop's wedges (light yellow boxes);
+  - CAN SLIM's pivot (light blue dashes) from its pivot point (a light blue dot), with a blue dot on a breakout and a pale
+    blue one on a close through it on light volume, as on CAN SLIM;
+  - Wedge Pop's pivot (light yellow dashes) for the wedge the scan reads now, from its pivot point (a yellow dot), and
+    every wedge's pivot point and pop (a green dot), as on Wedge Pop.
 
   An overlay left out is dropped from the legend too.
 - **The buttons under it**: **Daily** and **Weekly** switch the chart between a candle a day and a candle a week, as on
@@ -802,9 +806,32 @@ and one chart to look at a stock with both.
   CAN SLIM scan after the page was added, the table lists only the stocks the scan scored in full.
 - **Click a symbol** in either table to chart it at the top, keeping the overlays, the margin, Daily or Weekly and the
   time range.
+- **Watch**, the first column of both tables (and of the lists on CAN SLIM and Wedge Pop), puts a stock on the Watchlist
+  or takes it off; see Watchlist below.
 
-**Watchlist** — market breadth, how many tracked stocks read bullish, a shortlist of the five highest trend scores,
-the shortlist's own scorecard, and the stocks sitting in the bottom decile of their range or of value traded.
+**Watchlist** — the stocks you are following, with the chart of Setups. Tick a stock in the **Watch** column of any list
+on Setups, CAN SLIM or Wedge Pop (⬜: not on it, click to add it; ✅: on it, click to take it off) and it is on the
+Watchlist page at once; each of those pages links to it from its header, beside Setups.
+
+- **The chart**, on the left, is the Setups chart: daily or weekly candles with the EMAs, CAN SLIM's bases, Wedge Pop's
+  wedges and both scans' pivots, chosen in **Show on the chart**, and the volume colored as on CAN SLIM. The buttons under
+  it open the stock on the other pages, Setups included.
+- **The list**, on the right, newest first: each stock's CAN SLIM and Wedge Pop reading in their last scans (as on Setups,
+  plus **Sell** for a sell signal), its RS rating, the close against each scan's pivot and the 10-, 20- and 50-day EMAs,
+  and the day it went on. Click a symbol to chart it; click its ✅ to take it off.
+
+*Where the list is kept.* Every dashboard reads `data/stock-analyzer.db` read-only (the datasource says
+`_pragma=query_only(1)`), so the list lives in a file of its own, `data/watchlist/watchlist.db`
+(`grafana/watchlist.sql`), which only the **Watchlist** datasource may write (`query_only(0)`). `run-local.sh` makes it
+the first time. A Watch click is a link: it reloads the page with `change` set to `add` or `drop`, the symbol and the
+page's time when the link was drawn (in ms, its stamp); the hidden `apply` variable writes it when its stamp is newer
+than the symbol's last change, or the same stamp turns it back (two clicks before the page reloads its time), so the
+Back button bringing an old link round again changes nothing. `watched` then reads the list for the Watch columns and
+the page. A stock taken off keeps its row, with `watched` 0, for its stamp.
+
+*The trend-score shortlist.* The Watchlist page used to show market breadth over the tracked stocks, a shortlist of the
+five highest trend scores and that shortlist's scorecard. Each evening still writes the shortlist down (ops/README.md,
+step 1b), and `v_watchlist_outcome` still scores it, but no page shows them now. What they were, and what was measured:
 
 *The shortlist is a list to look at, not a forecast.* It ranks complete sessions only, as of the last full session, so
 a session still in progress (or one ingested half-way) can no longer decide the order. Beside each symbol are the
@@ -844,7 +871,7 @@ pick. The scripts that produced the numbers are in `scripts/research/` and open 
 (`python3 -I scripts/research/market_backtest.py [path/to/stock-analyzer.db]`); rerun them as the history grows.
 
 **Last data refresh** — a one-line label in the top-right corner of every page
-except CAN SLIM, Wedge Pop and Setups (each has its own *Last scan*) and Candles and Calls (whose
+except CAN SLIM, Wedge Pop, Setups and the Watchlist (each has its own *Last scan*) and Candles and Calls (whose
 header carries **As of**, to the second), showing how long ago the page's
 data was last written. It is a small stat panel without a title, so it takes one
 row and sits beside or above the first panel. What it counts differs by page:
@@ -854,7 +881,6 @@ row and sits beside or above the first panel. What it counts differs by page:
 | Account Overview | last fill imported, last balance recorded, last reasons worked out |
 | Decision Reasons | when the reasons were last worked out (each fill import) |
 | Stock Trend | the last CAN SLIM scan, which fetches the daily bars the stock's tiles and charts are drawn from each market evening; during the market day the newest candle is the previous session's |
-| Watchlist | when a session was last written to the history, which happens after the close; during the market day it shows that earlier write, not the live session |
 | Company Details | last company page read from screener.in (any company; this one's is its *Read on* date), last live candle, last session ingested, since the ratios are restated at the latest price |
 
 On Candles and Calls, **As of** much older than a few minutes during market hours

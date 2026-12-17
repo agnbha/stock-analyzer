@@ -208,7 +208,8 @@ class CanSlimStrongChartsPanelTest {
         String picked = sectors.stream().map(name -> "'" + name.replace("'", "''") + "'")
                 .collect(Collectors.joining(","));
         String query = panel().path("targets").get(0).path("queryText").asText()
-                .replace("${sector:sqlstring}", picked);
+                .replace("${sector:sqlstring}", picked)
+                .replace("${watched:sqlstring}", "'-'");
         return database.read(connection -> {
             List<Map<String, Object>> rows = new ArrayList<>();
             try (Statement statement = connection.createStatement(); ResultSet rs = statement.executeQuery(query)) {

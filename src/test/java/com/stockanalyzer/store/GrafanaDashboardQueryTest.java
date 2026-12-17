@@ -98,7 +98,9 @@ class GrafanaDashboardQueryTest {
                         .replace("$detector", "topk-nonoverlap/highlow/v1")
                         // Setups: two EMAs and the CAN SLIM bases shown, and a close up to 2% under an EMA about to cross it.
                         .replace("${overlays:sqlstring}", "'EMA 10','EMA 50','CAN SLIM bases'")
-                        .replace("${near}", "2");
+                        .replace("${near}", "2")
+                        // The watchlist: one stock on it, and the '-' that keeps the list from being empty.
+                        .replace("${watched:sqlstring}", "'RELIANCE','-'");
                 assertFalse(executable.contains("$"),
                         "unsubstituted variable in " + file.getFileName() + ": " + sql);
                 try {
@@ -129,6 +131,8 @@ class GrafanaDashboardQueryTest {
      */
     private static final Set<String> MARKET_WIDE = Set.of("08-markets.json", "09-institutional.json",
             "10-market-watch.json", "12-announcements.json");
+    /** The datasource of the watchlist's own file, which the dashboards write (grafana/watchlist.sql). */
+    private static final String WATCHLIST = "stock-analyzer-watchlist";
     /** The Help page: text only, with no stock, no chart and nothing read from the database. */
     private static final String HELP = "15-help.json";
 
@@ -483,6 +487,10 @@ class GrafanaDashboardQueryTest {
         List<String> queries = new ArrayList<>();
         for (JsonNode panel : root.withArray("panels")) {
             for (JsonNode target : panel.withArray("targets")) {
+                // The watchlist's queries run on its own file (WatchlistDashboardTest), not on this database.
+                if (WATCHLIST.equals(target.path("datasource").path("uid").asText())) {
+                    continue;
+                }
                 if (target.hasNonNull("rawQueryText")) {
                     queries.add(target.get("rawQueryText").asText());
                 }
@@ -490,7 +498,8 @@ class GrafanaDashboardQueryTest {
         }
         for (JsonNode variable : root.path("templating").path("list")) {
             // A text box, constant or custom list keeps a value in "query", not SQL.
-            if (!variable.path("type").asText("query").equals("query")) {
+            if (!variable.path("type").asText("query").equals("query")
+                    || WATCHLIST.equals(variable.path("datasource").path("uid").asText())) {
                 continue;
             }
             JsonNode query = variable.path("query");

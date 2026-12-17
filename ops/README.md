@@ -67,12 +67,14 @@ It is dependency-driven, not arbitrary:
    close. It exists for the days the daemon did not run, and for a SIGKILL that
    skipped its shutdown.
 1. **`daily`** writes `trading_day` and the top-3 windows.
-1b. **`watchlist`** writes down the Watchlist's shortlist for the session just
+1b. **`watchlist`** writes down the trend-score shortlist for the session just
    stored (the highest trend scores among complete sessions). It needs only step
-   1, so it sits straight after it rather than behind the slow CAN SLIM scan. The
-   Watchlist page scores each shortlist against the session that follows it, so
-   a night this step misses is a night missing from that record; re-running it
-   later for the same date is harmless.
+   1, so it sits straight after it rather than behind the slow CAN SLIM scan.
+   `v_watchlist_outcome` scores each shortlist against the session that follows
+   it, so a night this step misses is a night missing from that record;
+   re-running it later for the same date is harmless. No page shows it now: the
+   Watchlist page lists the stocks ticked on Setups, CAN SLIM and Wedge Pop
+   (grafana/README.md).
 2. **`evaluate`** scores yesterday's predictions against the now-complete tape,
    so it needs step 1 to have finished.
 3. **`trades import`** brings in fills, matches lots, and attributes reasons —
@@ -278,7 +280,7 @@ rolling 14-day window for anything that slipped through.
 java --enable-native-access=ALL-UNNAMED -cp target/stock-analyzer.jar com.stockanalyzer.DailyAnalysisMain \
      backfill --from 2026-01-01 --to 2026-08-30
 
-# Give the Watchlist's scorecard a record from its first day: rebuild the shortlists the stored sessions
+# Give the trend-score shortlist's scorecard a record from its first day: rebuild the shortlists the stored sessions
 # would have produced. Evenings that evening.sh logged are kept; nothing is fetched from the API.
 java --enable-native-access=ALL-UNNAMED -cp target/stock-analyzer.jar com.stockanalyzer.DailyAnalysisMain \
      watchlist-replay --from 2026-06-01

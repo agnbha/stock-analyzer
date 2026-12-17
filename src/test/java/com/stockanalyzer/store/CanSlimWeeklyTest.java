@@ -184,7 +184,8 @@ class CanSlimWeeklyTest {
         JsonNode dashboard = JsonMapper.INSTANCE.readTree(Files.readString(CANSLIM));
         Map<String, JsonNode> variables = new LinkedHashMap<>();
         dashboard.path("templating").path("list").forEach(v -> variables.put(v.path("name").asText(), v));
-        assertEquals(List.of("sector", "symbol", "frame", "daily_look", "weekly_look"),
+        // The watchlist's three, which only read and write the Watch column, come after them all.
+        assertEquals(List.of("sector", "symbol", "frame", "daily_look", "weekly_look", "change", "apply", "watched"),
                 List.copyOf(variables.keySet()), "the sector before the symbols it narrows, the frame before the looks "
                         + "that read it");
 

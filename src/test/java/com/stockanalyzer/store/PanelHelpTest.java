@@ -33,7 +33,7 @@ class PanelHelpTest {
     @Test
     @DisplayName("every panel description fits in its tooltip, and a link to the Help page goes to a section of it")
     void descriptionsFit() throws IOException {
-        Map<Integer, String> linked = new HashMap<>();
+        Map<Integer, List<String>> linked = new HashMap<>();
         for (Path file : dashboards()) {
             for (JsonNode panel : panels(JsonMapper.INSTANCE.readTree(Files.readString(file)).path("panels"))) {
                 String description = panel.path("description").asText();
@@ -43,7 +43,7 @@ class PanelHelpTest {
                 Matcher link = PanelHelp.LINK.matcher(description);
                 if (link.find()) {
                     int section = Integer.parseInt(link.group(1));
-                    assertEquals(null, linked.put(section, where), "one panel to a section: " + section);
+                    linked.computeIfAbsent(section, s -> new ArrayList<>()).add(where);
                     JsonNode help = PanelHelp.section(section);
                     assertNotNull(help, where + " links to a Help section that is not there: " + section);
                     String content = help.path("options").path("content").asText();

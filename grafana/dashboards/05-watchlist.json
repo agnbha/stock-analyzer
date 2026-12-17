@@ -1,156 +1,1972 @@
 {
   "uid": "stockanalyzer-watchlist",
   "title": "Watchlist",
-  "description": "Which names look strongest, which are sitting at the bottom of their range, and which are too thinly traded to size into.",
   "tags": [
     "stock-analyzer",
-    "screening"
+    "watchlist",
+    "canslim",
+    "wedge-pop"
   ],
   "timezone": "Asia/Kolkata",
   "editable": true,
   "graphTooltip": 0,
   "schemaVersion": 39,
-  "version": 1,
-  "refresh": "5m",
   "time": {
-    "from": "now-3M",
+    "from": "now-2y",
     "to": "now"
   },
+  "refresh": "",
+  "description": "The stocks ticked in a Watch column on Setups, CAN SLIM or Wedge Pop: the chart of Setups on the left, the list on the right.",
+  "links": [
+    {
+      "title": "CAN SLIM",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/stockanalyzer-canslim/can-slim?${symbol:queryparam}",
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": "William O'Neil's CAN SLIM: the letters, the buy and sell signals, the bases"
+    },
+    {
+      "title": "Wedge Pop",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/stockanalyzer-wedgepop/wedge-pop?${symbol:queryparam}",
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": "Oliver Kell's Wedge Pop: a bottom popping through its pivot on volume, with its expected top"
+    },
+    {
+      "title": "Setups",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/stockanalyzer-setups/setups?${symbol:queryparam}",
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": "CAN SLIM's and Wedge Pop's setups over their EMAs, every stock by RS, and a chart with both"
+    }
+  ],
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard",
+        "target": {
+          "limit": 200,
+          "matchAny": false,
+          "tags": [
+            "$symbol"
+          ],
+          "type": "tags"
+        }
+      },
+      {
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "enable": true,
+        "iconColor": "#8AB8FF",
+        "name": "Noted buys",
+        "target": {
+          "queryText": "SELECT MIN(t.executed_ts) AS time,\n       i.symbol || ' ' || t.side || ' ' || SUM(t.quantity) || ' @ '\n         || printf('%.2f', SUM(t.quantity * t.price) / SUM(t.quantity))\n         || CASE WHEN n.sentiment IS NULL THEN '' ELSE ' - ' || n.sentiment END\n         || CASE WHEN n.note IS NULL THEN '' ELSE ': ' || n.note END AS text,\n       t.side || COALESCE(',' || n.sentiment, '') AS tags\nFROM trade_note n\nJOIN trade t ON t.id = n.trade_id\nJOIN instrument i ON i.id = t.instrument_id\nWHERE t.side = 'BUY'\n  AND i.symbol = '$symbol'\nGROUP BY i.symbol, t.session_date, t.side, COALESCE(t.order_id, 'at' || t.executed_ts), n.sentiment, n.note\nORDER BY MIN(t.executed_ts)\nLIMIT 500",
+          "rawQueryText": "SELECT MIN(t.executed_ts) AS time,\n       i.symbol || ' ' || t.side || ' ' || SUM(t.quantity) || ' @ '\n         || printf('%.2f', SUM(t.quantity * t.price) / SUM(t.quantity))\n         || CASE WHEN n.sentiment IS NULL THEN '' ELSE ' - ' || n.sentiment END\n         || CASE WHEN n.note IS NULL THEN '' ELSE ': ' || n.note END AS text,\n       t.side || COALESCE(',' || n.sentiment, '') AS tags\nFROM trade_note n\nJOIN trade t ON t.id = n.trade_id\nJOIN instrument i ON i.id = t.instrument_id\nWHERE t.side = 'BUY'\n  AND i.symbol = '$symbol'\nGROUP BY i.symbol, t.session_date, t.side, COALESCE(t.order_id, 'at' || t.executed_ts), n.sentiment, n.note\nORDER BY MIN(t.executed_ts)\nLIMIT 500",
+          "queryType": "table",
+          "refId": "Anno",
+          "timeColumns": [
+            "time"
+          ]
+        },
+        "hide": true
+      },
+      {
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "enable": true,
+        "iconColor": "#FF9830",
+        "name": "Noted sells",
+        "target": {
+          "queryText": "SELECT MIN(t.executed_ts) AS time,\n       i.symbol || ' ' || t.side || ' ' || SUM(t.quantity) || ' @ '\n         || printf('%.2f', SUM(t.quantity * t.price) / SUM(t.quantity))\n         || CASE WHEN n.sentiment IS NULL THEN '' ELSE ' - ' || n.sentiment END\n         || CASE WHEN n.note IS NULL THEN '' ELSE ': ' || n.note END AS text,\n       t.side || COALESCE(',' || n.sentiment, '') AS tags\nFROM trade_note n\nJOIN trade t ON t.id = n.trade_id\nJOIN instrument i ON i.id = t.instrument_id\nWHERE t.side = 'SELL'\n  AND i.symbol = '$symbol'\nGROUP BY i.symbol, t.session_date, t.side, COALESCE(t.order_id, 'at' || t.executed_ts), n.sentiment, n.note\nORDER BY MIN(t.executed_ts)\nLIMIT 500",
+          "rawQueryText": "SELECT MIN(t.executed_ts) AS time,\n       i.symbol || ' ' || t.side || ' ' || SUM(t.quantity) || ' @ '\n         || printf('%.2f', SUM(t.quantity * t.price) / SUM(t.quantity))\n         || CASE WHEN n.sentiment IS NULL THEN '' ELSE ' - ' || n.sentiment END\n         || CASE WHEN n.note IS NULL THEN '' ELSE ': ' || n.note END AS text,\n       t.side || COALESCE(',' || n.sentiment, '') AS tags\nFROM trade_note n\nJOIN trade t ON t.id = n.trade_id\nJOIN instrument i ON i.id = t.instrument_id\nWHERE t.side = 'SELL'\n  AND i.symbol = '$symbol'\nGROUP BY i.symbol, t.session_date, t.side, COALESCE(t.order_id, 'at' || t.executed_ts), n.sentiment, n.note\nORDER BY MIN(t.executed_ts)\nLIMIT 500",
+          "queryType": "table",
+          "refId": "Anno",
+          "timeColumns": [
+            "time"
+          ]
+        },
+        "hide": true
+      },
+      {
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Saved notes",
+        "target": {
+          "queryText": "SELECT n.noted_at AS time,\n       n.symbol || COALESCE(' - ' || n.sentiment, '') || COALESCE(': ' || n.note, '') AS text,\n       n.sentiment AS tags\nFROM chart_note n\nWHERE n.deleted_at IS NULL AND n.symbol_source = 'MANUAL'\n  AND n.symbol = '$symbol'\n  AND NOT EXISTS (SELECT 1 FROM chart_note_limit l\n                  WHERE l.symbol = n.symbol\n                    AND instr(',' || l.dashboards || ',', ',stockanalyzer-watchlist,') = 0)\nORDER BY n.noted_at\nLIMIT 500",
+          "rawQueryText": "SELECT n.noted_at AS time,\n       n.symbol || COALESCE(' - ' || n.sentiment, '') || COALESCE(': ' || n.note, '') AS text,\n       n.sentiment AS tags\nFROM chart_note n\nWHERE n.deleted_at IS NULL AND n.symbol_source = 'MANUAL'\n  AND n.symbol = '$symbol'\n  AND NOT EXISTS (SELECT 1 FROM chart_note_limit l\n                  WHERE l.symbol = n.symbol\n                    AND instr(',' || l.dashboards || ',', ',stockanalyzer-watchlist,') = 0)\nORDER BY n.noted_at\nLIMIT 500",
+          "queryType": "table",
+          "refId": "Anno",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      }
+    ]
+  },
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "symbol",
+        "label": "Symbol",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "query": "-- The stocks on the watchlist, by symbol.\nSELECT i.symbol || COALESCE(' · ' || COALESCE(NULLIF(i.name, ''), (SELECT n.name FROM nse_listed_company n WHERE n.symbol = i.symbol)), '') AS __text,\n       i.symbol AS __value\nFROM instrument i\nWHERE i.symbol IN (${watched:sqlstring}) AND i.segment = 'CASH'\n  AND i.id = (SELECT MIN(j.id) FROM instrument j WHERE j.symbol = i.symbol AND j.segment = 'CASH')\nORDER BY i.symbol",
+        "definition": "-- The stocks on the watchlist, by symbol.\nSELECT i.symbol || COALESCE(' · ' || COALESCE(NULLIF(i.name, ''), (SELECT n.name FROM nse_listed_company n WHERE n.symbol = i.symbol)), '') AS __text,\n       i.symbol AS __value\nFROM instrument i\nWHERE i.symbol IN (${watched:sqlstring}) AND i.segment = 'CASH'\n  AND i.id = (SELECT MIN(j.id) FROM instrument j WHERE j.symbol = i.symbol AND j.segment = 'CASH')\nORDER BY i.symbol",
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "sort": 0,
+        "current": {
+          "selected": false,
+          "text": "",
+          "value": ""
+        },
+        "description": "The stocks on the watchlist; type a symbol or a company's name."
+      },
+      {
+        "name": "overlays",
+        "label": "Show on the chart",
+        "type": "custom",
+        "multi": true,
+        "includeAll": false,
+        "query": "EMA 10,EMA 20,EMA 50,EMA 200,CAN SLIM bases,Wedge Pop wedges,CAN SLIM pivot,Wedge Pop pivot",
+        "options": [
+          {
+            "selected": true,
+            "text": "EMA 10",
+            "value": "EMA 10"
+          },
+          {
+            "selected": true,
+            "text": "EMA 20",
+            "value": "EMA 20"
+          },
+          {
+            "selected": true,
+            "text": "EMA 50",
+            "value": "EMA 50"
+          },
+          {
+            "selected": true,
+            "text": "EMA 200",
+            "value": "EMA 200"
+          },
+          {
+            "selected": true,
+            "text": "CAN SLIM bases",
+            "value": "CAN SLIM bases"
+          },
+          {
+            "selected": true,
+            "text": "Wedge Pop wedges",
+            "value": "Wedge Pop wedges"
+          },
+          {
+            "selected": true,
+            "text": "CAN SLIM pivot",
+            "value": "CAN SLIM pivot"
+          },
+          {
+            "selected": true,
+            "text": "Wedge Pop pivot",
+            "value": "Wedge Pop pivot"
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": [
+            "EMA 10",
+            "EMA 20",
+            "EMA 50",
+            "EMA 200",
+            "CAN SLIM bases",
+            "Wedge Pop wedges",
+            "CAN SLIM pivot",
+            "Wedge Pop pivot"
+          ],
+          "value": [
+            "EMA 10",
+            "EMA 20",
+            "EMA 50",
+            "EMA 200",
+            "CAN SLIM bases",
+            "Wedge Pop wedges",
+            "CAN SLIM pivot",
+            "Wedge Pop pivot"
+          ]
+        },
+        "description": "The EMAs, the boxes and the pivots drawn on the chart."
+      },
+      {
+        "name": "hidden_series",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "query": "SELECT COALESCE('^(' || GROUP_CONCAT(pattern, '|') || ')' || char(36), '^' || char(36)) FROM (\nSELECT 'EMA 10' AS pattern WHERE 'EMA 10' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'EMA 20' AS pattern WHERE 'EMA 20' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'EMA 50' AS pattern WHERE 'EMA 50' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'EMA 200' AS pattern WHERE 'EMA 200' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'CAN SLIM base.*' AS pattern WHERE 'CAN SLIM bases' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'Wedge Pop wedge.*' AS pattern WHERE 'Wedge Pop wedges' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'CAN SLIM pivot.*' AS pattern WHERE 'CAN SLIM pivot' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'Wedge Pop pivot.*' AS pattern WHERE 'Wedge Pop pivot' NOT IN (${overlays:sqlstring})\n)",
+        "definition": "SELECT COALESCE('^(' || GROUP_CONCAT(pattern, '|') || ')' || char(36), '^' || char(36)) FROM (\nSELECT 'EMA 10' AS pattern WHERE 'EMA 10' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'EMA 20' AS pattern WHERE 'EMA 20' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'EMA 50' AS pattern WHERE 'EMA 50' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'EMA 200' AS pattern WHERE 'EMA 200' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'CAN SLIM base.*' AS pattern WHERE 'CAN SLIM bases' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'Wedge Pop wedge.*' AS pattern WHERE 'Wedge Pop wedges' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'CAN SLIM pivot.*' AS pattern WHERE 'CAN SLIM pivot' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'Wedge Pop pivot.*' AS pattern WHERE 'Wedge Pop pivot' NOT IN (${overlays:sqlstring})\n)",
+        "refresh": 1,
+        "includeAll": false,
+        "multi": false,
+        "sort": 0,
+        "current": {
+          "selected": false,
+          "text": "^$",
+          "value": "^$"
+        },
+        "description": "The chart's series of the overlays left out, as a pattern its transformation drops."
+      },
+      {
+        "name": "frame",
+        "label": "Candles",
+        "type": "custom",
+        "query": "Daily : daily,Weekly : weekly",
+        "current": {
+          "selected": true,
+          "text": "Daily",
+          "value": "daily"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "Daily",
+            "value": "daily"
+          },
+          {
+            "selected": false,
+            "text": "Weekly",
+            "value": "weekly"
+          }
+        ],
+        "hide": 2,
+        "includeAll": false,
+        "multi": false,
+        "description": "Daily or weekly candles on the chart; the Daily and Weekly buttons under it set this."
+      },
+      {
+        "name": "daily_look",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "query": "SELECT CASE WHEN '$frame' = 'weekly' THEN 'font-weight: 500;' ELSE 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' END",
+        "definition": "SELECT CASE WHEN '$frame' = 'weekly' THEN 'font-weight: 500;' ELSE 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' END",
+        "refresh": 1,
+        "hide": 2,
+        "skipUrlSync": true,
+        "includeAll": false,
+        "multi": false,
+        "sort": 0,
+        "current": {},
+        "options": [],
+        "description": "How the Daily button under the chart looks: marked when it is the one picked."
+      },
+      {
+        "name": "weekly_look",
+        "type": "query",
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-sqlite"
+        },
+        "query": "SELECT CASE WHEN '$frame' = 'weekly' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "definition": "SELECT CASE WHEN '$frame' = 'weekly' THEN 'border: 1px solid #3274d9; background-color: #3274d9; color: #ffffff; font-weight: 600;' ELSE 'font-weight: 500;' END",
+        "refresh": 1,
+        "hide": 2,
+        "skipUrlSync": true,
+        "includeAll": false,
+        "multi": false,
+        "sort": 0,
+        "current": {},
+        "options": [],
+        "description": "How the Weekly button under the chart looks: marked when it is the one picked."
+      },
+      {
+        "name": "change",
+        "type": "textbox",
+        "hide": 2,
+        "query": "",
+        "skipUrlSync": false,
+        "current": {
+          "selected": false,
+          "text": "",
+          "value": ""
+        },
+        "options": [],
+        "description": "A Watch column's click: add or drop, the symbol and the link's stamp. Set by the link, written by apply."
+      },
+      {
+        "name": "apply",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-watchlist"
+        },
+        "refresh": 1,
+        "skipUrlSync": true,
+        "includeAll": false,
+        "multi": false,
+        "sort": 0,
+        "query": "-- A tick or untick on a Watch column: the link reloads the page with change = add or drop, the symbol, and the page's\n-- time when the link was drawn (ms), its stamp. The change is written when its stamp is newer than the symbol's last, or\n-- the same stamp turns it the other way (two clicks before the page reloads its time); an older stamp, a link the\n-- browser's Back button brings round again, changes nothing.\nINSERT INTO watchlist (symbol, watched, added_at, changed_at, nonce)\nSELECT symbol, action = 'add', strftime('%s', 'now'), strftime('%s', 'now'), nonce\nFROM (SELECT action, substr(rest, 1, instr(rest, ':') - 1) AS symbol,\n             CAST(substr(rest, instr(rest, ':') + 1) AS INTEGER) AS nonce\n      FROM (SELECT substr(v, 1, instr(v, ':') - 1) AS action, substr(v, instr(v, ':') + 1) AS rest\n            FROM (SELECT ${change:sqlstring} AS v)))\nWHERE action IN ('add', 'drop') AND symbol <> '' AND nonce > 0\nON CONFLICT (symbol) DO UPDATE\n  SET watched = excluded.watched,\n      added_at = CASE WHEN excluded.watched = 1 AND watchlist.watched = 0 THEN excluded.changed_at\n                      ELSE watchlist.added_at END,\n      changed_at = excluded.changed_at,\n      nonce = excluded.nonce\n  WHERE excluded.nonce > watchlist.nonce\n     OR (excluded.nonce = watchlist.nonce AND excluded.watched <> watchlist.watched)\nRETURNING symbol || ':' || watched",
+        "definition": "-- A tick or untick on a Watch column: the link reloads the page with change = add or drop, the symbol, and the page's\n-- time when the link was drawn (ms), its stamp. The change is written when its stamp is newer than the symbol's last, or\n-- the same stamp turns it the other way (two clicks before the page reloads its time); an older stamp, a link the\n-- browser's Back button brings round again, changes nothing.\nINSERT INTO watchlist (symbol, watched, added_at, changed_at, nonce)\nSELECT symbol, action = 'add', strftime('%s', 'now'), strftime('%s', 'now'), nonce\nFROM (SELECT action, substr(rest, 1, instr(rest, ':') - 1) AS symbol,\n             CAST(substr(rest, instr(rest, ':') + 1) AS INTEGER) AS nonce\n      FROM (SELECT substr(v, 1, instr(v, ':') - 1) AS action, substr(v, instr(v, ':') + 1) AS rest\n            FROM (SELECT ${change:sqlstring} AS v)))\nWHERE action IN ('add', 'drop') AND symbol <> '' AND nonce > 0\nON CONFLICT (symbol) DO UPDATE\n  SET watched = excluded.watched,\n      added_at = CASE WHEN excluded.watched = 1 AND watchlist.watched = 0 THEN excluded.changed_at\n                      ELSE watchlist.added_at END,\n      changed_at = excluded.changed_at,\n      nonce = excluded.nonce\n  WHERE excluded.nonce > watchlist.nonce\n     OR (excluded.nonce = watchlist.nonce AND excluded.watched <> watchlist.watched)\nRETURNING symbol || ':' || watched",
+        "current": {},
+        "options": [],
+        "description": "Writes the change to the watchlist, in its own file (data/watchlist/watchlist.db)."
+      },
+      {
+        "name": "watched",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-watchlist"
+        },
+        "refresh": 1,
+        "skipUrlSync": true,
+        "includeAll": true,
+        "multi": true,
+        "sort": 0,
+        "query": "-- The stocks on the watchlist, read after any change above has been written ($apply), and '-' so that the list is\n-- never empty.\nSELECT symbol FROM watchlist WHERE watched = 1\nUNION ALL\nSELECT '-'\nORDER BY 1",
+        "definition": "-- The stocks on the watchlist, read after any change above has been written ($apply), and '-' so that the list is\n-- never empty.\nSELECT symbol FROM watchlist WHERE watched = 1\nUNION ALL\nSELECT '-'\nORDER BY 1",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [],
+        "description": "The stocks on the watchlist, all of them always picked."
+      }
+    ]
   },
   "panels": [
     {
       "id": 1,
-      "type": "stat",
-      "title": "Market breadth today",
-      "description": "Share of the tracked universe that closed up. Context for everything below, since a strong name in a weak market is a different proposition.\n\n- **Breadth** — how widely a move is shared. Above 55% is broad strength, below 40% broad weakness.",
+      "type": "candlestick",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
       },
+      "title": "$symbol - $frame candles, the EMAs, CAN SLIM's and Wedge Pop's bases, wedges and pivots",
+      "description": "Daily or weekly candles (the **Daily** and **Weekly** buttons under the chart). **Show on the chart** above picks what is drawn: the **EMA 10 / 20 / 50 / 200**, **CAN SLIM bases** (light blue boxes), **Wedge Pop wedges** (light yellow boxes), and each scan's **pivot**: a dashed line from its pivot point (a dot), with a dot on a breakout or a pop. Hover a bar inside a box for its pivot and low. The volume bars are colored by how the day compares with the stock's own volume.\n\n[The whole explanation, on the Help page](/d/stockanalyzer-help/help?viewPanel=panel-1401)",
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 8,
-        "h": 5
+        "w": 12,
+        "h": 22
       },
-      "targets": [
+      "options": {
+        "mode": "candles+volume",
+        "candleStyle": "candles",
+        "colorStrategy": "open-close",
+        "colors": {
+          "down": "red",
+          "up": "green",
+          "flat": "gray"
+        },
+        "includeAllFields": true,
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none",
+          "maxHeight": 600
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        }
+      },
+      "transformations": [
         {
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "stock-analyzer-sqlite"
-          },
-          "refId": "A",
-          "queryType": "table",
-          "rawQueryText": "SELECT ROUND(advancing_pct,1) AS \"Advancing\" FROM v_market_breadth ORDER BY session_date DESC LIMIT 1",
-          "queryText": "SELECT ROUND(advancing_pct,1) AS \"Advancing\" FROM v_market_breadth ORDER BY session_date DESC LIMIT 1",
-          "timeColumns": []
+          "id": "filterFieldsByName",
+          "options": {
+            "exclude": {
+              "pattern": "$hidden_series"
+            }
+          }
         }
       ],
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "auto"
-      },
       "fieldConfig": {
         "defaults": {
-          "unit": "percent",
-          "decimals": 1,
-          "color": {
-            "mode": "thresholds"
+          "unit": "locale",
+          "decimals": 2,
+          "custom": {
+            "lineWidth": 1,
+            "axisWidth": 80
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "EMA 10"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
           },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "EMA 20"
+            },
+            "properties": [
               {
-                "color": "red",
-                "value": null
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
               },
               {
-                "color": "orange",
-                "value": 40
+                "id": "custom.lineWidth",
+                "value": 2
               },
               {
-                "color": "green",
-                "value": 55
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "EMA 50"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "EMA 200"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CAN SLIM base: the pivot"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 15
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "CAN SLIM base: the low"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CAN SLIM base: the low"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CAN SLIM base 2: the pivot"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 15
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "CAN SLIM base 2: the low"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CAN SLIM base 2: the low"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Wedge Pop wedge: the pivot"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-yellow"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 18
+              },
+              {
+                "id": "custom.fillBelowTo",
+                "value": "Wedge Pop wedge: the low"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Wedge Pop wedge: the low"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-yellow"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CAN SLIM pivot"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CAN SLIM pivot point: the high that set it"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 12
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CAN SLIM pivot: broke out on 1.4× volume or more"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 16
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CAN SLIM pivot: cleared on under 1.4× volume"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "super-light-blue"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 16
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Wedge Pop pivot"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-yellow"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Wedge Pop pivot point: the wedge's highest high"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 12
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Wedge Pop pivot: the pop"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 16
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "volume"
+            },
+            "properties": [
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Volume"
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0.001
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Over 1 million shares, up 4.95% or more"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF40FF"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "bars"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 35
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.barWidthFactor",
+                "value": 0.9
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0,
+                      "to": null,
+                      "result": {
+                        "text": "yes"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Volume"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Volume, price down"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "bars"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 50
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": true,
+                  "viz": false
+                }
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Volume"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Volume, price up"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "bars"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 50
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": true,
+                  "viz": false
+                }
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Volume"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Volume ≥ 90th percentile of 20 sessions"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "bars"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 100
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Volume"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Volume ≤ 10th percentile of 20 sessions"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "bars"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 100
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Volume"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Bull snort (range ≥ 5%, top-third close, up, 3× volume)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "white"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "bars"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 100
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Volume"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Highest volume in 3 months"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "bars"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 100
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Volume"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Lowest volume in 3 months"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "bars"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 100
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Volume"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Highest volume in 12 months"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "bars"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 100
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Volume"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Lowest volume in 12 months"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "bars"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 100
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Volume"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Also the highest volume in 3 months"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "bars"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 100
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Volume"
+              },
+              {
+                "id": "custom.barWidthFactor",
+                "value": 0.25
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Also the lowest volume in 3 months"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "bars"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 100
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Volume"
+              },
+              {
+                "id": "custom.barWidthFactor",
+                "value": 0.25
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Also the highest volume in 12 months"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "bars"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 100
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Volume"
+              },
+              {
+                "id": "custom.barWidthFactor",
+                "value": 0.25
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Also the lowest volume in 12 months"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "bars"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 100
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Volume"
+              },
+              {
+                "id": "custom.barWidthFactor",
+                "value": 0.25
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Q · highest or lowest in 3 months"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 7
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": true,
+                  "viz": false
+                }
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Volume"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Y · highest or lowest in 12 months"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 9
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": true,
+                  "viz": false
+                }
+              },
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Volume"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Change since last close"
+            },
+            "properties": [
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "min",
+                "value": -1000000
+              },
+              {
+                "id": "max",
+                "value": 1000000
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "#8e8e8e",
+                      "value": -0.005
+                    },
+                    {
+                      "color": "green",
+                      "value": 0.005
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "description",
+                "value": "How far this candle closed from the close of the one before it (the previous session, or in weekly candles the previous week), in %: green up, red down."
               }
             ]
           }
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 2,
-      "type": "stat",
-      "title": "Stocks reading bullish",
-      "description": "How many tracked symbols currently read bullish.\n\n- **Bullish** — close and the 5-day average both above the 20-day average.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "stock-analyzer-sqlite"
-      },
-      "gridPos": {
-        "x": 8,
-        "y": 0,
-        "w": 8,
-        "h": 5
+        ]
       },
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "frser-sqlite-datasource",
             "uid": "stock-analyzer-sqlite"
           },
-          "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT COUNT(*) AS \"Bullish\" FROM v_bullish_ranking WHERE trend_score = 2",
-          "queryText": "SELECT COUNT(*) AS \"Bullish\" FROM v_bullish_ranking WHERE trend_score = 2",
-          "timeColumns": []
-        }
-      ],
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
+          "timeColumns": [
+            "time"
           ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "auto"
+          "rawQueryText": "WITH RECURSIVE days AS (\n  -- Every daily bar held, oldest first: the EMAs start from the first close and run over all of them, as the scans work\n  -- them out. Each day goes into a candle: its own, or in Weekly its week's (Monday to Sunday, keyed by the Monday).\n  SELECT ROW_NUMBER() OVER (ORDER BY session_date) AS n, session_date, ts_epoch, open, high, low, close, volume,\n         CASE WHEN '$frame' = 'weekly' THEN date(session_date, 'weekday 0', '-6 days') ELSE session_date END AS bar\n  FROM daily_bar\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1)\n    AND close > 0 AND high > 0 AND low > 0\n),\nema(n, e10, e20, e50, e200) AS (\n  SELECT n, close, close, close, close FROM days WHERE n = 1\n  UNION ALL\n  SELECT b.n, b.close * 2.0 / 11 + e.e10 * 9.0 / 11, b.close * 2.0 / 21 + e.e20 * 19.0 / 21,\n         b.close * 2.0 / 51 + e.e50 * 49.0 / 51, b.close * 2.0 / 201 + e.e200 * 199.0 / 201\n  FROM ema e JOIN days b ON b.n = e.n + 1\n),\nin_bar AS (\n  SELECT d.bar, d.session_date, d.ts_epoch, d.high, d.low, d.volume,\n         FIRST_VALUE(d.open) OVER whole AS bar_open,\n         LAST_VALUE(d.close) OVER whole AS bar_close,\n         LAST_VALUE(d.n)     OVER whole AS bar_n,\n         LAST_VALUE(e.e10)   OVER whole AS bar_e10,\n         LAST_VALUE(e.e20)   OVER whole AS bar_e20,\n         LAST_VALUE(e.e50)   OVER whole AS bar_e50,\n         LAST_VALUE(e.e200)  OVER whole AS bar_e200\n  FROM days d\n  JOIN ema e ON e.n = d.n\n  WINDOW whole AS (PARTITION BY d.bar ORDER BY d.session_date\n                   ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)\n),\nbars AS (\n  -- One row a candle, at its first session: the first open, the highest high, the lowest low, the last close, the\n  -- volume summed, and the daily EMAs as they stood at its last session (n is that session's count of bars).\n  SELECT MIN(session_date) AS session_date, MAX(session_date) AS last_date, MIN(ts_epoch) AS ts_epoch,\n         MAX(bar_open) AS open, MAX(high) AS high, MIN(low) AS low, MAX(bar_close) AS close, SUM(volume) AS volume,\n         MAX(bar_n) AS n, MAX(bar_e10) AS e10, MAX(bar_e20) AS e20, MAX(bar_e50) AS e50, MAX(bar_e200) AS e200\n  FROM in_bar\n  GROUP BY bar\n),\n-- The volume colors, as CAN SLIM's chart works them out (the same SQL): a candle's volume against the 20 candles up to\n-- it, the last 3 and 12 months, and a bull snort's 50 candles before it; days in Daily, weeks in Weekly.\nsessions AS (\n  SELECT session_date, open, high, low, close, volume,\n         LAG(close) OVER (ORDER BY session_date) AS previous_close,\n         ROW_NUMBER() OVER (ORDER BY session_date) AS n,\n         MIN(session_date) OVER () AS first_day,\n         MIN(date(session_date, '-3 months'), date(session_date, 'start of month', '-2 months', '-1 day')) AS quarter_from,\n         MIN(date(session_date, '-12 months'), date(session_date, 'start of month', '-11 months', '-1 day')) AS year_from,\n         MAX(volume) OVER (ORDER BY session_date ROWS BETWEEN 30 PRECEDING AND 30 FOLLOWING) AS nearby_max,\n         SUM(volume) OVER (ORDER BY session_date ROWS BETWEEN 50 PRECEDING AND 1 PRECEDING) AS volume50,\n         COUNT(volume) OVER (ORDER BY session_date ROWS BETWEEN 50 PRECEDING AND 1 PRECEDING) AS sessions50\n  FROM bars\n),\nstanding AS (\n  SELECT d.n,\n         SUM(o.n > d.n - 20 AND o.volume IS NOT NULL) AS last20,\n         SUM(o.n > d.n - 20 AND o.volume > d.volume) AS heavier20,\n         SUM(o.n > d.n - 20 AND o.volume < d.volume) AS lighter20,\n         SUM(o.session_date > d.quarter_from AND o.volume > d.volume) AS heavier_quarter,\n         SUM(o.session_date > d.quarter_from AND o.volume < d.volume) AS lighter_quarter,\n         SUM(o.session_date > d.year_from AND o.volume > d.volume) AS heavier_year,\n         SUM(o.session_date > d.year_from AND o.volume < d.volume) AS lighter_year\n  FROM sessions d\n  JOIN sessions o ON o.n <= d.n AND (o.n > d.n - 20 OR o.session_date > d.year_from)\n  GROUP BY d.n\n),\nday_facts AS (\n  SELECT s.*, t.last20, t.heavier20, t.lighter20,\n         CASE\n           WHEN s.volume IS NULL THEN NULL\n           WHEN s.first_day <= s.year_from AND t.heavier_year = 0 THEN 'year high'\n           WHEN s.first_day <= s.year_from AND t.lighter_year = 0 THEN 'year low'\n           WHEN s.first_day <= s.quarter_from AND t.heavier_quarter = 0 THEN 'quarter high'\n           WHEN s.first_day <= s.quarter_from AND t.lighter_quarter = 0 THEN 'quarter low'\n         END AS extreme,\n         s.close > s.previous_close\n           AND ROUND(100.0 * (s.high - s.low) / s.previous_close, 6) >= 5\n           AND ROUND(3 * (s.close - s.low) - 2 * (s.high - s.low), 6) >= 0\n           AND s.sessions50 = 50 AND 50 * s.volume >= 3 * s.volume50 AS bull_snort\n  FROM sessions s\n  JOIN standing t ON t.n = s.n\n),\nvolume_kind AS (\n  SELECT session_date, extreme, previous_close,\n         CASE\n           WHEN volume IS NULL THEN NULL\n           WHEN bull_snort THEN 'bull snort'\n           WHEN extreme IS NOT NULL THEN extreme\n           WHEN last20 = 20 AND heavier20 <= 1 THEN 'heavy'\n           WHEN last20 = 20 AND lighter20 <= 1 THEN 'light'\n           WHEN close < COALESCE(previous_close, open) THEN 'down'\n           ELSE 'up'\n         END AS kind,\n         volume + 0.15 * nearby_max AS marker_at,\n         CASE WHEN volume > 1000000 AND ROUND(100.0 * (close - previous_close) / previous_close, 6) >= 4.95\n              THEN volume + 0.07 * nearby_max END AS glow_at\n  FROM day_facts\n),\n-- CAN SLIM's bases (see v_canslim_base): a box from the bar of its pivot to the day it ended, from the pivot down to the\n-- lowest low. Neighbours alternate between two lanes, so that two that meet are two pairs of lines.\nboxes AS (\n  SELECT seq % 2 AS lane, pivot_date, end_date, pivot, low FROM v_canslim_base\n  WHERE symbol = '$symbol' AND 'CAN SLIM bases' IN (${overlays:sqlstring})\n),\n-- Wedge Pop's wedges: each popped one from its low to the day before its pop, and one still forming (near its pivot or\n-- pulled back from it) from its low to the latest bar.\npops AS (\n  SELECT low_date, pop_date, pivot, low FROM wedge_pop\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1) AND 'Wedge Pop wedges' IN (${overlays:sqlstring})\n),\nforming AS (\n  SELECT low_date, low, pivot FROM v_wedge_pop_latest\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1) AND signal IN ('NEAR_PIVOT', 'PULLBACK') AND 'Wedge Pop wedges' IN (${overlays:sqlstring})\n),\n-- CAN SLIM's pivot, as its chart draws it: the level the last scan has (one cleared on light volume wins), from the day of\n-- the high that set it, and the session that closed above it with that session's volume against its 50-day average.\nscanned AS (\n  SELECT COALESCE(cleared_pivot, pivot) AS level,\n         CASE WHEN cleared_pivot IS NOT NULL THEN cleared_date ELSE breakout_date END AS crossed,\n         cleared_pivot IS NOT NULL AS light,\n         pivot_date, as_of\n  FROM v_canslim_latest\n  WHERE symbol = '$symbol' AND 'CAN SLIM pivot' IN (${overlays:sqlstring})\n),\npivot_point AS (\n  SELECT CASE WHEN s.crossed IS NULL\n              THEN (SELECT d.session_date FROM days d\n                    WHERE d.session_date = s.pivot_date AND ABS(d.high - s.level) < 0.005)\n              ELSE (SELECT MIN(d.session_date) FROM days d\n                    WHERE ABS(d.high - s.level) < 0.005 AND d.session_date < s.crossed\n                      AND d.session_date > COALESCE((SELECT MAX(h.session_date) FROM days h\n                                                     WHERE h.high >= s.level + 0.005 AND h.session_date < s.crossed), '')\n                      AND (SELECT MIN(y.low) FROM days y WHERE y.session_date >= d.session_date\n                           AND y.session_date < s.crossed) >= s.level * 0.65 - 0.005)\n         END AS day\n  FROM scanned s\n),\ncrossing AS (\n  SELECT d.session_date AS day, d.close, s.light\n  FROM scanned s\n  JOIN days d ON d.session_date = s.crossed\n),\n-- Wedge Pop's pivots: the one of the wedge the last scan reads now (in the buy range, near its pivot, pulled back, or\n-- popped in the last 10 sessions), drawn from its pivot point on; and every wedge's pivot point and pop.\nwedge_now AS (\n  SELECT pivot_date, pivot FROM v_wedge_pop_latest\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1)\n    AND (signal IN ('BUY_RANGE', 'NEAR_PIVOT', 'PULLBACK') OR recent_pop = 1)\n    AND 'Wedge Pop pivot' IN (${overlays:sqlstring})\n),\nwedge_marks AS (\n  SELECT pivot_date, pivot, pop_date, pop_close FROM wedge_pop\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1)\n    AND 'Wedge Pop pivot' IN (${overlays:sqlstring})\n  UNION ALL\n  SELECT pivot_date, pivot, NULL, NULL FROM v_wedge_pop_latest\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1)\n    AND signal IN ('NEAR_PIVOT', 'PULLBACK') AND 'Wedge Pop pivot' IN (${overlays:sqlstring})\n)\nSELECT b.ts_epoch AS time,\n       b.open, b.high, b.low, b.close, b.volume,\n       ROUND(100.0 * (b.close - k.previous_close) / k.previous_close, 2) AS \"Change since last close\",\n              -- An EMA is drawn once it has as many bars as its length, and only when it is chosen above the chart.\n       CASE WHEN 'EMA 10' IN (${overlays:sqlstring}) AND b.n >= 10 THEN b.e10 END AS \"EMA 10\",\n       CASE WHEN 'EMA 20' IN (${overlays:sqlstring}) AND b.n >= 20 THEN b.e20 END AS \"EMA 20\",\n       CASE WHEN 'EMA 50' IN (${overlays:sqlstring}) AND b.n >= 50 THEN b.e50 END AS \"EMA 50\",\n       CASE WHEN 'EMA 200' IN (${overlays:sqlstring}) AND b.n >= 200 THEN b.e200 END AS \"EMA 200\",\n       (SELECT x.pivot FROM boxes x WHERE x.lane = 0 AND x.pivot_date <= b.last_date\n          AND x.end_date >= b.session_date ORDER BY x.end_date DESC LIMIT 1) AS \"CAN SLIM base: the pivot\",\n       (SELECT x.low FROM boxes x WHERE x.lane = 0 AND x.pivot_date <= b.last_date\n          AND x.end_date >= b.session_date ORDER BY x.end_date DESC LIMIT 1) AS \"CAN SLIM base: the low\",\n       (SELECT x.pivot FROM boxes x WHERE x.lane = 1 AND x.pivot_date <= b.last_date\n          AND x.end_date >= b.session_date ORDER BY x.end_date DESC LIMIT 1) AS \"CAN SLIM base 2: the pivot\",\n       (SELECT x.low FROM boxes x WHERE x.lane = 1 AND x.pivot_date <= b.last_date\n          AND x.end_date >= b.session_date ORDER BY x.end_date DESC LIMIT 1) AS \"CAN SLIM base 2: the low\",\n       COALESCE((SELECT p.pivot FROM pops p WHERE p.low_date <= b.last_date AND p.pop_date > b.session_date\n                 ORDER BY p.pop_date DESC LIMIT 1),\n                (SELECT f.pivot FROM forming f WHERE f.low_date <= b.last_date)) AS \"Wedge Pop wedge: the pivot\",\n       COALESCE((SELECT p.low FROM pops p WHERE p.low_date <= b.last_date AND p.pop_date > b.session_date\n                 ORDER BY p.pop_date DESC LIMIT 1),\n                (SELECT f.low FROM forming f WHERE f.low_date <= b.last_date)) AS \"Wedge Pop wedge: the low\",\n       -- The pivots: each line from its pivot point on, and the dots of the pivot point, the breakout and the pop.\n       CASE WHEN pp.day IS NULL OR b.last_date >= pp.day THEN l.level END AS \"CAN SLIM pivot\",\n       CASE WHEN pp.day BETWEEN b.session_date AND b.last_date THEN l.level END AS \"CAN SLIM pivot point: the high that set it\",\n       CASE WHEN c.light = 0 THEN c.close END AS \"CAN SLIM pivot: broke out on 1.4× volume or more\",\n       CASE WHEN c.light = 1 THEN c.close END AS \"CAN SLIM pivot: cleared on under 1.4× volume\",\n       (SELECT w.pivot FROM wedge_now w WHERE w.pivot_date <= b.last_date) AS \"Wedge Pop pivot\",\n       (SELECT MAX(w.pivot) FROM wedge_marks w WHERE w.pivot_date BETWEEN b.session_date AND b.last_date)\n         AS \"Wedge Pop pivot point: the wedge's highest high\",\n       (SELECT w.pop_close FROM wedge_marks w WHERE w.pop_date BETWEEN b.session_date AND b.last_date\n          ORDER BY w.pop_date DESC LIMIT 1) AS \"Wedge Pop pivot: the pop\",\n       k.glow_at AS \"Over 1 million shares, up 4.95% or more\",\n       CASE WHEN k.kind = 'down' THEN b.volume END AS \"Volume, price down\",\n       CASE WHEN k.kind = 'up' THEN b.volume END AS \"Volume, price up\",\n       CASE WHEN k.kind = 'heavy' THEN b.volume END AS \"Volume ≥ 90th percentile of 20 sessions\",\n       CASE WHEN k.kind = 'light' THEN b.volume END AS \"Volume ≤ 10th percentile of 20 sessions\",\n       CASE WHEN k.kind = 'bull snort' THEN b.volume END AS \"Bull snort (range ≥ 5%, top-third close, up, 3× volume)\",\n       CASE WHEN k.kind = 'quarter high' THEN b.volume END AS \"Highest volume in 3 months\",\n       CASE WHEN k.kind = 'quarter low' THEN b.volume END AS \"Lowest volume in 3 months\",\n       CASE WHEN k.kind = 'year high' THEN b.volume END AS \"Highest volume in 12 months\",\n       CASE WHEN k.kind = 'year low' THEN b.volume END AS \"Lowest volume in 12 months\",\n       -- A bull snort keeps its white bar. When its volume is also the highest or lowest of the last 3 or 12 months, the\n       -- extreme's own series carries the day's volume too: a narrow core in the extreme's color, and a line in the tooltip.\n       CASE WHEN k.kind = 'bull snort' AND k.extreme = 'quarter high' THEN b.volume END AS \"Also the highest volume in 3 months\",\n       CASE WHEN k.kind = 'bull snort' AND k.extreme = 'quarter low' THEN b.volume END AS \"Also the lowest volume in 3 months\",\n       CASE WHEN k.kind = 'bull snort' AND k.extreme = 'year high' THEN b.volume END AS \"Also the highest volume in 12 months\",\n       CASE WHEN k.kind = 'bull snort' AND k.extreme = 'year low' THEN b.volume END AS \"Also the lowest volume in 12 months\",\n       CASE WHEN k.extreme IN ('quarter high', 'quarter low') THEN k.marker_at END AS \"Q · highest or lowest in 3 months\",\n       CASE WHEN k.extreme IN ('year high', 'year low') THEN k.marker_at END AS \"Y · highest or lowest in 12 months\"\nFROM bars b\nJOIN volume_kind k ON k.session_date = b.session_date\nLEFT JOIN scanned l\nLEFT JOIN pivot_point pp\nLEFT JOIN crossing c ON c.day BETWEEN b.session_date AND b.last_date\nWHERE b.ts_epoch BETWEEN $__from/1000 AND $__to/1000\nORDER BY b.session_date",
+          "queryText": "WITH RECURSIVE days AS (\n  -- Every daily bar held, oldest first: the EMAs start from the first close and run over all of them, as the scans work\n  -- them out. Each day goes into a candle: its own, or in Weekly its week's (Monday to Sunday, keyed by the Monday).\n  SELECT ROW_NUMBER() OVER (ORDER BY session_date) AS n, session_date, ts_epoch, open, high, low, close, volume,\n         CASE WHEN '$frame' = 'weekly' THEN date(session_date, 'weekday 0', '-6 days') ELSE session_date END AS bar\n  FROM daily_bar\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1)\n    AND close > 0 AND high > 0 AND low > 0\n),\nema(n, e10, e20, e50, e200) AS (\n  SELECT n, close, close, close, close FROM days WHERE n = 1\n  UNION ALL\n  SELECT b.n, b.close * 2.0 / 11 + e.e10 * 9.0 / 11, b.close * 2.0 / 21 + e.e20 * 19.0 / 21,\n         b.close * 2.0 / 51 + e.e50 * 49.0 / 51, b.close * 2.0 / 201 + e.e200 * 199.0 / 201\n  FROM ema e JOIN days b ON b.n = e.n + 1\n),\nin_bar AS (\n  SELECT d.bar, d.session_date, d.ts_epoch, d.high, d.low, d.volume,\n         FIRST_VALUE(d.open) OVER whole AS bar_open,\n         LAST_VALUE(d.close) OVER whole AS bar_close,\n         LAST_VALUE(d.n)     OVER whole AS bar_n,\n         LAST_VALUE(e.e10)   OVER whole AS bar_e10,\n         LAST_VALUE(e.e20)   OVER whole AS bar_e20,\n         LAST_VALUE(e.e50)   OVER whole AS bar_e50,\n         LAST_VALUE(e.e200)  OVER whole AS bar_e200\n  FROM days d\n  JOIN ema e ON e.n = d.n\n  WINDOW whole AS (PARTITION BY d.bar ORDER BY d.session_date\n                   ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)\n),\nbars AS (\n  -- One row a candle, at its first session: the first open, the highest high, the lowest low, the last close, the\n  -- volume summed, and the daily EMAs as they stood at its last session (n is that session's count of bars).\n  SELECT MIN(session_date) AS session_date, MAX(session_date) AS last_date, MIN(ts_epoch) AS ts_epoch,\n         MAX(bar_open) AS open, MAX(high) AS high, MIN(low) AS low, MAX(bar_close) AS close, SUM(volume) AS volume,\n         MAX(bar_n) AS n, MAX(bar_e10) AS e10, MAX(bar_e20) AS e20, MAX(bar_e50) AS e50, MAX(bar_e200) AS e200\n  FROM in_bar\n  GROUP BY bar\n),\n-- The volume colors, as CAN SLIM's chart works them out (the same SQL): a candle's volume against the 20 candles up to\n-- it, the last 3 and 12 months, and a bull snort's 50 candles before it; days in Daily, weeks in Weekly.\nsessions AS (\n  SELECT session_date, open, high, low, close, volume,\n         LAG(close) OVER (ORDER BY session_date) AS previous_close,\n         ROW_NUMBER() OVER (ORDER BY session_date) AS n,\n         MIN(session_date) OVER () AS first_day,\n         MIN(date(session_date, '-3 months'), date(session_date, 'start of month', '-2 months', '-1 day')) AS quarter_from,\n         MIN(date(session_date, '-12 months'), date(session_date, 'start of month', '-11 months', '-1 day')) AS year_from,\n         MAX(volume) OVER (ORDER BY session_date ROWS BETWEEN 30 PRECEDING AND 30 FOLLOWING) AS nearby_max,\n         SUM(volume) OVER (ORDER BY session_date ROWS BETWEEN 50 PRECEDING AND 1 PRECEDING) AS volume50,\n         COUNT(volume) OVER (ORDER BY session_date ROWS BETWEEN 50 PRECEDING AND 1 PRECEDING) AS sessions50\n  FROM bars\n),\nstanding AS (\n  SELECT d.n,\n         SUM(o.n > d.n - 20 AND o.volume IS NOT NULL) AS last20,\n         SUM(o.n > d.n - 20 AND o.volume > d.volume) AS heavier20,\n         SUM(o.n > d.n - 20 AND o.volume < d.volume) AS lighter20,\n         SUM(o.session_date > d.quarter_from AND o.volume > d.volume) AS heavier_quarter,\n         SUM(o.session_date > d.quarter_from AND o.volume < d.volume) AS lighter_quarter,\n         SUM(o.session_date > d.year_from AND o.volume > d.volume) AS heavier_year,\n         SUM(o.session_date > d.year_from AND o.volume < d.volume) AS lighter_year\n  FROM sessions d\n  JOIN sessions o ON o.n <= d.n AND (o.n > d.n - 20 OR o.session_date > d.year_from)\n  GROUP BY d.n\n),\nday_facts AS (\n  SELECT s.*, t.last20, t.heavier20, t.lighter20,\n         CASE\n           WHEN s.volume IS NULL THEN NULL\n           WHEN s.first_day <= s.year_from AND t.heavier_year = 0 THEN 'year high'\n           WHEN s.first_day <= s.year_from AND t.lighter_year = 0 THEN 'year low'\n           WHEN s.first_day <= s.quarter_from AND t.heavier_quarter = 0 THEN 'quarter high'\n           WHEN s.first_day <= s.quarter_from AND t.lighter_quarter = 0 THEN 'quarter low'\n         END AS extreme,\n         s.close > s.previous_close\n           AND ROUND(100.0 * (s.high - s.low) / s.previous_close, 6) >= 5\n           AND ROUND(3 * (s.close - s.low) - 2 * (s.high - s.low), 6) >= 0\n           AND s.sessions50 = 50 AND 50 * s.volume >= 3 * s.volume50 AS bull_snort\n  FROM sessions s\n  JOIN standing t ON t.n = s.n\n),\nvolume_kind AS (\n  SELECT session_date, extreme, previous_close,\n         CASE\n           WHEN volume IS NULL THEN NULL\n           WHEN bull_snort THEN 'bull snort'\n           WHEN extreme IS NOT NULL THEN extreme\n           WHEN last20 = 20 AND heavier20 <= 1 THEN 'heavy'\n           WHEN last20 = 20 AND lighter20 <= 1 THEN 'light'\n           WHEN close < COALESCE(previous_close, open) THEN 'down'\n           ELSE 'up'\n         END AS kind,\n         volume + 0.15 * nearby_max AS marker_at,\n         CASE WHEN volume > 1000000 AND ROUND(100.0 * (close - previous_close) / previous_close, 6) >= 4.95\n              THEN volume + 0.07 * nearby_max END AS glow_at\n  FROM day_facts\n),\n-- CAN SLIM's bases (see v_canslim_base): a box from the bar of its pivot to the day it ended, from the pivot down to the\n-- lowest low. Neighbours alternate between two lanes, so that two that meet are two pairs of lines.\nboxes AS (\n  SELECT seq % 2 AS lane, pivot_date, end_date, pivot, low FROM v_canslim_base\n  WHERE symbol = '$symbol' AND 'CAN SLIM bases' IN (${overlays:sqlstring})\n),\n-- Wedge Pop's wedges: each popped one from its low to the day before its pop, and one still forming (near its pivot or\n-- pulled back from it) from its low to the latest bar.\npops AS (\n  SELECT low_date, pop_date, pivot, low FROM wedge_pop\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1) AND 'Wedge Pop wedges' IN (${overlays:sqlstring})\n),\nforming AS (\n  SELECT low_date, low, pivot FROM v_wedge_pop_latest\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1) AND signal IN ('NEAR_PIVOT', 'PULLBACK') AND 'Wedge Pop wedges' IN (${overlays:sqlstring})\n),\n-- CAN SLIM's pivot, as its chart draws it: the level the last scan has (one cleared on light volume wins), from the day of\n-- the high that set it, and the session that closed above it with that session's volume against its 50-day average.\nscanned AS (\n  SELECT COALESCE(cleared_pivot, pivot) AS level,\n         CASE WHEN cleared_pivot IS NOT NULL THEN cleared_date ELSE breakout_date END AS crossed,\n         cleared_pivot IS NOT NULL AS light,\n         pivot_date, as_of\n  FROM v_canslim_latest\n  WHERE symbol = '$symbol' AND 'CAN SLIM pivot' IN (${overlays:sqlstring})\n),\npivot_point AS (\n  SELECT CASE WHEN s.crossed IS NULL\n              THEN (SELECT d.session_date FROM days d\n                    WHERE d.session_date = s.pivot_date AND ABS(d.high - s.level) < 0.005)\n              ELSE (SELECT MIN(d.session_date) FROM days d\n                    WHERE ABS(d.high - s.level) < 0.005 AND d.session_date < s.crossed\n                      AND d.session_date > COALESCE((SELECT MAX(h.session_date) FROM days h\n                                                     WHERE h.high >= s.level + 0.005 AND h.session_date < s.crossed), '')\n                      AND (SELECT MIN(y.low) FROM days y WHERE y.session_date >= d.session_date\n                           AND y.session_date < s.crossed) >= s.level * 0.65 - 0.005)\n         END AS day\n  FROM scanned s\n),\ncrossing AS (\n  SELECT d.session_date AS day, d.close, s.light\n  FROM scanned s\n  JOIN days d ON d.session_date = s.crossed\n),\n-- Wedge Pop's pivots: the one of the wedge the last scan reads now (in the buy range, near its pivot, pulled back, or\n-- popped in the last 10 sessions), drawn from its pivot point on; and every wedge's pivot point and pop.\nwedge_now AS (\n  SELECT pivot_date, pivot FROM v_wedge_pop_latest\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1)\n    AND (signal IN ('BUY_RANGE', 'NEAR_PIVOT', 'PULLBACK') OR recent_pop = 1)\n    AND 'Wedge Pop pivot' IN (${overlays:sqlstring})\n),\nwedge_marks AS (\n  SELECT pivot_date, pivot, pop_date, pop_close FROM wedge_pop\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1)\n    AND 'Wedge Pop pivot' IN (${overlays:sqlstring})\n  UNION ALL\n  SELECT pivot_date, pivot, NULL, NULL FROM v_wedge_pop_latest\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1)\n    AND signal IN ('NEAR_PIVOT', 'PULLBACK') AND 'Wedge Pop pivot' IN (${overlays:sqlstring})\n)\nSELECT b.ts_epoch AS time,\n       b.open, b.high, b.low, b.close, b.volume,\n       ROUND(100.0 * (b.close - k.previous_close) / k.previous_close, 2) AS \"Change since last close\",\n              -- An EMA is drawn once it has as many bars as its length, and only when it is chosen above the chart.\n       CASE WHEN 'EMA 10' IN (${overlays:sqlstring}) AND b.n >= 10 THEN b.e10 END AS \"EMA 10\",\n       CASE WHEN 'EMA 20' IN (${overlays:sqlstring}) AND b.n >= 20 THEN b.e20 END AS \"EMA 20\",\n       CASE WHEN 'EMA 50' IN (${overlays:sqlstring}) AND b.n >= 50 THEN b.e50 END AS \"EMA 50\",\n       CASE WHEN 'EMA 200' IN (${overlays:sqlstring}) AND b.n >= 200 THEN b.e200 END AS \"EMA 200\",\n       (SELECT x.pivot FROM boxes x WHERE x.lane = 0 AND x.pivot_date <= b.last_date\n          AND x.end_date >= b.session_date ORDER BY x.end_date DESC LIMIT 1) AS \"CAN SLIM base: the pivot\",\n       (SELECT x.low FROM boxes x WHERE x.lane = 0 AND x.pivot_date <= b.last_date\n          AND x.end_date >= b.session_date ORDER BY x.end_date DESC LIMIT 1) AS \"CAN SLIM base: the low\",\n       (SELECT x.pivot FROM boxes x WHERE x.lane = 1 AND x.pivot_date <= b.last_date\n          AND x.end_date >= b.session_date ORDER BY x.end_date DESC LIMIT 1) AS \"CAN SLIM base 2: the pivot\",\n       (SELECT x.low FROM boxes x WHERE x.lane = 1 AND x.pivot_date <= b.last_date\n          AND x.end_date >= b.session_date ORDER BY x.end_date DESC LIMIT 1) AS \"CAN SLIM base 2: the low\",\n       COALESCE((SELECT p.pivot FROM pops p WHERE p.low_date <= b.last_date AND p.pop_date > b.session_date\n                 ORDER BY p.pop_date DESC LIMIT 1),\n                (SELECT f.pivot FROM forming f WHERE f.low_date <= b.last_date)) AS \"Wedge Pop wedge: the pivot\",\n       COALESCE((SELECT p.low FROM pops p WHERE p.low_date <= b.last_date AND p.pop_date > b.session_date\n                 ORDER BY p.pop_date DESC LIMIT 1),\n                (SELECT f.low FROM forming f WHERE f.low_date <= b.last_date)) AS \"Wedge Pop wedge: the low\",\n       -- The pivots: each line from its pivot point on, and the dots of the pivot point, the breakout and the pop.\n       CASE WHEN pp.day IS NULL OR b.last_date >= pp.day THEN l.level END AS \"CAN SLIM pivot\",\n       CASE WHEN pp.day BETWEEN b.session_date AND b.last_date THEN l.level END AS \"CAN SLIM pivot point: the high that set it\",\n       CASE WHEN c.light = 0 THEN c.close END AS \"CAN SLIM pivot: broke out on 1.4× volume or more\",\n       CASE WHEN c.light = 1 THEN c.close END AS \"CAN SLIM pivot: cleared on under 1.4× volume\",\n       (SELECT w.pivot FROM wedge_now w WHERE w.pivot_date <= b.last_date) AS \"Wedge Pop pivot\",\n       (SELECT MAX(w.pivot) FROM wedge_marks w WHERE w.pivot_date BETWEEN b.session_date AND b.last_date)\n         AS \"Wedge Pop pivot point: the wedge's highest high\",\n       (SELECT w.pop_close FROM wedge_marks w WHERE w.pop_date BETWEEN b.session_date AND b.last_date\n          ORDER BY w.pop_date DESC LIMIT 1) AS \"Wedge Pop pivot: the pop\",\n       k.glow_at AS \"Over 1 million shares, up 4.95% or more\",\n       CASE WHEN k.kind = 'down' THEN b.volume END AS \"Volume, price down\",\n       CASE WHEN k.kind = 'up' THEN b.volume END AS \"Volume, price up\",\n       CASE WHEN k.kind = 'heavy' THEN b.volume END AS \"Volume ≥ 90th percentile of 20 sessions\",\n       CASE WHEN k.kind = 'light' THEN b.volume END AS \"Volume ≤ 10th percentile of 20 sessions\",\n       CASE WHEN k.kind = 'bull snort' THEN b.volume END AS \"Bull snort (range ≥ 5%, top-third close, up, 3× volume)\",\n       CASE WHEN k.kind = 'quarter high' THEN b.volume END AS \"Highest volume in 3 months\",\n       CASE WHEN k.kind = 'quarter low' THEN b.volume END AS \"Lowest volume in 3 months\",\n       CASE WHEN k.kind = 'year high' THEN b.volume END AS \"Highest volume in 12 months\",\n       CASE WHEN k.kind = 'year low' THEN b.volume END AS \"Lowest volume in 12 months\",\n       -- A bull snort keeps its white bar. When its volume is also the highest or lowest of the last 3 or 12 months, the\n       -- extreme's own series carries the day's volume too: a narrow core in the extreme's color, and a line in the tooltip.\n       CASE WHEN k.kind = 'bull snort' AND k.extreme = 'quarter high' THEN b.volume END AS \"Also the highest volume in 3 months\",\n       CASE WHEN k.kind = 'bull snort' AND k.extreme = 'quarter low' THEN b.volume END AS \"Also the lowest volume in 3 months\",\n       CASE WHEN k.kind = 'bull snort' AND k.extreme = 'year high' THEN b.volume END AS \"Also the highest volume in 12 months\",\n       CASE WHEN k.kind = 'bull snort' AND k.extreme = 'year low' THEN b.volume END AS \"Also the lowest volume in 12 months\",\n       CASE WHEN k.extreme IN ('quarter high', 'quarter low') THEN k.marker_at END AS \"Q · highest or lowest in 3 months\",\n       CASE WHEN k.extreme IN ('year high', 'year low') THEN k.marker_at END AS \"Y · highest or lowest in 12 months\"\nFROM bars b\nJOIN volume_kind k ON k.session_date = b.session_date\nLEFT JOIN scanned l\nLEFT JOIN pivot_point pp\nLEFT JOIN crossing c ON c.day BETWEEN b.session_date AND b.last_date\nWHERE b.ts_epoch BETWEEN $__from/1000 AND $__to/1000\nORDER BY b.session_date"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 9,
+        "h": 4
       },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "green"
-          }
-        },
-        "overrides": []
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"display: flex; flex-wrap: wrap; gap: 8px; align-items: center;\">\n<a href=\"/d/stockanalyzer-watchlist/watchlist?${symbol:queryparam}&${overlays:queryparam}&var-frame=daily&${__url_time_range}\" title=\"A candle a day on the chart above\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${daily_look}\">Daily</a>\n<a href=\"/d/stockanalyzer-watchlist/watchlist?${symbol:queryparam}&${overlays:queryparam}&var-frame=weekly&${__url_time_range}\" title=\"A candle a week on the chart above, Monday to Friday\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${weekly_look}\">Weekly</a>\n<span style=\"color: rgba(128, 128, 128, 0.6); padding: 0px 6px;\">|</span>\n<a href=\"/d/stockanalyzer-company/company-details?${symbol:queryparam}\" title=\"$symbol on Company Details: everything read from screener.in, results, shareholding, peers\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Company Details</a>\n<a href=\"/d/stockanalyzer-trend/stock-trend?${symbol:queryparam}\" title=\"$symbol on Stock Trend: daily candles and moving averages, RSI, supports and resistances\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Stock Trend</a>\n<a href=\"/d/stockanalyzer-announcements/announcements?${symbol:queryparam}\" title=\"$symbol on Announcements: what the company has told the exchange over the last 3 months, newest first, with a green or red mark\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Company Announcements</a>\n<a href=\"/d/stockanalyzer-candles/candles-and-calls?${symbol:queryparam}\" title=\"$symbol on Candles and Calls: minute and weekly candles, with the calls you took\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Candles and Calls</a>\n<span style=\"color: rgba(128, 128, 128, 0.6); padding: 0px 6px;\">|</span>\n<a href=\"/d/stockanalyzer-canslim/can-slim?${symbol:queryparam}&${__url_time_range}\" title=\"$symbol on CAN SLIM: its letters, signal, pivot and bases, and every scan's reading\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">CAN SLIM</a>\n<a href=\"/d/stockanalyzer-wedgepop/wedge-pop?${symbol:queryparam}&${__url_time_range}\" title=\"$symbol on Wedge Pop: its wedges, pops, stop and expected top\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Wedge Pop</a>\n<a href=\"/d/stockanalyzer-setups/setups?${symbol:queryparam}&${overlays:queryparam}&${frame:queryparam}&${__url_time_range}\" title=\"$symbol on Setups: the setups of both scans over their EMAs, and every stock by RS\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Setups</a>\n</div>",
+        "code": {
+          "language": "plaintext",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        }
       }
     },
     {
-      "id": 3,
+      "id": 5,
       "type": "stat",
-      "title": "Stocks in the bottom decile of their 52-week range",
-      "description": "How many tracked symbols sit in the lowest tenth of their 52-week range.",
+      "title": "Last scan",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
       },
+      "description": "When the older of the page's two scans last ran: the CAN SLIM scan (the RS ratings, its bases and signals) and the Wedge Pop scan (the EMAs, the wedges and its signals), each evening after the close.",
       "gridPos": {
-        "x": 16,
-        "y": 1,
-        "w": 8,
+        "x": 9,
+        "y": 22,
+        "w": 3,
         "h": 4
       },
       "targets": [
@@ -161,882 +1977,11 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT COUNT(*) AS \"Bottom decile\" FROM v_range_context WHERE pct_of_52w_range <= 10",
-          "queryText": "SELECT COUNT(*) AS \"Bottom decile\" FROM v_range_context WHERE pct_of_52w_range <= 10",
-          "timeColumns": []
+          "timeColumns": [],
+          "rawQueryText": "SELECT MIN((SELECT MAX(run_at) FROM canslim_run), (SELECT MAX(run_at) FROM wedge_pop_run)) * 1000 AS \"Last scan\"",
+          "queryText": "SELECT MIN((SELECT MAX(run_at) FROM canslim_run), (SELECT MAX(run_at) FROM wedge_pop_run)) * 1000 AS \"Last scan\""
         }
       ],
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "auto"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "orange"
-          }
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 10,
-      "type": "table",
-      "title": "The 5 highest trend scores: a shortlist, not a forecast",
-      "description": "The five highest scores among complete sessions, as of the last full session. A list to look at, not a prediction: nothing here knows how the market will open. Measured over a year of the whole liquid market, this score did not separate the next day's winners from its losers (see grafana/README.md), so read the scorecard underneath before leaning on the order.\n\n- **Score** — distance above the 20-day average (%) + the 5-day return (%) + (RSI − 50) / 10, less a penalty above RSI 75.\n- **RSI** — 0–100 momentum meter. Above 70 is conventionally overbought, which is why the score penalises it.\n- **High / Low vs open** — averaged over this stock's last 20 complete sessions: how far above and below its own open it typically went.\n- **Up / Down 1%+ days** — the share of those sessions in which it got 1% above, or 1% below, its open. A 0.6% or 1% sell target, and a stop, belong against these numbers.\n\nClick a symbol to open its minute candles for today, from 9:15 to now.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "stock-analyzer-sqlite"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 5,
-        "w": 24,
-        "h": 8
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "stock-analyzer-sqlite"
-          },
-          "refId": "A",
-          "queryType": "table",
-          "rawQueryText": "SELECT b.symbol                       AS \"Symbol\",\n       ROUND(b.bullish_score, 2)            AS \"Score\",\n       b.session_date                       AS \"As of\",\n       b.open                               AS \"Open\",\n       b.high                               AS \"High\",\n       b.low                                AS \"Low\",\n       b.close                              AS \"Close\",\n       ROUND(b.pct_above_sma20, 2)          AS \"vs SMA20 %\",\n       ROUND(b.ret5, 2)                     AS \"5-day %\",\n       ROUND(b.rsi14, 1)                    AS \"RSI(14)\",\n       ROUND(e.avg_high_vs_open_pct, 2)     AS \"High vs open %\",\n       ROUND(e.avg_low_vs_open_pct, 2)      AS \"Low vs open %\",\n       ROUND(e.pct_sessions_up_1, 0)        AS \"Up 1%+ days %\",\n       ROUND(e.pct_sessions_down_1, 0)      AS \"Down 1%+ days %\",\n       w.week52_high                        AS \"52w high\",\n       w.week52_low                         AS \"52w low\",\n       r.high_10                            AS \"10d high\",\n       r.low_10                             AS \"10d low\",\n       ROUND(r.pct_of_10d_range, 1)         AS \"% of 10d range\"\nFROM v_bullish_ranking b\nJOIN instrument i ON i.symbol = b.symbol\nLEFT JOIN symbol_week52 w ON w.instrument_id = i.id\nLEFT JOIN v_open_excursion e ON e.symbol = b.symbol\nLEFT JOIN (SELECT symbol, high_10, low_10, pct_of_10d_range,\n                  ROW_NUMBER() OVER (PARTITION BY symbol ORDER BY session_date DESC) AS rn\n           FROM v_range_position) r ON r.symbol = b.symbol AND r.rn = 1\nORDER BY b.bullish_score DESC\nLIMIT 5",
-          "queryText": "SELECT b.symbol                       AS \"Symbol\",\n       ROUND(b.bullish_score, 2)            AS \"Score\",\n       b.session_date                       AS \"As of\",\n       b.open                               AS \"Open\",\n       b.high                               AS \"High\",\n       b.low                                AS \"Low\",\n       b.close                              AS \"Close\",\n       ROUND(b.pct_above_sma20, 2)          AS \"vs SMA20 %\",\n       ROUND(b.ret5, 2)                     AS \"5-day %\",\n       ROUND(b.rsi14, 1)                    AS \"RSI(14)\",\n       ROUND(e.avg_high_vs_open_pct, 2)     AS \"High vs open %\",\n       ROUND(e.avg_low_vs_open_pct, 2)      AS \"Low vs open %\",\n       ROUND(e.pct_sessions_up_1, 0)        AS \"Up 1%+ days %\",\n       ROUND(e.pct_sessions_down_1, 0)      AS \"Down 1%+ days %\",\n       w.week52_high                        AS \"52w high\",\n       w.week52_low                         AS \"52w low\",\n       r.high_10                            AS \"10d high\",\n       r.low_10                             AS \"10d low\",\n       ROUND(r.pct_of_10d_range, 1)         AS \"% of 10d range\"\nFROM v_bullish_ranking b\nJOIN instrument i ON i.symbol = b.symbol\nLEFT JOIN symbol_week52 w ON w.instrument_id = i.id\nLEFT JOIN v_open_excursion e ON e.symbol = b.symbol\nLEFT JOIN (SELECT symbol, high_10, low_10, pct_of_10d_range,\n                  ROW_NUMBER() OVER (PARTITION BY symbol ORDER BY session_date DESC) AS rn\n           FROM v_range_position) r ON r.symbol = b.symbol AND r.rn = 1\nORDER BY b.bullish_score DESC\nLIMIT 5",
-          "timeColumns": []
-        }
-      ],
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "align": "auto",
-            "minWidth": 80
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Symbol"
-            },
-            "properties": [
-              {
-                "id": "links",
-                "value": [
-                  {
-                    "title": "Open ${__value.raw} in Candles and Calls (today, 9:15 to now)",
-                    "url": "/d/stockanalyzer-candles/candles-and-calls?orgId=1&var-symbol=${__value.raw}&var-session=All&from=now%2Fd%2B9h%2B15m&to=now&refresh=1m",
-                    "targetBlank": false
-                  }
-                ]
-              },
-              {
-                "id": "custom.width",
-                "value": 125
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Score"
-            },
-            "properties": [
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "gauge",
-                  "mode": "gradient"
-                }
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "vs SMA20 %"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "red",
-                      "value": null
-                    },
-                    {
-                      "color": "green",
-                      "value": 0
-                    }
-                  ]
-                }
-              },
-              {
-                "id": "custom.width",
-                "value": 105
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "5-day %"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "red",
-                      "value": null
-                    },
-                    {
-                      "color": "green",
-                      "value": 0
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "% of 10d range"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Open"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "High"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Low"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Close"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "52w high"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "52w low"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "10d high"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "10d low"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "High vs open %"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "custom.width",
-                "value": 125
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Low vs open %"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "custom.width",
-                "value": 125
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Up 1%+ days %"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 0
-              },
-              {
-                "id": "custom.width",
-                "value": 125
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Down 1%+ days %"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 0
-              },
-              {
-                "id": "custom.width",
-                "value": 150
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "As of"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 105
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": 13,
-      "type": "table",
-      "title": "How the shortlist has done, scored on the session after each pick",
-      "description": "Every evening's shortlist, scored on the next complete session of each pick. **Logged each evening** rows are the shortlists the nightly run wrote down; **Rebuilt from history** rows are the same ranking replayed over past sessions, so this page has a record from its first day.\n\n- **Open→close** — what a buyer at the open would have made by the close, averaged over the picks. **vs avg** subtracts the same day's average over every symbol tracked here, so a rising market is not credited to the ranking.\n- **Close→close** — the same from the previous close, so it includes the overnight gap.\n- **Fell 1%+ below open** — the share of picks that dipped 1% under their open at some point in the session.\n\nAverages that differ from zero by less than about 0.2 points are within the noise at this sample size. Empty until twenty sessions are stored and the first shortlist has a following session.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "stock-analyzer-sqlite"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 13,
-        "w": 24,
-        "h": 5
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "stock-analyzer-sqlite"
-          },
-          "refId": "A",
-          "queryType": "table",
-          "rawQueryText": "SELECT CASE source WHEN 'live' THEN 'Logged each evening' ELSE 'Rebuilt from history' END AS \"Shortlists\",\n       COUNT(DISTINCT as_of_date)                                      AS \"Evenings\",\n       COUNT(*)                                                        AS \"Picks scored\",\n       ROUND(AVG(gap_pct), 2)                                          AS \"Avg gap %\",\n       ROUND(AVG(open_to_close_pct), 2)                                AS \"Avg open→close %\",\n       ROUND(AVG(open_to_close_pct - market_open_to_close_pct), 2)     AS \"Open→close vs avg (pts)\",\n       ROUND(AVG(close_to_close_pct - market_close_to_close_pct), 2)   AS \"Close→close vs avg (pts)\",\n       ROUND(100.0 * AVG(open_to_close_pct > 0), 1)                    AS \"Ended above open %\",\n       ROUND(100.0 * AVG(low_vs_open_pct <= -1), 1)                    AS \"Fell 1%+ below open %\"\nFROM v_watchlist_outcome\nGROUP BY source\nORDER BY source",
-          "queryText": "SELECT CASE source WHEN 'live' THEN 'Logged each evening' ELSE 'Rebuilt from history' END AS \"Shortlists\",\n       COUNT(DISTINCT as_of_date)                                      AS \"Evenings\",\n       COUNT(*)                                                        AS \"Picks scored\",\n       ROUND(AVG(gap_pct), 2)                                          AS \"Avg gap %\",\n       ROUND(AVG(open_to_close_pct), 2)                                AS \"Avg open→close %\",\n       ROUND(AVG(open_to_close_pct - market_open_to_close_pct), 2)     AS \"Open→close vs avg (pts)\",\n       ROUND(AVG(close_to_close_pct - market_close_to_close_pct), 2)   AS \"Close→close vs avg (pts)\",\n       ROUND(100.0 * AVG(open_to_close_pct > 0), 1)                    AS \"Ended above open %\",\n       ROUND(100.0 * AVG(low_vs_open_pct <= -1), 1)                    AS \"Fell 1%+ below open %\"\nFROM v_watchlist_outcome\nGROUP BY source\nORDER BY source",
-          "timeColumns": []
-        }
-      ],
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "align": "auto"
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*%$"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": ".*\\(pts\\)$"
-            },
-            "properties": [
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "red",
-                      "value": null
-                    },
-                    {
-                      "color": "text",
-                      "value": -0.2
-                    },
-                    {
-                      "color": "green",
-                      "value": 0.2
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Shortlists"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 175
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Evenings"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 90
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Picks scored"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 110
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": 11,
-      "type": "table",
-      "title": "Bottom 10% of the 52-week range (or as far back as data goes)",
-      "description": "Where price sits between its 52-week low and high, lowest first.\n\n- **% of 52-week range** — 0 is at the year's low, 100 at its high.\n- **% of 10-day range** — the same reading over ten sessions. Kept alongside because they answer different questions: ten sessions says where a stock sits this fortnight, a year says whether it is genuinely near a low.\n- **Sessions behind it** — how many daily candles back the range. Well short of ~248 is not really a year.\n\nNear a low is not the same as cheap: a name can sit there while it keeps falling.\n\nClick a symbol to open its minute candles for today, from 9:15 to now.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "stock-analyzer-sqlite"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 18,
-        "w": 15,
-        "h": 10
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "stock-analyzer-sqlite"
-          },
-          "refId": "A",
-          "queryType": "table",
-          "rawQueryText": "SELECT symbol                        AS \"Symbol\",\n       close                              AS \"Close\",\n       week52_low                         AS \"52w low\",\n       week52_high                        AS \"52w high\",\n       ROUND(pct_of_52w_range, 1)         AS \"% of 52w range\",\n       ROUND(pct_of_10d_range, 1)         AS \"% of 10d range\",\n       low_10                             AS \"10d low\",\n       high_10                            AS \"10d high\",\n       week52_sessions                    AS \"Sessions behind it\"\nFROM v_range_context\nWHERE pct_of_52w_range <= 10\nORDER BY pct_of_52w_range",
-          "queryText": "SELECT symbol                        AS \"Symbol\",\n       close                              AS \"Close\",\n       week52_low                         AS \"52w low\",\n       week52_high                        AS \"52w high\",\n       ROUND(pct_of_52w_range, 1)         AS \"% of 52w range\",\n       ROUND(pct_of_10d_range, 1)         AS \"% of 10d range\",\n       low_10                             AS \"10d low\",\n       high_10                            AS \"10d high\",\n       week52_sessions                    AS \"Sessions behind it\"\nFROM v_range_context\nWHERE pct_of_52w_range <= 10\nORDER BY pct_of_52w_range",
-          "timeColumns": []
-        }
-      ],
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "align": "auto"
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Symbol"
-            },
-            "properties": [
-              {
-                "id": "links",
-                "value": [
-                  {
-                    "title": "Open ${__value.raw} in Candles and Calls (today, 9:15 to now)",
-                    "url": "/d/stockanalyzer-candles/candles-and-calls?orgId=1&var-symbol=${__value.raw}&var-session=All&from=now%2Fd%2B9h%2B15m&to=now&refresh=1m",
-                    "targetBlank": false
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "% of 52w range"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "gauge",
-                  "mode": "gradient"
-                }
-              },
-              {
-                "id": "min",
-                "value": 0
-              },
-              {
-                "id": "max",
-                "value": 100
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "% of 10d range"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Sessions behind it"
-            },
-            "properties": [
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              },
-              {
-                "id": "thresholds",
-                "value": {
-                  "mode": "absolute",
-                  "steps": [
-                    {
-                      "color": "orange",
-                      "value": null
-                    },
-                    {
-                      "color": "text",
-                      "value": 200
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Close"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "52w low"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "52w high"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "10d low"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "10d high"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": 12,
-      "type": "table",
-      "title": "Bottom decile by value actually traded (10-day average)",
-      "description": "The least liquid names, by rupees changing hands per day rather than by where price sits. Worth knowing before sizing a position in one of them.\n\n- **Average daily turnover** — close × volume, averaged over the last 10 sessions.\n\nDeliberately a 10-day window: liquidity is about what is trading now, not what traded last winter.\n\nClick a symbol to open its minute candles for today, from 9:15 to now.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "stock-analyzer-sqlite"
-      },
-      "gridPos": {
-        "x": 15,
-        "y": 18,
-        "w": 9,
-        "h": 10
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "stock-analyzer-sqlite"
-          },
-          "refId": "A",
-          "queryType": "table",
-          "rawQueryText": "WITH latest AS (\n  SELECT symbol, close, avg_daily_turnover_10,\n         ROW_NUMBER() OVER (PARTITION BY symbol ORDER BY session_date DESC) AS rn\n  FROM v_range_position),\ncurrent AS (SELECT * FROM latest WHERE rn = 1),\ncutoff AS (SELECT avg_daily_turnover_10 AS threshold FROM current\n           ORDER BY avg_daily_turnover_10\n           LIMIT 1 OFFSET (SELECT CAST(COUNT(*) * 0.1 AS INTEGER) FROM current))\nSELECT c.symbol                        AS \"Symbol\",\n       c.close                         AS \"Close\",\n       ROUND(c.avg_daily_turnover_10)  AS \"Avg daily value traded (10d)\"\nFROM current c, cutoff\nWHERE c.avg_daily_turnover_10 <= cutoff.threshold\nORDER BY c.avg_daily_turnover_10",
-          "queryText": "WITH latest AS (\n  SELECT symbol, close, avg_daily_turnover_10,\n         ROW_NUMBER() OVER (PARTITION BY symbol ORDER BY session_date DESC) AS rn\n  FROM v_range_position),\ncurrent AS (SELECT * FROM latest WHERE rn = 1),\ncutoff AS (SELECT avg_daily_turnover_10 AS threshold FROM current\n           ORDER BY avg_daily_turnover_10\n           LIMIT 1 OFFSET (SELECT CAST(COUNT(*) * 0.1 AS INTEGER) FROM current))\nSELECT c.symbol                        AS \"Symbol\",\n       c.close                         AS \"Close\",\n       ROUND(c.avg_daily_turnover_10)  AS \"Avg daily value traded (10d)\"\nFROM current c, cutoff\nWHERE c.avg_daily_turnover_10 <= cutoff.threshold\nORDER BY c.avg_daily_turnover_10",
-          "timeColumns": []
-        }
-      ],
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "align": "auto"
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Symbol"
-            },
-            "properties": [
-              {
-                "id": "links",
-                "value": [
-                  {
-                    "title": "Open ${__value.raw} in Candles and Calls (today, 9:15 to now)",
-                    "url": "/d/stockanalyzer-candles/candles-and-calls?orgId=1&var-symbol=${__value.raw}&var-session=All&from=now%2Fd%2B9h%2B15m&to=now&refresh=1m",
-                    "targetBlank": false
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Close"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Avg daily value traded (10d)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "gauge",
-                  "mode": "gradient"
-                }
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": 90,
-      "type": "stat",
-      "title": "",
-      "description": "When a session's data was last written to the history these rankings are read from. That happens after the close - the daemon reconciles the day and evening.sh ingests it - so during the market day this shows that earlier write, not the live session. The 52-week band is a separate snapshot refreshed by hand, with its own as-of date in the table.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "stock-analyzer-sqlite"
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 0,
-        "w": 8,
-        "h": 1
-      },
       "options": {
         "reduceOptions": {
           "calcs": [
@@ -1047,35 +1992,695 @@
         },
         "colorMode": "none",
         "graphMode": "none",
-        "textMode": "value_and_name",
-        "justifyMode": "center",
-        "wideLayout": true,
-        "text": {
-          "valueSize": 14,
-          "titleSize": 14
-        }
+        "textMode": "value"
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "dateTimeFromNow",
-          "displayName": "Last data refresh"
+          "unit": "dateTimeFromNow"
         },
         "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "On the watchlist",
+      "description": "The stocks ticked in a **Watch** column on Setups, CAN SLIM or Wedge Pop, newest first. Click a symbol to chart it on the left; click its ✅ to take it off. **CAN SLIM** and **Wedge Pop** are each scan's reading in its last run, as on Setups, and **Sell** a sell signal. The **vs** columns are the close against each scan's pivot and the 10-, 20- and 50-day EMAs, from the Wedge Pop scan's last run. The list is kept in data/watchlist/watchlist.db.",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 26
       },
       "targets": [
         {
+          "refId": "A",
           "datasource": {
             "type": "frser-sqlite-datasource",
             "uid": "stock-analyzer-sqlite"
           },
-          "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT MAX(ingested_at) * 1000 AS \"Last data refresh\" FROM trading_day",
-          "queryText": "SELECT MAX(ingested_at) * 1000 AS \"Last data refresh\" FROM trading_day",
-          "timeColumns": []
+          "timeColumns": [],
+          "rawQueryText": "WITH rs AS (\n  SELECT instrument_id, rs_rating FROM stock_rs\n  UNION ALL\n  SELECT instrument_id, rs_rating FROM v_canslim_latest\n  WHERE rs_rating IS NOT NULL AND NOT EXISTS (SELECT 1 FROM stock_rs)\n),\ncs AS (\n  -- CAN SLIM's reading in its last scan, in a word, as on Setups.\n  SELECT instrument_id, pivot,\n         CASE\n           WHEN signal IN ('BUY_BREAKOUT', 'BUY_ZONE') THEN 'Buy range'\n           WHEN signal = 'WATCH_SETUP' THEN 'Near pivot'\n           WHEN signal = 'AVOID_MARKET' THEN 'Near pivot, market in correction'\n           WHEN signal = 'PULLBACK' THEN 'Pullback in the base'\n           WHEN signal = 'EXTENDED' THEN 'Extended'\n           WHEN signal LIKE 'SELL_%' THEN 'Sell'\n           WHEN signal = 'NONE' AND rs_rating >= 80 AND c_pass = 1\n                AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5) THEN 'Strong chart'\n         END AS state\n  FROM v_canslim_latest\n),\nwp AS (\n  -- Wedge Pop's reading in its last scan, in a word, as on Setups.\n  SELECT instrument_id, pivot,\n         CASE\n           WHEN signal = 'BUY_RANGE' THEN 'Buy range'\n           WHEN signal = 'NEAR_PIVOT' THEN 'Near pivot'\n           WHEN signal = 'PULLBACK' THEN 'Pullback in the wedge'\n           WHEN signal = 'IN_TREND' THEN 'Strong chart: in the trend after a pop'\n           WHEN signal LIKE 'SELL_%' THEN 'Sell'\n         END AS state\n  FROM v_wedge_pop_latest\n)\nSELECT CASE WHEN i.symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       i.symbol                     AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = i.id) AS \"Sector\",\n       cs.state                     AS \"CAN SLIM\",\n       wp.state                     AS \"Wedge Pop\",\n       rs.rs_rating                 AS \"RS\",\n       e.close                      AS \"Close\",\n       ROUND((e.close / cs.pivot - 1) * 100, 1) AS \"vs CAN SLIM pivot %\",\n       ROUND((e.close / wp.pivot - 1) * 100, 1) AS \"vs Wedge pivot %\",\n       ROUND((e.close / e.ema10 - 1) * 100, 1)  AS \"vs EMA 10 %\",\n       ROUND((e.close / e.ema20 - 1) * 100, 1)  AS \"vs EMA 20 %\",\n       ROUND((e.close / e.ema50 - 1) * 100, 1)  AS \"vs EMA 50 %\"\nFROM instrument i\nLEFT JOIN stock_ema e ON e.instrument_id = i.id\nLEFT JOIN cs ON cs.instrument_id = i.id\nLEFT JOIN wp ON wp.instrument_id = i.id\nLEFT JOIN rs ON rs.instrument_id = i.id\nWHERE i.symbol IN (${watched:sqlstring}) AND i.segment = 'CASH'\n  AND i.id = (SELECT MIN(j.id) FROM instrument j WHERE j.symbol = i.symbol AND j.segment = 'CASH')",
+          "queryText": "WITH rs AS (\n  SELECT instrument_id, rs_rating FROM stock_rs\n  UNION ALL\n  SELECT instrument_id, rs_rating FROM v_canslim_latest\n  WHERE rs_rating IS NOT NULL AND NOT EXISTS (SELECT 1 FROM stock_rs)\n),\ncs AS (\n  -- CAN SLIM's reading in its last scan, in a word, as on Setups.\n  SELECT instrument_id, pivot,\n         CASE\n           WHEN signal IN ('BUY_BREAKOUT', 'BUY_ZONE') THEN 'Buy range'\n           WHEN signal = 'WATCH_SETUP' THEN 'Near pivot'\n           WHEN signal = 'AVOID_MARKET' THEN 'Near pivot, market in correction'\n           WHEN signal = 'PULLBACK' THEN 'Pullback in the base'\n           WHEN signal = 'EXTENDED' THEN 'Extended'\n           WHEN signal LIKE 'SELL_%' THEN 'Sell'\n           WHEN signal = 'NONE' AND rs_rating >= 80 AND c_pass = 1\n                AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5) THEN 'Strong chart'\n         END AS state\n  FROM v_canslim_latest\n),\nwp AS (\n  -- Wedge Pop's reading in its last scan, in a word, as on Setups.\n  SELECT instrument_id, pivot,\n         CASE\n           WHEN signal = 'BUY_RANGE' THEN 'Buy range'\n           WHEN signal = 'NEAR_PIVOT' THEN 'Near pivot'\n           WHEN signal = 'PULLBACK' THEN 'Pullback in the wedge'\n           WHEN signal = 'IN_TREND' THEN 'Strong chart: in the trend after a pop'\n           WHEN signal LIKE 'SELL_%' THEN 'Sell'\n         END AS state\n  FROM v_wedge_pop_latest\n)\nSELECT CASE WHEN i.symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       i.symbol                     AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = i.id) AS \"Sector\",\n       cs.state                     AS \"CAN SLIM\",\n       wp.state                     AS \"Wedge Pop\",\n       rs.rs_rating                 AS \"RS\",\n       e.close                      AS \"Close\",\n       ROUND((e.close / cs.pivot - 1) * 100, 1) AS \"vs CAN SLIM pivot %\",\n       ROUND((e.close / wp.pivot - 1) * 100, 1) AS \"vs Wedge pivot %\",\n       ROUND((e.close / e.ema10 - 1) * 100, 1)  AS \"vs EMA 10 %\",\n       ROUND((e.close / e.ema20 - 1) * 100, 1)  AS \"vs EMA 20 %\",\n       ROUND((e.close / e.ema50 - 1) * 100, 1)  AS \"vs EMA 50 %\"\nFROM instrument i\nLEFT JOIN stock_ema e ON e.instrument_id = i.id\nLEFT JOIN cs ON cs.instrument_id = i.id\nLEFT JOIN wp ON wp.instrument_id = i.id\nLEFT JOIN rs ON rs.instrument_id = i.id\nWHERE i.symbol IN (${watched:sqlstring}) AND i.segment = 'CASH'\n  AND i.id = (SELECT MIN(j.id) FROM instrument j WHERE j.symbol = i.symbol AND j.segment = 'CASH')"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-watchlist"
+          },
+          "queryType": "table",
+          "timeColumns": [],
+          "rawQueryText": "-- When each was put on the watchlist.\nSELECT symbol AS \"Symbol\", strftime('%Y-%m-%d %H:%M', added_at, 'unixepoch', 'localtime') AS \"Added\"\nFROM watchlist\nWHERE watched = 1",
+          "queryText": "-- When each was put on the watchlist.\nSELECT symbol AS \"Symbol\", strftime('%Y-%m-%d %H:%M', added_at, 'unixepoch', 'localtime') AS \"Added\"\nFROM watchlist\nWHERE watched = 1"
         }
       ],
-      "transparent": true
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "Symbol",
+            "mode": "inner"
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Added",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "renameByName": {},
+            "indexByName": {
+              "Watch": 0,
+              "Symbol": 1
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "countRows": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          },
+          "noValue": "Nothing on the watchlist yet: tick ⬜ beside a stock on Setups, CAN SLIM or Wedge Pop."
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Watch"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Watch"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "add": {
+                        "text": "⬜",
+                        "index": 0
+                      },
+                      "drop": {
+                        "text": "✅",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.width",
+                "value": 64
+              },
+              {
+                "id": "description",
+                "value": "⬜ not on the Watchlist: click to add the stock. ✅ on it: click to take it off. It is saved at once, and shows on the Watchlist page."
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Add to the Watchlist, or take off it",
+                    "url": "/d/stockanalyzer-watchlist/watchlist?orgId=1&${symbol:queryparam}&${overlays:queryparam}&${frame:queryparam}&${__url_time_range}&var-change=${__value.raw}:${__data.fields.Symbol:percentencode}:${__to}",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Symbol"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Show ${__value.raw} on the chart",
+                    "url": "/d/stockanalyzer-watchlist/watchlist?orgId=1&var-symbol=${__value.raw:percentencode}&${overlays:queryparam}&${frame:queryparam}&${__url_time_range}",
+                    "targetBlank": false
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sector"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CAN SLIM"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Buy range": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "Near pivot": {
+                        "color": "blue",
+                        "index": 1
+                      },
+                      "Near pivot, market in correction": {
+                        "color": "purple",
+                        "index": 2
+                      },
+                      "Pullback in the base": {
+                        "color": "semi-dark-blue",
+                        "index": 3
+                      },
+                      "Pullback in the wedge": {
+                        "color": "semi-dark-blue",
+                        "index": 4
+                      },
+                      "Strong chart": {
+                        "color": "dark-green",
+                        "index": 5
+                      },
+                      "Strong chart: in the trend after a pop": {
+                        "color": "dark-green",
+                        "index": 6
+                      },
+                      "Extended": {
+                        "color": "yellow",
+                        "index": 7
+                      },
+                      "Sell": {
+                        "color": "red",
+                        "index": 8
+                      }
+                    }
+                  },
+                  {
+                    "type": "special",
+                    "options": {
+                      "match": "null+nan",
+                      "result": {
+                        "text": "",
+                        "color": "transparent",
+                        "index": 99
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "transparent"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Wedge Pop"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Buy range": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "Near pivot": {
+                        "color": "blue",
+                        "index": 1
+                      },
+                      "Near pivot, market in correction": {
+                        "color": "purple",
+                        "index": 2
+                      },
+                      "Pullback in the base": {
+                        "color": "semi-dark-blue",
+                        "index": 3
+                      },
+                      "Pullback in the wedge": {
+                        "color": "semi-dark-blue",
+                        "index": 4
+                      },
+                      "Strong chart": {
+                        "color": "dark-green",
+                        "index": 5
+                      },
+                      "Strong chart: in the trend after a pop": {
+                        "color": "dark-green",
+                        "index": 6
+                      },
+                      "Extended": {
+                        "color": "yellow",
+                        "index": 7
+                      },
+                      "Sell": {
+                        "color": "red",
+                        "index": 8
+                      }
+                    }
+                  },
+                  {
+                    "type": "special",
+                    "options": {
+                      "match": "null+nan",
+                      "result": {
+                        "text": "",
+                        "color": "transparent",
+                        "index": 99
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "transparent"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "RS"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 70
+                    },
+                    {
+                      "color": "green",
+                      "value": 80
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Close"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "vs EMA 10 %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": -5
+                    },
+                    {
+                      "color": "green",
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "vs EMA 20 %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": -5
+                    },
+                    {
+                      "color": "green",
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "vs EMA 50 %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": -5
+                    },
+                    {
+                      "color": "green",
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "vs CAN SLIM pivot %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": -5
+                    },
+                    {
+                      "color": "green",
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "vs Wedge pivot %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": -5
+                    },
+                    {
+                      "color": "green",
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Added"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 140
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }
