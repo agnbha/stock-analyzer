@@ -338,8 +338,9 @@ class AnnouncementsDashboardTest {
         for (JsonNode panel : dashboard("13-wedge-pop.json").path("panels")) {
             if (List.of(10, 11, 12).contains(panel.path("id").asInt())) {
                 panels++;
-                listed.addAll(select(panel.path("targets").get(0).path("queryText").asText()
-                        .replace("${sector:sqlstring}", ALL_SECTORS)));
+                // The Symbol column: a Watch column comes first.
+                listed.addAll(select("SELECT \"Symbol\" FROM (" + panel.path("targets").get(0).path("queryText").asText()
+                        .replace("${sector:sqlstring}", ALL_SECTORS).replace("${watched:sqlstring}", "'-'") + ")"));
             }
         }
         assertEquals(3, panels);
@@ -352,8 +353,9 @@ class AnnouncementsDashboardTest {
         for (JsonNode panel : dashboard("06-canslim.json").path("panels")) {
             if (List.of(10, 11, 12).contains(panel.path("id").asInt())) {
                 panels++;
-                listed.addAll(select(panel.path("targets").get(0).path("queryText").asText()
-                        .replace("${sector:sqlstring}", ALL_SECTORS)));
+                // The Symbol column: a Watch column comes first.
+                listed.addAll(select("SELECT \"Symbol\" FROM (" + panel.path("targets").get(0).path("queryText").asText()
+                        .replace("${sector:sqlstring}", ALL_SECTORS).replace("${watched:sqlstring}", "'-'") + ")"));
             }
         }
         assertEquals(3, panels);

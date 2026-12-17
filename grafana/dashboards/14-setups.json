@@ -100,6 +100,18 @@
       "asDropdown": false,
       "tags": [],
       "tooltip": "CAN SLIM's and Wedge Pop's setups over their EMAs, every stock by RS, and a chart with both"
+    },
+    {
+      "title": "Watchlist",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/stockanalyzer-watchlist/watchlist?${symbol:queryparam}",
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": "The stocks ticked in a Watch column, with the chart of Setups"
     }
   ],
   "templating": {
@@ -131,7 +143,7 @@
         "type": "custom",
         "multi": true,
         "includeAll": false,
-        "query": "EMA 10,EMA 20,EMA 50,EMA 200,CAN SLIM bases,Wedge Pop wedges",
+        "query": "EMA 10,EMA 20,EMA 50,EMA 200,CAN SLIM bases,Wedge Pop wedges,CAN SLIM pivot,Wedge Pop pivot",
         "options": [
           {
             "selected": true,
@@ -162,6 +174,16 @@
             "selected": true,
             "text": "Wedge Pop wedges",
             "value": "Wedge Pop wedges"
+          },
+          {
+            "selected": true,
+            "text": "CAN SLIM pivot",
+            "value": "CAN SLIM pivot"
+          },
+          {
+            "selected": true,
+            "text": "Wedge Pop pivot",
+            "value": "Wedge Pop pivot"
           }
         ],
         "current": {
@@ -172,7 +194,9 @@
             "EMA 50",
             "EMA 200",
             "CAN SLIM bases",
-            "Wedge Pop wedges"
+            "Wedge Pop wedges",
+            "CAN SLIM pivot",
+            "Wedge Pop pivot"
           ],
           "value": [
             "EMA 10",
@@ -180,10 +204,12 @@
             "EMA 50",
             "EMA 200",
             "CAN SLIM bases",
-            "Wedge Pop wedges"
+            "Wedge Pop wedges",
+            "CAN SLIM pivot",
+            "Wedge Pop pivot"
           ]
         },
-        "description": "The EMAs and the boxes drawn on the chart. The EMAs chosen also filter the setups table."
+        "description": "The EMAs, the boxes and the pivots drawn on the chart. The EMAs chosen also filter the setups table."
       },
       {
         "name": "hidden_series",
@@ -193,8 +219,8 @@
           "type": "frser-sqlite-datasource",
           "uid": "stock-analyzer-sqlite"
         },
-        "query": "SELECT COALESCE('^(' || GROUP_CONCAT(pattern, '|') || ')' || char(36), '^' || char(36)) FROM (\nSELECT 'EMA 10' AS pattern WHERE 'EMA 10' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'EMA 20' AS pattern WHERE 'EMA 20' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'EMA 50' AS pattern WHERE 'EMA 50' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'EMA 200' AS pattern WHERE 'EMA 200' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'CAN SLIM base.*' AS pattern WHERE 'CAN SLIM bases' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'Wedge Pop wedge.*' AS pattern WHERE 'Wedge Pop wedges' NOT IN (${overlays:sqlstring})\n)",
-        "definition": "SELECT COALESCE('^(' || GROUP_CONCAT(pattern, '|') || ')' || char(36), '^' || char(36)) FROM (\nSELECT 'EMA 10' AS pattern WHERE 'EMA 10' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'EMA 20' AS pattern WHERE 'EMA 20' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'EMA 50' AS pattern WHERE 'EMA 50' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'EMA 200' AS pattern WHERE 'EMA 200' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'CAN SLIM base.*' AS pattern WHERE 'CAN SLIM bases' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'Wedge Pop wedge.*' AS pattern WHERE 'Wedge Pop wedges' NOT IN (${overlays:sqlstring})\n)",
+        "query": "SELECT COALESCE('^(' || GROUP_CONCAT(pattern, '|') || ')' || char(36), '^' || char(36)) FROM (\nSELECT 'EMA 10' AS pattern WHERE 'EMA 10' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'EMA 20' AS pattern WHERE 'EMA 20' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'EMA 50' AS pattern WHERE 'EMA 50' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'EMA 200' AS pattern WHERE 'EMA 200' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'CAN SLIM base.*' AS pattern WHERE 'CAN SLIM bases' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'Wedge Pop wedge.*' AS pattern WHERE 'Wedge Pop wedges' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'CAN SLIM pivot.*' AS pattern WHERE 'CAN SLIM pivot' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'Wedge Pop pivot.*' AS pattern WHERE 'Wedge Pop pivot' NOT IN (${overlays:sqlstring})\n)",
+        "definition": "SELECT COALESCE('^(' || GROUP_CONCAT(pattern, '|') || ')' || char(36), '^' || char(36)) FROM (\nSELECT 'EMA 10' AS pattern WHERE 'EMA 10' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'EMA 20' AS pattern WHERE 'EMA 20' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'EMA 50' AS pattern WHERE 'EMA 50' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'EMA 200' AS pattern WHERE 'EMA 200' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'CAN SLIM base.*' AS pattern WHERE 'CAN SLIM bases' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'Wedge Pop wedge.*' AS pattern WHERE 'Wedge Pop wedges' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'CAN SLIM pivot.*' AS pattern WHERE 'CAN SLIM pivot' NOT IN (${overlays:sqlstring})\n  UNION ALL SELECT 'Wedge Pop pivot.*' AS pattern WHERE 'Wedge Pop pivot' NOT IN (${overlays:sqlstring})\n)",
         "refresh": 1,
         "includeAll": false,
         "multi": false,
@@ -306,6 +332,66 @@
         "current": {},
         "options": [],
         "description": "How the Weekly button under the chart looks: marked when it is the one picked."
+      },
+      {
+        "name": "change",
+        "type": "textbox",
+        "hide": 2,
+        "query": "",
+        "skipUrlSync": false,
+        "current": {
+          "selected": false,
+          "text": "",
+          "value": ""
+        },
+        "options": [],
+        "description": "A Watch column's click: add or drop, the symbol and the link's stamp. Set by the link, written by apply."
+      },
+      {
+        "name": "apply",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-watchlist"
+        },
+        "refresh": 1,
+        "skipUrlSync": true,
+        "includeAll": false,
+        "multi": false,
+        "sort": 0,
+        "query": "-- A tick or untick on a Watch column: the link reloads the page with change = add or drop, the symbol, and the page's\n-- time when the link was drawn (ms), its stamp. The change is written when its stamp is newer than the symbol's last, or\n-- the same stamp turns it the other way (two clicks before the page reloads its time); an older stamp, a link the\n-- browser's Back button brings round again, changes nothing.\nINSERT INTO watchlist (symbol, watched, added_at, changed_at, nonce)\nSELECT symbol, action = 'add', strftime('%s', 'now'), strftime('%s', 'now'), nonce\nFROM (SELECT action, substr(rest, 1, instr(rest, ':') - 1) AS symbol,\n             CAST(substr(rest, instr(rest, ':') + 1) AS INTEGER) AS nonce\n      FROM (SELECT substr(v, 1, instr(v, ':') - 1) AS action, substr(v, instr(v, ':') + 1) AS rest\n            FROM (SELECT ${change:sqlstring} AS v)))\nWHERE action IN ('add', 'drop') AND symbol <> '' AND nonce > 0\nON CONFLICT (symbol) DO UPDATE\n  SET watched = excluded.watched,\n      added_at = CASE WHEN excluded.watched = 1 AND watchlist.watched = 0 THEN excluded.changed_at\n                      ELSE watchlist.added_at END,\n      changed_at = excluded.changed_at,\n      nonce = excluded.nonce\n  WHERE excluded.nonce > watchlist.nonce\n     OR (excluded.nonce = watchlist.nonce AND excluded.watched <> watchlist.watched)\nRETURNING symbol || ':' || watched",
+        "definition": "-- A tick or untick on a Watch column: the link reloads the page with change = add or drop, the symbol, and the page's\n-- time when the link was drawn (ms), its stamp. The change is written when its stamp is newer than the symbol's last, or\n-- the same stamp turns it the other way (two clicks before the page reloads its time); an older stamp, a link the\n-- browser's Back button brings round again, changes nothing.\nINSERT INTO watchlist (symbol, watched, added_at, changed_at, nonce)\nSELECT symbol, action = 'add', strftime('%s', 'now'), strftime('%s', 'now'), nonce\nFROM (SELECT action, substr(rest, 1, instr(rest, ':') - 1) AS symbol,\n             CAST(substr(rest, instr(rest, ':') + 1) AS INTEGER) AS nonce\n      FROM (SELECT substr(v, 1, instr(v, ':') - 1) AS action, substr(v, instr(v, ':') + 1) AS rest\n            FROM (SELECT ${change:sqlstring} AS v)))\nWHERE action IN ('add', 'drop') AND symbol <> '' AND nonce > 0\nON CONFLICT (symbol) DO UPDATE\n  SET watched = excluded.watched,\n      added_at = CASE WHEN excluded.watched = 1 AND watchlist.watched = 0 THEN excluded.changed_at\n                      ELSE watchlist.added_at END,\n      changed_at = excluded.changed_at,\n      nonce = excluded.nonce\n  WHERE excluded.nonce > watchlist.nonce\n     OR (excluded.nonce = watchlist.nonce AND excluded.watched <> watchlist.watched)\nRETURNING symbol || ':' || watched",
+        "current": {},
+        "options": [],
+        "description": "Writes the change to the watchlist, in its own file (data/watchlist/watchlist.db)."
+      },
+      {
+        "name": "watched",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-watchlist"
+        },
+        "refresh": 1,
+        "skipUrlSync": true,
+        "includeAll": true,
+        "multi": true,
+        "sort": 0,
+        "query": "-- The stocks on the watchlist, read after any change above has been written ($apply), and '-' so that the list is\n-- never empty.\nSELECT symbol FROM watchlist WHERE watched = 1\nUNION ALL\nSELECT '-'\nORDER BY 1",
+        "definition": "-- The stocks on the watchlist, read after any change above has been written ($apply), and '-' so that the list is\n-- never empty.\nSELECT symbol FROM watchlist WHERE watched = 1\nUNION ALL\nSELECT '-'\nORDER BY 1",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [],
+        "description": "The stocks on the watchlist, all of them always picked."
       }
     ]
   },
@@ -317,8 +403,8 @@
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
       },
-      "title": "$symbol - $frame candles, the EMAs, CAN SLIM's bases and Wedge Pop's wedges",
-      "description": "Daily or weekly candles (the **Daily** and **Weekly** buttons under the chart). **Show on the chart** above picks what is drawn: the **EMA 10 / 20 / 50 / 200**, **CAN SLIM bases** (light blue boxes) and **Wedge Pop wedges** (light yellow boxes); hover a bar inside a box for its pivot and low. The volume bars are colored by how the day compares with the stock's own volume.\n\n[The whole explanation, on the Help page](/d/stockanalyzer-help/help?viewPanel=panel-1401)",
+      "title": "$symbol - $frame candles, the EMAs, CAN SLIM's and Wedge Pop's bases, wedges and pivots",
+      "description": "Daily or weekly candles (the **Daily** and **Weekly** buttons under the chart). **Show on the chart** above picks what is drawn: the **EMA 10 / 20 / 50 / 200**, **CAN SLIM bases** (light blue boxes), **Wedge Pop wedges** (light yellow boxes), and each scan's **pivot**: a dashed line from its pivot point (a dot), with a dot on a breakout or a pop. Hover a bar inside a box for its pivot and low. The volume bars are colored by how the day compares with the stock's own volume.\n\n[The whole explanation, on the Help page](/d/stockanalyzer-help/help?viewPanel=panel-1401)",
       "gridPos": {
         "x": 0,
         "y": 0,
@@ -650,6 +736,187 @@
                   "tooltip": false,
                   "viz": false
                 }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CAN SLIM pivot"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CAN SLIM pivot point: the high that set it"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-blue"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 12
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CAN SLIM pivot: broke out on 1.4× volume or more"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 16
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CAN SLIM pivot: cleared on under 1.4× volume"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "super-light-blue"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 16
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Wedge Pop pivot"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "light-yellow"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 2
+              },
+              {
+                "id": "custom.showPoints",
+                "value": "never"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Wedge Pop pivot point: the wedge's highest high"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 12
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Wedge Pop pivot: the pop"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 16
               }
             ]
           },
@@ -1675,8 +1942,8 @@
           "timeColumns": [
             "time"
           ],
-          "rawQueryText": "WITH RECURSIVE days AS (\n  -- Every daily bar held, oldest first: the EMAs start from the first close and run over all of them, as the scans work\n  -- them out. Each day goes into a candle: its own, or in Weekly its week's (Monday to Sunday, keyed by the Monday).\n  SELECT ROW_NUMBER() OVER (ORDER BY session_date) AS n, session_date, ts_epoch, open, high, low, close, volume,\n         CASE WHEN '$frame' = 'weekly' THEN date(session_date, 'weekday 0', '-6 days') ELSE session_date END AS bar\n  FROM daily_bar\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1)\n    AND close > 0 AND high > 0 AND low > 0\n),\nema(n, e10, e20, e50, e200) AS (\n  SELECT n, close, close, close, close FROM days WHERE n = 1\n  UNION ALL\n  SELECT b.n, b.close * 2.0 / 11 + e.e10 * 9.0 / 11, b.close * 2.0 / 21 + e.e20 * 19.0 / 21,\n         b.close * 2.0 / 51 + e.e50 * 49.0 / 51, b.close * 2.0 / 201 + e.e200 * 199.0 / 201\n  FROM ema e JOIN days b ON b.n = e.n + 1\n),\nin_bar AS (\n  SELECT d.bar, d.session_date, d.ts_epoch, d.high, d.low, d.volume,\n         FIRST_VALUE(d.open) OVER whole AS bar_open,\n         LAST_VALUE(d.close) OVER whole AS bar_close,\n         LAST_VALUE(d.n)     OVER whole AS bar_n,\n         LAST_VALUE(e.e10)   OVER whole AS bar_e10,\n         LAST_VALUE(e.e20)   OVER whole AS bar_e20,\n         LAST_VALUE(e.e50)   OVER whole AS bar_e50,\n         LAST_VALUE(e.e200)  OVER whole AS bar_e200\n  FROM days d\n  JOIN ema e ON e.n = d.n\n  WINDOW whole AS (PARTITION BY d.bar ORDER BY d.session_date\n                   ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)\n),\nbars AS (\n  -- One row a candle, at its first session: the first open, the highest high, the lowest low, the last close, the\n  -- volume summed, and the daily EMAs as they stood at its last session (n is that session's count of bars).\n  SELECT MIN(session_date) AS session_date, MAX(session_date) AS last_date, MIN(ts_epoch) AS ts_epoch,\n         MAX(bar_open) AS open, MAX(high) AS high, MIN(low) AS low, MAX(bar_close) AS close, SUM(volume) AS volume,\n         MAX(bar_n) AS n, MAX(bar_e10) AS e10, MAX(bar_e20) AS e20, MAX(bar_e50) AS e50, MAX(bar_e200) AS e200\n  FROM in_bar\n  GROUP BY bar\n),\n-- The volume colors, as CAN SLIM's chart works them out (the same SQL): a candle's volume against the 20 candles up to\n-- it, the last 3 and 12 months, and a bull snort's 50 candles before it; days in Daily, weeks in Weekly.\nsessions AS (\n  SELECT session_date, open, high, low, close, volume,\n         LAG(close) OVER (ORDER BY session_date) AS previous_close,\n         ROW_NUMBER() OVER (ORDER BY session_date) AS n,\n         MIN(session_date) OVER () AS first_day,\n         MIN(date(session_date, '-3 months'), date(session_date, 'start of month', '-2 months', '-1 day')) AS quarter_from,\n         MIN(date(session_date, '-12 months'), date(session_date, 'start of month', '-11 months', '-1 day')) AS year_from,\n         MAX(volume) OVER (ORDER BY session_date ROWS BETWEEN 30 PRECEDING AND 30 FOLLOWING) AS nearby_max,\n         SUM(volume) OVER (ORDER BY session_date ROWS BETWEEN 50 PRECEDING AND 1 PRECEDING) AS volume50,\n         COUNT(volume) OVER (ORDER BY session_date ROWS BETWEEN 50 PRECEDING AND 1 PRECEDING) AS sessions50\n  FROM bars\n),\nstanding AS (\n  SELECT d.n,\n         SUM(o.n > d.n - 20 AND o.volume IS NOT NULL) AS last20,\n         SUM(o.n > d.n - 20 AND o.volume > d.volume) AS heavier20,\n         SUM(o.n > d.n - 20 AND o.volume < d.volume) AS lighter20,\n         SUM(o.session_date > d.quarter_from AND o.volume > d.volume) AS heavier_quarter,\n         SUM(o.session_date > d.quarter_from AND o.volume < d.volume) AS lighter_quarter,\n         SUM(o.session_date > d.year_from AND o.volume > d.volume) AS heavier_year,\n         SUM(o.session_date > d.year_from AND o.volume < d.volume) AS lighter_year\n  FROM sessions d\n  JOIN sessions o ON o.n <= d.n AND (o.n > d.n - 20 OR o.session_date > d.year_from)\n  GROUP BY d.n\n),\nday_facts AS (\n  SELECT s.*, t.last20, t.heavier20, t.lighter20,\n         CASE\n           WHEN s.volume IS NULL THEN NULL\n           WHEN s.first_day <= s.year_from AND t.heavier_year = 0 THEN 'year high'\n           WHEN s.first_day <= s.year_from AND t.lighter_year = 0 THEN 'year low'\n           WHEN s.first_day <= s.quarter_from AND t.heavier_quarter = 0 THEN 'quarter high'\n           WHEN s.first_day <= s.quarter_from AND t.lighter_quarter = 0 THEN 'quarter low'\n         END AS extreme,\n         s.close > s.previous_close\n           AND ROUND(100.0 * (s.high - s.low) / s.previous_close, 6) >= 5\n           AND ROUND(3 * (s.close - s.low) - 2 * (s.high - s.low), 6) >= 0\n           AND s.sessions50 = 50 AND 50 * s.volume >= 3 * s.volume50 AS bull_snort\n  FROM sessions s\n  JOIN standing t ON t.n = s.n\n),\nvolume_kind AS (\n  SELECT session_date, extreme, previous_close,\n         CASE\n           WHEN volume IS NULL THEN NULL\n           WHEN bull_snort THEN 'bull snort'\n           WHEN extreme IS NOT NULL THEN extreme\n           WHEN last20 = 20 AND heavier20 <= 1 THEN 'heavy'\n           WHEN last20 = 20 AND lighter20 <= 1 THEN 'light'\n           WHEN close < COALESCE(previous_close, open) THEN 'down'\n           ELSE 'up'\n         END AS kind,\n         volume + 0.15 * nearby_max AS marker_at,\n         CASE WHEN volume > 1000000 AND ROUND(100.0 * (close - previous_close) / previous_close, 6) >= 4.95\n              THEN volume + 0.07 * nearby_max END AS glow_at\n  FROM day_facts\n),\n-- CAN SLIM's bases (see v_canslim_base): a box from the bar of its pivot to the day it ended, from the pivot down to the\n-- lowest low. Neighbours alternate between two lanes, so that two that meet are two pairs of lines.\nboxes AS (\n  SELECT seq % 2 AS lane, pivot_date, end_date, pivot, low FROM v_canslim_base\n  WHERE symbol = '$symbol' AND 'CAN SLIM bases' IN (${overlays:sqlstring})\n),\n-- Wedge Pop's wedges: each popped one from its low to the day before its pop, and one still forming (near its pivot or\n-- pulled back from it) from its low to the latest bar.\npops AS (\n  SELECT low_date, pop_date, pivot, low FROM wedge_pop\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1) AND 'Wedge Pop wedges' IN (${overlays:sqlstring})\n),\nforming AS (\n  SELECT low_date, low, pivot FROM v_wedge_pop_latest\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1) AND signal IN ('NEAR_PIVOT', 'PULLBACK') AND 'Wedge Pop wedges' IN (${overlays:sqlstring})\n)\nSELECT b.ts_epoch AS time,\n       b.open, b.high, b.low, b.close, b.volume,\n       ROUND(100.0 * (b.close - k.previous_close) / k.previous_close, 2) AS \"Change since last close\",\n              -- An EMA is drawn once it has as many bars as its length, and only when it is chosen above the chart.\n       CASE WHEN 'EMA 10' IN (${overlays:sqlstring}) AND b.n >= 10 THEN b.e10 END AS \"EMA 10\",\n       CASE WHEN 'EMA 20' IN (${overlays:sqlstring}) AND b.n >= 20 THEN b.e20 END AS \"EMA 20\",\n       CASE WHEN 'EMA 50' IN (${overlays:sqlstring}) AND b.n >= 50 THEN b.e50 END AS \"EMA 50\",\n       CASE WHEN 'EMA 200' IN (${overlays:sqlstring}) AND b.n >= 200 THEN b.e200 END AS \"EMA 200\",\n       (SELECT x.pivot FROM boxes x WHERE x.lane = 0 AND x.pivot_date <= b.last_date\n          AND x.end_date >= b.session_date ORDER BY x.end_date DESC LIMIT 1) AS \"CAN SLIM base: the pivot\",\n       (SELECT x.low FROM boxes x WHERE x.lane = 0 AND x.pivot_date <= b.last_date\n          AND x.end_date >= b.session_date ORDER BY x.end_date DESC LIMIT 1) AS \"CAN SLIM base: the low\",\n       (SELECT x.pivot FROM boxes x WHERE x.lane = 1 AND x.pivot_date <= b.last_date\n          AND x.end_date >= b.session_date ORDER BY x.end_date DESC LIMIT 1) AS \"CAN SLIM base 2: the pivot\",\n       (SELECT x.low FROM boxes x WHERE x.lane = 1 AND x.pivot_date <= b.last_date\n          AND x.end_date >= b.session_date ORDER BY x.end_date DESC LIMIT 1) AS \"CAN SLIM base 2: the low\",\n       COALESCE((SELECT p.pivot FROM pops p WHERE p.low_date <= b.last_date AND p.pop_date > b.session_date\n                 ORDER BY p.pop_date DESC LIMIT 1),\n                (SELECT f.pivot FROM forming f WHERE f.low_date <= b.last_date)) AS \"Wedge Pop wedge: the pivot\",\n       COALESCE((SELECT p.low FROM pops p WHERE p.low_date <= b.last_date AND p.pop_date > b.session_date\n                 ORDER BY p.pop_date DESC LIMIT 1),\n                (SELECT f.low FROM forming f WHERE f.low_date <= b.last_date)) AS \"Wedge Pop wedge: the low\",\n       k.glow_at AS \"Over 1 million shares, up 4.95% or more\",\n       CASE WHEN k.kind = 'down' THEN b.volume END AS \"Volume, price down\",\n       CASE WHEN k.kind = 'up' THEN b.volume END AS \"Volume, price up\",\n       CASE WHEN k.kind = 'heavy' THEN b.volume END AS \"Volume ≥ 90th percentile of 20 sessions\",\n       CASE WHEN k.kind = 'light' THEN b.volume END AS \"Volume ≤ 10th percentile of 20 sessions\",\n       CASE WHEN k.kind = 'bull snort' THEN b.volume END AS \"Bull snort (range ≥ 5%, top-third close, up, 3× volume)\",\n       CASE WHEN k.kind = 'quarter high' THEN b.volume END AS \"Highest volume in 3 months\",\n       CASE WHEN k.kind = 'quarter low' THEN b.volume END AS \"Lowest volume in 3 months\",\n       CASE WHEN k.kind = 'year high' THEN b.volume END AS \"Highest volume in 12 months\",\n       CASE WHEN k.kind = 'year low' THEN b.volume END AS \"Lowest volume in 12 months\",\n       -- A bull snort keeps its white bar. When its volume is also the highest or lowest of the last 3 or 12 months, the\n       -- extreme's own series carries the day's volume too: a narrow core in the extreme's color, and a line in the tooltip.\n       CASE WHEN k.kind = 'bull snort' AND k.extreme = 'quarter high' THEN b.volume END AS \"Also the highest volume in 3 months\",\n       CASE WHEN k.kind = 'bull snort' AND k.extreme = 'quarter low' THEN b.volume END AS \"Also the lowest volume in 3 months\",\n       CASE WHEN k.kind = 'bull snort' AND k.extreme = 'year high' THEN b.volume END AS \"Also the highest volume in 12 months\",\n       CASE WHEN k.kind = 'bull snort' AND k.extreme = 'year low' THEN b.volume END AS \"Also the lowest volume in 12 months\",\n       CASE WHEN k.extreme IN ('quarter high', 'quarter low') THEN k.marker_at END AS \"Q · highest or lowest in 3 months\",\n       CASE WHEN k.extreme IN ('year high', 'year low') THEN k.marker_at END AS \"Y · highest or lowest in 12 months\"\nFROM bars b\nJOIN volume_kind k ON k.session_date = b.session_date\nWHERE b.ts_epoch BETWEEN $__from/1000 AND $__to/1000\nORDER BY b.session_date",
-          "queryText": "WITH RECURSIVE days AS (\n  -- Every daily bar held, oldest first: the EMAs start from the first close and run over all of them, as the scans work\n  -- them out. Each day goes into a candle: its own, or in Weekly its week's (Monday to Sunday, keyed by the Monday).\n  SELECT ROW_NUMBER() OVER (ORDER BY session_date) AS n, session_date, ts_epoch, open, high, low, close, volume,\n         CASE WHEN '$frame' = 'weekly' THEN date(session_date, 'weekday 0', '-6 days') ELSE session_date END AS bar\n  FROM daily_bar\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1)\n    AND close > 0 AND high > 0 AND low > 0\n),\nema(n, e10, e20, e50, e200) AS (\n  SELECT n, close, close, close, close FROM days WHERE n = 1\n  UNION ALL\n  SELECT b.n, b.close * 2.0 / 11 + e.e10 * 9.0 / 11, b.close * 2.0 / 21 + e.e20 * 19.0 / 21,\n         b.close * 2.0 / 51 + e.e50 * 49.0 / 51, b.close * 2.0 / 201 + e.e200 * 199.0 / 201\n  FROM ema e JOIN days b ON b.n = e.n + 1\n),\nin_bar AS (\n  SELECT d.bar, d.session_date, d.ts_epoch, d.high, d.low, d.volume,\n         FIRST_VALUE(d.open) OVER whole AS bar_open,\n         LAST_VALUE(d.close) OVER whole AS bar_close,\n         LAST_VALUE(d.n)     OVER whole AS bar_n,\n         LAST_VALUE(e.e10)   OVER whole AS bar_e10,\n         LAST_VALUE(e.e20)   OVER whole AS bar_e20,\n         LAST_VALUE(e.e50)   OVER whole AS bar_e50,\n         LAST_VALUE(e.e200)  OVER whole AS bar_e200\n  FROM days d\n  JOIN ema e ON e.n = d.n\n  WINDOW whole AS (PARTITION BY d.bar ORDER BY d.session_date\n                   ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)\n),\nbars AS (\n  -- One row a candle, at its first session: the first open, the highest high, the lowest low, the last close, the\n  -- volume summed, and the daily EMAs as they stood at its last session (n is that session's count of bars).\n  SELECT MIN(session_date) AS session_date, MAX(session_date) AS last_date, MIN(ts_epoch) AS ts_epoch,\n         MAX(bar_open) AS open, MAX(high) AS high, MIN(low) AS low, MAX(bar_close) AS close, SUM(volume) AS volume,\n         MAX(bar_n) AS n, MAX(bar_e10) AS e10, MAX(bar_e20) AS e20, MAX(bar_e50) AS e50, MAX(bar_e200) AS e200\n  FROM in_bar\n  GROUP BY bar\n),\n-- The volume colors, as CAN SLIM's chart works them out (the same SQL): a candle's volume against the 20 candles up to\n-- it, the last 3 and 12 months, and a bull snort's 50 candles before it; days in Daily, weeks in Weekly.\nsessions AS (\n  SELECT session_date, open, high, low, close, volume,\n         LAG(close) OVER (ORDER BY session_date) AS previous_close,\n         ROW_NUMBER() OVER (ORDER BY session_date) AS n,\n         MIN(session_date) OVER () AS first_day,\n         MIN(date(session_date, '-3 months'), date(session_date, 'start of month', '-2 months', '-1 day')) AS quarter_from,\n         MIN(date(session_date, '-12 months'), date(session_date, 'start of month', '-11 months', '-1 day')) AS year_from,\n         MAX(volume) OVER (ORDER BY session_date ROWS BETWEEN 30 PRECEDING AND 30 FOLLOWING) AS nearby_max,\n         SUM(volume) OVER (ORDER BY session_date ROWS BETWEEN 50 PRECEDING AND 1 PRECEDING) AS volume50,\n         COUNT(volume) OVER (ORDER BY session_date ROWS BETWEEN 50 PRECEDING AND 1 PRECEDING) AS sessions50\n  FROM bars\n),\nstanding AS (\n  SELECT d.n,\n         SUM(o.n > d.n - 20 AND o.volume IS NOT NULL) AS last20,\n         SUM(o.n > d.n - 20 AND o.volume > d.volume) AS heavier20,\n         SUM(o.n > d.n - 20 AND o.volume < d.volume) AS lighter20,\n         SUM(o.session_date > d.quarter_from AND o.volume > d.volume) AS heavier_quarter,\n         SUM(o.session_date > d.quarter_from AND o.volume < d.volume) AS lighter_quarter,\n         SUM(o.session_date > d.year_from AND o.volume > d.volume) AS heavier_year,\n         SUM(o.session_date > d.year_from AND o.volume < d.volume) AS lighter_year\n  FROM sessions d\n  JOIN sessions o ON o.n <= d.n AND (o.n > d.n - 20 OR o.session_date > d.year_from)\n  GROUP BY d.n\n),\nday_facts AS (\n  SELECT s.*, t.last20, t.heavier20, t.lighter20,\n         CASE\n           WHEN s.volume IS NULL THEN NULL\n           WHEN s.first_day <= s.year_from AND t.heavier_year = 0 THEN 'year high'\n           WHEN s.first_day <= s.year_from AND t.lighter_year = 0 THEN 'year low'\n           WHEN s.first_day <= s.quarter_from AND t.heavier_quarter = 0 THEN 'quarter high'\n           WHEN s.first_day <= s.quarter_from AND t.lighter_quarter = 0 THEN 'quarter low'\n         END AS extreme,\n         s.close > s.previous_close\n           AND ROUND(100.0 * (s.high - s.low) / s.previous_close, 6) >= 5\n           AND ROUND(3 * (s.close - s.low) - 2 * (s.high - s.low), 6) >= 0\n           AND s.sessions50 = 50 AND 50 * s.volume >= 3 * s.volume50 AS bull_snort\n  FROM sessions s\n  JOIN standing t ON t.n = s.n\n),\nvolume_kind AS (\n  SELECT session_date, extreme, previous_close,\n         CASE\n           WHEN volume IS NULL THEN NULL\n           WHEN bull_snort THEN 'bull snort'\n           WHEN extreme IS NOT NULL THEN extreme\n           WHEN last20 = 20 AND heavier20 <= 1 THEN 'heavy'\n           WHEN last20 = 20 AND lighter20 <= 1 THEN 'light'\n           WHEN close < COALESCE(previous_close, open) THEN 'down'\n           ELSE 'up'\n         END AS kind,\n         volume + 0.15 * nearby_max AS marker_at,\n         CASE WHEN volume > 1000000 AND ROUND(100.0 * (close - previous_close) / previous_close, 6) >= 4.95\n              THEN volume + 0.07 * nearby_max END AS glow_at\n  FROM day_facts\n),\n-- CAN SLIM's bases (see v_canslim_base): a box from the bar of its pivot to the day it ended, from the pivot down to the\n-- lowest low. Neighbours alternate between two lanes, so that two that meet are two pairs of lines.\nboxes AS (\n  SELECT seq % 2 AS lane, pivot_date, end_date, pivot, low FROM v_canslim_base\n  WHERE symbol = '$symbol' AND 'CAN SLIM bases' IN (${overlays:sqlstring})\n),\n-- Wedge Pop's wedges: each popped one from its low to the day before its pop, and one still forming (near its pivot or\n-- pulled back from it) from its low to the latest bar.\npops AS (\n  SELECT low_date, pop_date, pivot, low FROM wedge_pop\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1) AND 'Wedge Pop wedges' IN (${overlays:sqlstring})\n),\nforming AS (\n  SELECT low_date, low, pivot FROM v_wedge_pop_latest\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1) AND signal IN ('NEAR_PIVOT', 'PULLBACK') AND 'Wedge Pop wedges' IN (${overlays:sqlstring})\n)\nSELECT b.ts_epoch AS time,\n       b.open, b.high, b.low, b.close, b.volume,\n       ROUND(100.0 * (b.close - k.previous_close) / k.previous_close, 2) AS \"Change since last close\",\n              -- An EMA is drawn once it has as many bars as its length, and only when it is chosen above the chart.\n       CASE WHEN 'EMA 10' IN (${overlays:sqlstring}) AND b.n >= 10 THEN b.e10 END AS \"EMA 10\",\n       CASE WHEN 'EMA 20' IN (${overlays:sqlstring}) AND b.n >= 20 THEN b.e20 END AS \"EMA 20\",\n       CASE WHEN 'EMA 50' IN (${overlays:sqlstring}) AND b.n >= 50 THEN b.e50 END AS \"EMA 50\",\n       CASE WHEN 'EMA 200' IN (${overlays:sqlstring}) AND b.n >= 200 THEN b.e200 END AS \"EMA 200\",\n       (SELECT x.pivot FROM boxes x WHERE x.lane = 0 AND x.pivot_date <= b.last_date\n          AND x.end_date >= b.session_date ORDER BY x.end_date DESC LIMIT 1) AS \"CAN SLIM base: the pivot\",\n       (SELECT x.low FROM boxes x WHERE x.lane = 0 AND x.pivot_date <= b.last_date\n          AND x.end_date >= b.session_date ORDER BY x.end_date DESC LIMIT 1) AS \"CAN SLIM base: the low\",\n       (SELECT x.pivot FROM boxes x WHERE x.lane = 1 AND x.pivot_date <= b.last_date\n          AND x.end_date >= b.session_date ORDER BY x.end_date DESC LIMIT 1) AS \"CAN SLIM base 2: the pivot\",\n       (SELECT x.low FROM boxes x WHERE x.lane = 1 AND x.pivot_date <= b.last_date\n          AND x.end_date >= b.session_date ORDER BY x.end_date DESC LIMIT 1) AS \"CAN SLIM base 2: the low\",\n       COALESCE((SELECT p.pivot FROM pops p WHERE p.low_date <= b.last_date AND p.pop_date > b.session_date\n                 ORDER BY p.pop_date DESC LIMIT 1),\n                (SELECT f.pivot FROM forming f WHERE f.low_date <= b.last_date)) AS \"Wedge Pop wedge: the pivot\",\n       COALESCE((SELECT p.low FROM pops p WHERE p.low_date <= b.last_date AND p.pop_date > b.session_date\n                 ORDER BY p.pop_date DESC LIMIT 1),\n                (SELECT f.low FROM forming f WHERE f.low_date <= b.last_date)) AS \"Wedge Pop wedge: the low\",\n       k.glow_at AS \"Over 1 million shares, up 4.95% or more\",\n       CASE WHEN k.kind = 'down' THEN b.volume END AS \"Volume, price down\",\n       CASE WHEN k.kind = 'up' THEN b.volume END AS \"Volume, price up\",\n       CASE WHEN k.kind = 'heavy' THEN b.volume END AS \"Volume ≥ 90th percentile of 20 sessions\",\n       CASE WHEN k.kind = 'light' THEN b.volume END AS \"Volume ≤ 10th percentile of 20 sessions\",\n       CASE WHEN k.kind = 'bull snort' THEN b.volume END AS \"Bull snort (range ≥ 5%, top-third close, up, 3× volume)\",\n       CASE WHEN k.kind = 'quarter high' THEN b.volume END AS \"Highest volume in 3 months\",\n       CASE WHEN k.kind = 'quarter low' THEN b.volume END AS \"Lowest volume in 3 months\",\n       CASE WHEN k.kind = 'year high' THEN b.volume END AS \"Highest volume in 12 months\",\n       CASE WHEN k.kind = 'year low' THEN b.volume END AS \"Lowest volume in 12 months\",\n       -- A bull snort keeps its white bar. When its volume is also the highest or lowest of the last 3 or 12 months, the\n       -- extreme's own series carries the day's volume too: a narrow core in the extreme's color, and a line in the tooltip.\n       CASE WHEN k.kind = 'bull snort' AND k.extreme = 'quarter high' THEN b.volume END AS \"Also the highest volume in 3 months\",\n       CASE WHEN k.kind = 'bull snort' AND k.extreme = 'quarter low' THEN b.volume END AS \"Also the lowest volume in 3 months\",\n       CASE WHEN k.kind = 'bull snort' AND k.extreme = 'year high' THEN b.volume END AS \"Also the highest volume in 12 months\",\n       CASE WHEN k.kind = 'bull snort' AND k.extreme = 'year low' THEN b.volume END AS \"Also the lowest volume in 12 months\",\n       CASE WHEN k.extreme IN ('quarter high', 'quarter low') THEN k.marker_at END AS \"Q · highest or lowest in 3 months\",\n       CASE WHEN k.extreme IN ('year high', 'year low') THEN k.marker_at END AS \"Y · highest or lowest in 12 months\"\nFROM bars b\nJOIN volume_kind k ON k.session_date = b.session_date\nWHERE b.ts_epoch BETWEEN $__from/1000 AND $__to/1000\nORDER BY b.session_date"
+          "rawQueryText": "WITH RECURSIVE days AS (\n  -- Every daily bar held, oldest first: the EMAs start from the first close and run over all of them, as the scans work\n  -- them out. Each day goes into a candle: its own, or in Weekly its week's (Monday to Sunday, keyed by the Monday).\n  SELECT ROW_NUMBER() OVER (ORDER BY session_date) AS n, session_date, ts_epoch, open, high, low, close, volume,\n         CASE WHEN '$frame' = 'weekly' THEN date(session_date, 'weekday 0', '-6 days') ELSE session_date END AS bar\n  FROM daily_bar\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1)\n    AND close > 0 AND high > 0 AND low > 0\n),\nema(n, e10, e20, e50, e200) AS (\n  SELECT n, close, close, close, close FROM days WHERE n = 1\n  UNION ALL\n  SELECT b.n, b.close * 2.0 / 11 + e.e10 * 9.0 / 11, b.close * 2.0 / 21 + e.e20 * 19.0 / 21,\n         b.close * 2.0 / 51 + e.e50 * 49.0 / 51, b.close * 2.0 / 201 + e.e200 * 199.0 / 201\n  FROM ema e JOIN days b ON b.n = e.n + 1\n),\nin_bar AS (\n  SELECT d.bar, d.session_date, d.ts_epoch, d.high, d.low, d.volume,\n         FIRST_VALUE(d.open) OVER whole AS bar_open,\n         LAST_VALUE(d.close) OVER whole AS bar_close,\n         LAST_VALUE(d.n)     OVER whole AS bar_n,\n         LAST_VALUE(e.e10)   OVER whole AS bar_e10,\n         LAST_VALUE(e.e20)   OVER whole AS bar_e20,\n         LAST_VALUE(e.e50)   OVER whole AS bar_e50,\n         LAST_VALUE(e.e200)  OVER whole AS bar_e200\n  FROM days d\n  JOIN ema e ON e.n = d.n\n  WINDOW whole AS (PARTITION BY d.bar ORDER BY d.session_date\n                   ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)\n),\nbars AS (\n  -- One row a candle, at its first session: the first open, the highest high, the lowest low, the last close, the\n  -- volume summed, and the daily EMAs as they stood at its last session (n is that session's count of bars).\n  SELECT MIN(session_date) AS session_date, MAX(session_date) AS last_date, MIN(ts_epoch) AS ts_epoch,\n         MAX(bar_open) AS open, MAX(high) AS high, MIN(low) AS low, MAX(bar_close) AS close, SUM(volume) AS volume,\n         MAX(bar_n) AS n, MAX(bar_e10) AS e10, MAX(bar_e20) AS e20, MAX(bar_e50) AS e50, MAX(bar_e200) AS e200\n  FROM in_bar\n  GROUP BY bar\n),\n-- The volume colors, as CAN SLIM's chart works them out (the same SQL): a candle's volume against the 20 candles up to\n-- it, the last 3 and 12 months, and a bull snort's 50 candles before it; days in Daily, weeks in Weekly.\nsessions AS (\n  SELECT session_date, open, high, low, close, volume,\n         LAG(close) OVER (ORDER BY session_date) AS previous_close,\n         ROW_NUMBER() OVER (ORDER BY session_date) AS n,\n         MIN(session_date) OVER () AS first_day,\n         MIN(date(session_date, '-3 months'), date(session_date, 'start of month', '-2 months', '-1 day')) AS quarter_from,\n         MIN(date(session_date, '-12 months'), date(session_date, 'start of month', '-11 months', '-1 day')) AS year_from,\n         MAX(volume) OVER (ORDER BY session_date ROWS BETWEEN 30 PRECEDING AND 30 FOLLOWING) AS nearby_max,\n         SUM(volume) OVER (ORDER BY session_date ROWS BETWEEN 50 PRECEDING AND 1 PRECEDING) AS volume50,\n         COUNT(volume) OVER (ORDER BY session_date ROWS BETWEEN 50 PRECEDING AND 1 PRECEDING) AS sessions50\n  FROM bars\n),\nstanding AS (\n  SELECT d.n,\n         SUM(o.n > d.n - 20 AND o.volume IS NOT NULL) AS last20,\n         SUM(o.n > d.n - 20 AND o.volume > d.volume) AS heavier20,\n         SUM(o.n > d.n - 20 AND o.volume < d.volume) AS lighter20,\n         SUM(o.session_date > d.quarter_from AND o.volume > d.volume) AS heavier_quarter,\n         SUM(o.session_date > d.quarter_from AND o.volume < d.volume) AS lighter_quarter,\n         SUM(o.session_date > d.year_from AND o.volume > d.volume) AS heavier_year,\n         SUM(o.session_date > d.year_from AND o.volume < d.volume) AS lighter_year\n  FROM sessions d\n  JOIN sessions o ON o.n <= d.n AND (o.n > d.n - 20 OR o.session_date > d.year_from)\n  GROUP BY d.n\n),\nday_facts AS (\n  SELECT s.*, t.last20, t.heavier20, t.lighter20,\n         CASE\n           WHEN s.volume IS NULL THEN NULL\n           WHEN s.first_day <= s.year_from AND t.heavier_year = 0 THEN 'year high'\n           WHEN s.first_day <= s.year_from AND t.lighter_year = 0 THEN 'year low'\n           WHEN s.first_day <= s.quarter_from AND t.heavier_quarter = 0 THEN 'quarter high'\n           WHEN s.first_day <= s.quarter_from AND t.lighter_quarter = 0 THEN 'quarter low'\n         END AS extreme,\n         s.close > s.previous_close\n           AND ROUND(100.0 * (s.high - s.low) / s.previous_close, 6) >= 5\n           AND ROUND(3 * (s.close - s.low) - 2 * (s.high - s.low), 6) >= 0\n           AND s.sessions50 = 50 AND 50 * s.volume >= 3 * s.volume50 AS bull_snort\n  FROM sessions s\n  JOIN standing t ON t.n = s.n\n),\nvolume_kind AS (\n  SELECT session_date, extreme, previous_close,\n         CASE\n           WHEN volume IS NULL THEN NULL\n           WHEN bull_snort THEN 'bull snort'\n           WHEN extreme IS NOT NULL THEN extreme\n           WHEN last20 = 20 AND heavier20 <= 1 THEN 'heavy'\n           WHEN last20 = 20 AND lighter20 <= 1 THEN 'light'\n           WHEN close < COALESCE(previous_close, open) THEN 'down'\n           ELSE 'up'\n         END AS kind,\n         volume + 0.15 * nearby_max AS marker_at,\n         CASE WHEN volume > 1000000 AND ROUND(100.0 * (close - previous_close) / previous_close, 6) >= 4.95\n              THEN volume + 0.07 * nearby_max END AS glow_at\n  FROM day_facts\n),\n-- CAN SLIM's bases (see v_canslim_base): a box from the bar of its pivot to the day it ended, from the pivot down to the\n-- lowest low. Neighbours alternate between two lanes, so that two that meet are two pairs of lines.\nboxes AS (\n  SELECT seq % 2 AS lane, pivot_date, end_date, pivot, low FROM v_canslim_base\n  WHERE symbol = '$symbol' AND 'CAN SLIM bases' IN (${overlays:sqlstring})\n),\n-- Wedge Pop's wedges: each popped one from its low to the day before its pop, and one still forming (near its pivot or\n-- pulled back from it) from its low to the latest bar.\npops AS (\n  SELECT low_date, pop_date, pivot, low FROM wedge_pop\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1) AND 'Wedge Pop wedges' IN (${overlays:sqlstring})\n),\nforming AS (\n  SELECT low_date, low, pivot FROM v_wedge_pop_latest\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1) AND signal IN ('NEAR_PIVOT', 'PULLBACK') AND 'Wedge Pop wedges' IN (${overlays:sqlstring})\n),\n-- CAN SLIM's pivot, as its chart draws it: the level the last scan has (one cleared on light volume wins), from the day of\n-- the high that set it, and the session that closed above it with that session's volume against its 50-day average.\nscanned AS (\n  SELECT COALESCE(cleared_pivot, pivot) AS level,\n         CASE WHEN cleared_pivot IS NOT NULL THEN cleared_date ELSE breakout_date END AS crossed,\n         cleared_pivot IS NOT NULL AS light,\n         pivot_date, as_of\n  FROM v_canslim_latest\n  WHERE symbol = '$symbol' AND 'CAN SLIM pivot' IN (${overlays:sqlstring})\n),\npivot_point AS (\n  SELECT CASE WHEN s.crossed IS NULL\n              THEN (SELECT d.session_date FROM days d\n                    WHERE d.session_date = s.pivot_date AND ABS(d.high - s.level) < 0.005)\n              ELSE (SELECT MIN(d.session_date) FROM days d\n                    WHERE ABS(d.high - s.level) < 0.005 AND d.session_date < s.crossed\n                      AND d.session_date > COALESCE((SELECT MAX(h.session_date) FROM days h\n                                                     WHERE h.high >= s.level + 0.005 AND h.session_date < s.crossed), '')\n                      AND (SELECT MIN(y.low) FROM days y WHERE y.session_date >= d.session_date\n                           AND y.session_date < s.crossed) >= s.level * 0.65 - 0.005)\n         END AS day\n  FROM scanned s\n),\ncrossing AS (\n  SELECT d.session_date AS day, d.close, s.light\n  FROM scanned s\n  JOIN days d ON d.session_date = s.crossed\n),\n-- Wedge Pop's pivots: the one of the wedge the last scan reads now (in the buy range, near its pivot, pulled back, or\n-- popped in the last 10 sessions), drawn from its pivot point on; and every wedge's pivot point and pop.\nwedge_now AS (\n  SELECT pivot_date, pivot FROM v_wedge_pop_latest\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1)\n    AND (signal IN ('BUY_RANGE', 'NEAR_PIVOT', 'PULLBACK') OR recent_pop = 1)\n    AND 'Wedge Pop pivot' IN (${overlays:sqlstring})\n),\nwedge_marks AS (\n  SELECT pivot_date, pivot, pop_date, pop_close FROM wedge_pop\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1)\n    AND 'Wedge Pop pivot' IN (${overlays:sqlstring})\n  UNION ALL\n  SELECT pivot_date, pivot, NULL, NULL FROM v_wedge_pop_latest\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1)\n    AND signal IN ('NEAR_PIVOT', 'PULLBACK') AND 'Wedge Pop pivot' IN (${overlays:sqlstring})\n)\nSELECT b.ts_epoch AS time,\n       b.open, b.high, b.low, b.close, b.volume,\n       ROUND(100.0 * (b.close - k.previous_close) / k.previous_close, 2) AS \"Change since last close\",\n              -- An EMA is drawn once it has as many bars as its length, and only when it is chosen above the chart.\n       CASE WHEN 'EMA 10' IN (${overlays:sqlstring}) AND b.n >= 10 THEN b.e10 END AS \"EMA 10\",\n       CASE WHEN 'EMA 20' IN (${overlays:sqlstring}) AND b.n >= 20 THEN b.e20 END AS \"EMA 20\",\n       CASE WHEN 'EMA 50' IN (${overlays:sqlstring}) AND b.n >= 50 THEN b.e50 END AS \"EMA 50\",\n       CASE WHEN 'EMA 200' IN (${overlays:sqlstring}) AND b.n >= 200 THEN b.e200 END AS \"EMA 200\",\n       (SELECT x.pivot FROM boxes x WHERE x.lane = 0 AND x.pivot_date <= b.last_date\n          AND x.end_date >= b.session_date ORDER BY x.end_date DESC LIMIT 1) AS \"CAN SLIM base: the pivot\",\n       (SELECT x.low FROM boxes x WHERE x.lane = 0 AND x.pivot_date <= b.last_date\n          AND x.end_date >= b.session_date ORDER BY x.end_date DESC LIMIT 1) AS \"CAN SLIM base: the low\",\n       (SELECT x.pivot FROM boxes x WHERE x.lane = 1 AND x.pivot_date <= b.last_date\n          AND x.end_date >= b.session_date ORDER BY x.end_date DESC LIMIT 1) AS \"CAN SLIM base 2: the pivot\",\n       (SELECT x.low FROM boxes x WHERE x.lane = 1 AND x.pivot_date <= b.last_date\n          AND x.end_date >= b.session_date ORDER BY x.end_date DESC LIMIT 1) AS \"CAN SLIM base 2: the low\",\n       COALESCE((SELECT p.pivot FROM pops p WHERE p.low_date <= b.last_date AND p.pop_date > b.session_date\n                 ORDER BY p.pop_date DESC LIMIT 1),\n                (SELECT f.pivot FROM forming f WHERE f.low_date <= b.last_date)) AS \"Wedge Pop wedge: the pivot\",\n       COALESCE((SELECT p.low FROM pops p WHERE p.low_date <= b.last_date AND p.pop_date > b.session_date\n                 ORDER BY p.pop_date DESC LIMIT 1),\n                (SELECT f.low FROM forming f WHERE f.low_date <= b.last_date)) AS \"Wedge Pop wedge: the low\",\n       -- The pivots: each line from its pivot point on, and the dots of the pivot point, the breakout and the pop.\n       CASE WHEN pp.day IS NULL OR b.last_date >= pp.day THEN l.level END AS \"CAN SLIM pivot\",\n       CASE WHEN pp.day BETWEEN b.session_date AND b.last_date THEN l.level END AS \"CAN SLIM pivot point: the high that set it\",\n       CASE WHEN c.light = 0 THEN c.close END AS \"CAN SLIM pivot: broke out on 1.4× volume or more\",\n       CASE WHEN c.light = 1 THEN c.close END AS \"CAN SLIM pivot: cleared on under 1.4× volume\",\n       (SELECT w.pivot FROM wedge_now w WHERE w.pivot_date <= b.last_date) AS \"Wedge Pop pivot\",\n       (SELECT MAX(w.pivot) FROM wedge_marks w WHERE w.pivot_date BETWEEN b.session_date AND b.last_date)\n         AS \"Wedge Pop pivot point: the wedge's highest high\",\n       (SELECT w.pop_close FROM wedge_marks w WHERE w.pop_date BETWEEN b.session_date AND b.last_date\n          ORDER BY w.pop_date DESC LIMIT 1) AS \"Wedge Pop pivot: the pop\",\n       k.glow_at AS \"Over 1 million shares, up 4.95% or more\",\n       CASE WHEN k.kind = 'down' THEN b.volume END AS \"Volume, price down\",\n       CASE WHEN k.kind = 'up' THEN b.volume END AS \"Volume, price up\",\n       CASE WHEN k.kind = 'heavy' THEN b.volume END AS \"Volume ≥ 90th percentile of 20 sessions\",\n       CASE WHEN k.kind = 'light' THEN b.volume END AS \"Volume ≤ 10th percentile of 20 sessions\",\n       CASE WHEN k.kind = 'bull snort' THEN b.volume END AS \"Bull snort (range ≥ 5%, top-third close, up, 3× volume)\",\n       CASE WHEN k.kind = 'quarter high' THEN b.volume END AS \"Highest volume in 3 months\",\n       CASE WHEN k.kind = 'quarter low' THEN b.volume END AS \"Lowest volume in 3 months\",\n       CASE WHEN k.kind = 'year high' THEN b.volume END AS \"Highest volume in 12 months\",\n       CASE WHEN k.kind = 'year low' THEN b.volume END AS \"Lowest volume in 12 months\",\n       -- A bull snort keeps its white bar. When its volume is also the highest or lowest of the last 3 or 12 months, the\n       -- extreme's own series carries the day's volume too: a narrow core in the extreme's color, and a line in the tooltip.\n       CASE WHEN k.kind = 'bull snort' AND k.extreme = 'quarter high' THEN b.volume END AS \"Also the highest volume in 3 months\",\n       CASE WHEN k.kind = 'bull snort' AND k.extreme = 'quarter low' THEN b.volume END AS \"Also the lowest volume in 3 months\",\n       CASE WHEN k.kind = 'bull snort' AND k.extreme = 'year high' THEN b.volume END AS \"Also the highest volume in 12 months\",\n       CASE WHEN k.kind = 'bull snort' AND k.extreme = 'year low' THEN b.volume END AS \"Also the lowest volume in 12 months\",\n       CASE WHEN k.extreme IN ('quarter high', 'quarter low') THEN k.marker_at END AS \"Q · highest or lowest in 3 months\",\n       CASE WHEN k.extreme IN ('year high', 'year low') THEN k.marker_at END AS \"Y · highest or lowest in 12 months\"\nFROM bars b\nJOIN volume_kind k ON k.session_date = b.session_date\nLEFT JOIN scanned l\nLEFT JOIN pivot_point pp\nLEFT JOIN crossing c ON c.day BETWEEN b.session_date AND b.last_date\nWHERE b.ts_epoch BETWEEN $__from/1000 AND $__to/1000\nORDER BY b.session_date",
+          "queryText": "WITH RECURSIVE days AS (\n  -- Every daily bar held, oldest first: the EMAs start from the first close and run over all of them, as the scans work\n  -- them out. Each day goes into a candle: its own, or in Weekly its week's (Monday to Sunday, keyed by the Monday).\n  SELECT ROW_NUMBER() OVER (ORDER BY session_date) AS n, session_date, ts_epoch, open, high, low, close, volume,\n         CASE WHEN '$frame' = 'weekly' THEN date(session_date, 'weekday 0', '-6 days') ELSE session_date END AS bar\n  FROM daily_bar\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1)\n    AND close > 0 AND high > 0 AND low > 0\n),\nema(n, e10, e20, e50, e200) AS (\n  SELECT n, close, close, close, close FROM days WHERE n = 1\n  UNION ALL\n  SELECT b.n, b.close * 2.0 / 11 + e.e10 * 9.0 / 11, b.close * 2.0 / 21 + e.e20 * 19.0 / 21,\n         b.close * 2.0 / 51 + e.e50 * 49.0 / 51, b.close * 2.0 / 201 + e.e200 * 199.0 / 201\n  FROM ema e JOIN days b ON b.n = e.n + 1\n),\nin_bar AS (\n  SELECT d.bar, d.session_date, d.ts_epoch, d.high, d.low, d.volume,\n         FIRST_VALUE(d.open) OVER whole AS bar_open,\n         LAST_VALUE(d.close) OVER whole AS bar_close,\n         LAST_VALUE(d.n)     OVER whole AS bar_n,\n         LAST_VALUE(e.e10)   OVER whole AS bar_e10,\n         LAST_VALUE(e.e20)   OVER whole AS bar_e20,\n         LAST_VALUE(e.e50)   OVER whole AS bar_e50,\n         LAST_VALUE(e.e200)  OVER whole AS bar_e200\n  FROM days d\n  JOIN ema e ON e.n = d.n\n  WINDOW whole AS (PARTITION BY d.bar ORDER BY d.session_date\n                   ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)\n),\nbars AS (\n  -- One row a candle, at its first session: the first open, the highest high, the lowest low, the last close, the\n  -- volume summed, and the daily EMAs as they stood at its last session (n is that session's count of bars).\n  SELECT MIN(session_date) AS session_date, MAX(session_date) AS last_date, MIN(ts_epoch) AS ts_epoch,\n         MAX(bar_open) AS open, MAX(high) AS high, MIN(low) AS low, MAX(bar_close) AS close, SUM(volume) AS volume,\n         MAX(bar_n) AS n, MAX(bar_e10) AS e10, MAX(bar_e20) AS e20, MAX(bar_e50) AS e50, MAX(bar_e200) AS e200\n  FROM in_bar\n  GROUP BY bar\n),\n-- The volume colors, as CAN SLIM's chart works them out (the same SQL): a candle's volume against the 20 candles up to\n-- it, the last 3 and 12 months, and a bull snort's 50 candles before it; days in Daily, weeks in Weekly.\nsessions AS (\n  SELECT session_date, open, high, low, close, volume,\n         LAG(close) OVER (ORDER BY session_date) AS previous_close,\n         ROW_NUMBER() OVER (ORDER BY session_date) AS n,\n         MIN(session_date) OVER () AS first_day,\n         MIN(date(session_date, '-3 months'), date(session_date, 'start of month', '-2 months', '-1 day')) AS quarter_from,\n         MIN(date(session_date, '-12 months'), date(session_date, 'start of month', '-11 months', '-1 day')) AS year_from,\n         MAX(volume) OVER (ORDER BY session_date ROWS BETWEEN 30 PRECEDING AND 30 FOLLOWING) AS nearby_max,\n         SUM(volume) OVER (ORDER BY session_date ROWS BETWEEN 50 PRECEDING AND 1 PRECEDING) AS volume50,\n         COUNT(volume) OVER (ORDER BY session_date ROWS BETWEEN 50 PRECEDING AND 1 PRECEDING) AS sessions50\n  FROM bars\n),\nstanding AS (\n  SELECT d.n,\n         SUM(o.n > d.n - 20 AND o.volume IS NOT NULL) AS last20,\n         SUM(o.n > d.n - 20 AND o.volume > d.volume) AS heavier20,\n         SUM(o.n > d.n - 20 AND o.volume < d.volume) AS lighter20,\n         SUM(o.session_date > d.quarter_from AND o.volume > d.volume) AS heavier_quarter,\n         SUM(o.session_date > d.quarter_from AND o.volume < d.volume) AS lighter_quarter,\n         SUM(o.session_date > d.year_from AND o.volume > d.volume) AS heavier_year,\n         SUM(o.session_date > d.year_from AND o.volume < d.volume) AS lighter_year\n  FROM sessions d\n  JOIN sessions o ON o.n <= d.n AND (o.n > d.n - 20 OR o.session_date > d.year_from)\n  GROUP BY d.n\n),\nday_facts AS (\n  SELECT s.*, t.last20, t.heavier20, t.lighter20,\n         CASE\n           WHEN s.volume IS NULL THEN NULL\n           WHEN s.first_day <= s.year_from AND t.heavier_year = 0 THEN 'year high'\n           WHEN s.first_day <= s.year_from AND t.lighter_year = 0 THEN 'year low'\n           WHEN s.first_day <= s.quarter_from AND t.heavier_quarter = 0 THEN 'quarter high'\n           WHEN s.first_day <= s.quarter_from AND t.lighter_quarter = 0 THEN 'quarter low'\n         END AS extreme,\n         s.close > s.previous_close\n           AND ROUND(100.0 * (s.high - s.low) / s.previous_close, 6) >= 5\n           AND ROUND(3 * (s.close - s.low) - 2 * (s.high - s.low), 6) >= 0\n           AND s.sessions50 = 50 AND 50 * s.volume >= 3 * s.volume50 AS bull_snort\n  FROM sessions s\n  JOIN standing t ON t.n = s.n\n),\nvolume_kind AS (\n  SELECT session_date, extreme, previous_close,\n         CASE\n           WHEN volume IS NULL THEN NULL\n           WHEN bull_snort THEN 'bull snort'\n           WHEN extreme IS NOT NULL THEN extreme\n           WHEN last20 = 20 AND heavier20 <= 1 THEN 'heavy'\n           WHEN last20 = 20 AND lighter20 <= 1 THEN 'light'\n           WHEN close < COALESCE(previous_close, open) THEN 'down'\n           ELSE 'up'\n         END AS kind,\n         volume + 0.15 * nearby_max AS marker_at,\n         CASE WHEN volume > 1000000 AND ROUND(100.0 * (close - previous_close) / previous_close, 6) >= 4.95\n              THEN volume + 0.07 * nearby_max END AS glow_at\n  FROM day_facts\n),\n-- CAN SLIM's bases (see v_canslim_base): a box from the bar of its pivot to the day it ended, from the pivot down to the\n-- lowest low. Neighbours alternate between two lanes, so that two that meet are two pairs of lines.\nboxes AS (\n  SELECT seq % 2 AS lane, pivot_date, end_date, pivot, low FROM v_canslim_base\n  WHERE symbol = '$symbol' AND 'CAN SLIM bases' IN (${overlays:sqlstring})\n),\n-- Wedge Pop's wedges: each popped one from its low to the day before its pop, and one still forming (near its pivot or\n-- pulled back from it) from its low to the latest bar.\npops AS (\n  SELECT low_date, pop_date, pivot, low FROM wedge_pop\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1) AND 'Wedge Pop wedges' IN (${overlays:sqlstring})\n),\nforming AS (\n  SELECT low_date, low, pivot FROM v_wedge_pop_latest\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1) AND signal IN ('NEAR_PIVOT', 'PULLBACK') AND 'Wedge Pop wedges' IN (${overlays:sqlstring})\n),\n-- CAN SLIM's pivot, as its chart draws it: the level the last scan has (one cleared on light volume wins), from the day of\n-- the high that set it, and the session that closed above it with that session's volume against its 50-day average.\nscanned AS (\n  SELECT COALESCE(cleared_pivot, pivot) AS level,\n         CASE WHEN cleared_pivot IS NOT NULL THEN cleared_date ELSE breakout_date END AS crossed,\n         cleared_pivot IS NOT NULL AS light,\n         pivot_date, as_of\n  FROM v_canslim_latest\n  WHERE symbol = '$symbol' AND 'CAN SLIM pivot' IN (${overlays:sqlstring})\n),\npivot_point AS (\n  SELECT CASE WHEN s.crossed IS NULL\n              THEN (SELECT d.session_date FROM days d\n                    WHERE d.session_date = s.pivot_date AND ABS(d.high - s.level) < 0.005)\n              ELSE (SELECT MIN(d.session_date) FROM days d\n                    WHERE ABS(d.high - s.level) < 0.005 AND d.session_date < s.crossed\n                      AND d.session_date > COALESCE((SELECT MAX(h.session_date) FROM days h\n                                                     WHERE h.high >= s.level + 0.005 AND h.session_date < s.crossed), '')\n                      AND (SELECT MIN(y.low) FROM days y WHERE y.session_date >= d.session_date\n                           AND y.session_date < s.crossed) >= s.level * 0.65 - 0.005)\n         END AS day\n  FROM scanned s\n),\ncrossing AS (\n  SELECT d.session_date AS day, d.close, s.light\n  FROM scanned s\n  JOIN days d ON d.session_date = s.crossed\n),\n-- Wedge Pop's pivots: the one of the wedge the last scan reads now (in the buy range, near its pivot, pulled back, or\n-- popped in the last 10 sessions), drawn from its pivot point on; and every wedge's pivot point and pop.\nwedge_now AS (\n  SELECT pivot_date, pivot FROM v_wedge_pop_latest\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1)\n    AND (signal IN ('BUY_RANGE', 'NEAR_PIVOT', 'PULLBACK') OR recent_pop = 1)\n    AND 'Wedge Pop pivot' IN (${overlays:sqlstring})\n),\nwedge_marks AS (\n  SELECT pivot_date, pivot, pop_date, pop_close FROM wedge_pop\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1)\n    AND 'Wedge Pop pivot' IN (${overlays:sqlstring})\n  UNION ALL\n  SELECT pivot_date, pivot, NULL, NULL FROM v_wedge_pop_latest\n  WHERE instrument_id = (SELECT id FROM instrument WHERE symbol = '$symbol' AND segment = 'CASH' ORDER BY id LIMIT 1)\n    AND signal IN ('NEAR_PIVOT', 'PULLBACK') AND 'Wedge Pop pivot' IN (${overlays:sqlstring})\n)\nSELECT b.ts_epoch AS time,\n       b.open, b.high, b.low, b.close, b.volume,\n       ROUND(100.0 * (b.close - k.previous_close) / k.previous_close, 2) AS \"Change since last close\",\n              -- An EMA is drawn once it has as many bars as its length, and only when it is chosen above the chart.\n       CASE WHEN 'EMA 10' IN (${overlays:sqlstring}) AND b.n >= 10 THEN b.e10 END AS \"EMA 10\",\n       CASE WHEN 'EMA 20' IN (${overlays:sqlstring}) AND b.n >= 20 THEN b.e20 END AS \"EMA 20\",\n       CASE WHEN 'EMA 50' IN (${overlays:sqlstring}) AND b.n >= 50 THEN b.e50 END AS \"EMA 50\",\n       CASE WHEN 'EMA 200' IN (${overlays:sqlstring}) AND b.n >= 200 THEN b.e200 END AS \"EMA 200\",\n       (SELECT x.pivot FROM boxes x WHERE x.lane = 0 AND x.pivot_date <= b.last_date\n          AND x.end_date >= b.session_date ORDER BY x.end_date DESC LIMIT 1) AS \"CAN SLIM base: the pivot\",\n       (SELECT x.low FROM boxes x WHERE x.lane = 0 AND x.pivot_date <= b.last_date\n          AND x.end_date >= b.session_date ORDER BY x.end_date DESC LIMIT 1) AS \"CAN SLIM base: the low\",\n       (SELECT x.pivot FROM boxes x WHERE x.lane = 1 AND x.pivot_date <= b.last_date\n          AND x.end_date >= b.session_date ORDER BY x.end_date DESC LIMIT 1) AS \"CAN SLIM base 2: the pivot\",\n       (SELECT x.low FROM boxes x WHERE x.lane = 1 AND x.pivot_date <= b.last_date\n          AND x.end_date >= b.session_date ORDER BY x.end_date DESC LIMIT 1) AS \"CAN SLIM base 2: the low\",\n       COALESCE((SELECT p.pivot FROM pops p WHERE p.low_date <= b.last_date AND p.pop_date > b.session_date\n                 ORDER BY p.pop_date DESC LIMIT 1),\n                (SELECT f.pivot FROM forming f WHERE f.low_date <= b.last_date)) AS \"Wedge Pop wedge: the pivot\",\n       COALESCE((SELECT p.low FROM pops p WHERE p.low_date <= b.last_date AND p.pop_date > b.session_date\n                 ORDER BY p.pop_date DESC LIMIT 1),\n                (SELECT f.low FROM forming f WHERE f.low_date <= b.last_date)) AS \"Wedge Pop wedge: the low\",\n       -- The pivots: each line from its pivot point on, and the dots of the pivot point, the breakout and the pop.\n       CASE WHEN pp.day IS NULL OR b.last_date >= pp.day THEN l.level END AS \"CAN SLIM pivot\",\n       CASE WHEN pp.day BETWEEN b.session_date AND b.last_date THEN l.level END AS \"CAN SLIM pivot point: the high that set it\",\n       CASE WHEN c.light = 0 THEN c.close END AS \"CAN SLIM pivot: broke out on 1.4× volume or more\",\n       CASE WHEN c.light = 1 THEN c.close END AS \"CAN SLIM pivot: cleared on under 1.4× volume\",\n       (SELECT w.pivot FROM wedge_now w WHERE w.pivot_date <= b.last_date) AS \"Wedge Pop pivot\",\n       (SELECT MAX(w.pivot) FROM wedge_marks w WHERE w.pivot_date BETWEEN b.session_date AND b.last_date)\n         AS \"Wedge Pop pivot point: the wedge's highest high\",\n       (SELECT w.pop_close FROM wedge_marks w WHERE w.pop_date BETWEEN b.session_date AND b.last_date\n          ORDER BY w.pop_date DESC LIMIT 1) AS \"Wedge Pop pivot: the pop\",\n       k.glow_at AS \"Over 1 million shares, up 4.95% or more\",\n       CASE WHEN k.kind = 'down' THEN b.volume END AS \"Volume, price down\",\n       CASE WHEN k.kind = 'up' THEN b.volume END AS \"Volume, price up\",\n       CASE WHEN k.kind = 'heavy' THEN b.volume END AS \"Volume ≥ 90th percentile of 20 sessions\",\n       CASE WHEN k.kind = 'light' THEN b.volume END AS \"Volume ≤ 10th percentile of 20 sessions\",\n       CASE WHEN k.kind = 'bull snort' THEN b.volume END AS \"Bull snort (range ≥ 5%, top-third close, up, 3× volume)\",\n       CASE WHEN k.kind = 'quarter high' THEN b.volume END AS \"Highest volume in 3 months\",\n       CASE WHEN k.kind = 'quarter low' THEN b.volume END AS \"Lowest volume in 3 months\",\n       CASE WHEN k.kind = 'year high' THEN b.volume END AS \"Highest volume in 12 months\",\n       CASE WHEN k.kind = 'year low' THEN b.volume END AS \"Lowest volume in 12 months\",\n       -- A bull snort keeps its white bar. When its volume is also the highest or lowest of the last 3 or 12 months, the\n       -- extreme's own series carries the day's volume too: a narrow core in the extreme's color, and a line in the tooltip.\n       CASE WHEN k.kind = 'bull snort' AND k.extreme = 'quarter high' THEN b.volume END AS \"Also the highest volume in 3 months\",\n       CASE WHEN k.kind = 'bull snort' AND k.extreme = 'quarter low' THEN b.volume END AS \"Also the lowest volume in 3 months\",\n       CASE WHEN k.kind = 'bull snort' AND k.extreme = 'year high' THEN b.volume END AS \"Also the highest volume in 12 months\",\n       CASE WHEN k.kind = 'bull snort' AND k.extreme = 'year low' THEN b.volume END AS \"Also the lowest volume in 12 months\",\n       CASE WHEN k.extreme IN ('quarter high', 'quarter low') THEN k.marker_at END AS \"Q · highest or lowest in 3 months\",\n       CASE WHEN k.extreme IN ('year high', 'year low') THEN k.marker_at END AS \"Y · highest or lowest in 12 months\"\nFROM bars b\nJOIN volume_kind k ON k.session_date = b.session_date\nLEFT JOIN scanned l\nLEFT JOIN pivot_point pp\nLEFT JOIN crossing c ON c.day BETWEEN b.session_date AND b.last_date\nWHERE b.ts_epoch BETWEEN $__from/1000 AND $__to/1000\nORDER BY b.session_date"
         }
       ]
     },
@@ -1781,6 +2048,58 @@
           }
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Watch"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Watch"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "add": {
+                        "text": "⬜",
+                        "index": 0
+                      },
+                      "drop": {
+                        "text": "✅",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.width",
+                "value": 64
+              },
+              {
+                "id": "description",
+                "value": "⬜ not on the Watchlist: click to add the stock. ✅ on it: click to take it off. It is saved at once, and shows on the Watchlist page."
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Add to the Watchlist, or take off it",
+                    "url": "/d/stockanalyzer-setups/setups?orgId=1&${symbol:queryparam}&${overlays:queryparam}&${near:queryparam}&${frame:queryparam}&${__url_time_range}&var-change=${__value.raw}:${__data.fields.Symbol:percentencode}:${__to}",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",
@@ -2307,8 +2626,8 @@
             "uid": "stock-analyzer-sqlite"
           },
           "queryType": "table",
-          "rawQueryText": "WITH rs AS (\n  -- Every stock the CAN SLIM market scan ranked; until a scan has stored them, the ones it scored.\n  SELECT instrument_id, rs_rating, weighted_return FROM stock_rs\n  UNION ALL\n  SELECT instrument_id, rs_rating, weighted_return FROM v_canslim_latest\n  WHERE rs_rating IS NOT NULL AND NOT EXISTS (SELECT 1 FROM stock_rs)\n),\ncs AS (\n  -- CAN SLIM's reading in its last scan, in a word: the buy and setup signals, and the strong charts its buy rules do not\n  -- flag (RS 80 or more, C passed, within 5% of the pivot or through it on light volume), as the CAN SLIM page lists them.\n  SELECT instrument_id, letters, pivot, pct_from_pivot,\n         CASE\n           WHEN signal IN ('BUY_BREAKOUT', 'BUY_ZONE') THEN 'Buy range'\n           WHEN signal = 'WATCH_SETUP' THEN 'Near pivot'\n           WHEN signal = 'AVOID_MARKET' THEN 'Near pivot, market in correction'\n           WHEN signal = 'PULLBACK' THEN 'Pullback in the base'\n           WHEN signal = 'EXTENDED' THEN 'Extended'\n           WHEN signal = 'NONE' AND rs_rating >= 80 AND c_pass = 1\n                AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5) THEN 'Strong chart'\n         END AS state\n  FROM v_canslim_latest\n),\nwp AS (\n  -- Wedge Pop's reading in its last scan, in a word.\n  SELECT instrument_id, pivot,\n         CASE signal\n           WHEN 'BUY_RANGE' THEN 'Buy range'\n           WHEN 'NEAR_PIVOT' THEN 'Near pivot'\n           WHEN 'PULLBACK' THEN 'Pullback in the wedge'\n           WHEN 'IN_TREND' THEN 'Strong chart: in the trend after a pop'\n         END AS state\n  FROM v_wedge_pop_latest\n)\nSELECT i.symbol                     AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = e.instrument_id) AS \"Sector\",\n       cs.state                     AS \"CAN SLIM\",\n       wp.state                     AS \"Wedge Pop\",\n       rs.rs_rating                 AS \"RS\",\n       e.close                      AS \"Close\",\n       ROUND((e.close / e.ema10 - 1) * 100, 1)  AS \"vs EMA 10 %\",\n       ROUND((e.close / e.ema20 - 1) * 100, 1)  AS \"vs EMA 20 %\",\n       ROUND((e.close / e.ema50 - 1) * 100, 1)  AS \"vs EMA 50 %\",\n       ROUND((e.close / e.ema200 - 1) * 100, 1) AS \"vs EMA 200 %\",\n       cs.pivot                     AS \"CAN SLIM pivot\",\n       wp.pivot                     AS \"Wedge pivot\",\n       cs.letters                   AS \"CAN SLIM letters\"\nFROM stock_ema e\nJOIN instrument i ON i.id = e.instrument_id\nLEFT JOIN cs ON cs.instrument_id = e.instrument_id\nLEFT JOIN wp ON wp.instrument_id = e.instrument_id\nLEFT JOIN rs ON rs.instrument_id = e.instrument_id\nWHERE (cs.state IS NOT NULL OR wp.state IS NOT NULL)\n  -- Above each EMA chosen, or under it by no more than the margin set above: about to cross it.\n  AND ('EMA 10' IN (${overlays:sqlstring}) = 0 OR e.ema10 IS NULL OR e.close >= e.ema10 * (1 - ${near} / 100.0))\n  AND ('EMA 20' IN (${overlays:sqlstring}) = 0 OR e.ema20 IS NULL OR e.close >= e.ema20 * (1 - ${near} / 100.0))\n  AND ('EMA 50' IN (${overlays:sqlstring}) = 0 OR e.ema50 IS NULL OR e.close >= e.ema50 * (1 - ${near} / 100.0))\n  AND ('EMA 200' IN (${overlays:sqlstring}) = 0 OR e.ema200 IS NULL OR e.close >= e.ema200 * (1 - ${near} / 100.0))\nORDER BY MIN(CASE WHEN COALESCE(cs.state, wp.state) = 'Buy range' THEN 0 WHEN COALESCE(cs.state, wp.state) LIKE 'Near pivot%' THEN 1 WHEN COALESCE(cs.state, wp.state) LIKE 'Pullback%' THEN 2\n            WHEN COALESCE(cs.state, wp.state) LIKE 'Strong chart%' THEN 3 WHEN COALESCE(cs.state, wp.state) = 'Extended' THEN 4 ELSE 9 END, CASE WHEN COALESCE(wp.state, cs.state) = 'Buy range' THEN 0 WHEN COALESCE(wp.state, cs.state) LIKE 'Near pivot%' THEN 1 WHEN COALESCE(wp.state, cs.state) LIKE 'Pullback%' THEN 2\n            WHEN COALESCE(wp.state, cs.state) LIKE 'Strong chart%' THEN 3 WHEN COALESCE(wp.state, cs.state) = 'Extended' THEN 4 ELSE 9 END),\n         rs.rs_rating IS NULL, rs.rs_rating DESC, i.symbol",
-          "queryText": "WITH rs AS (\n  -- Every stock the CAN SLIM market scan ranked; until a scan has stored them, the ones it scored.\n  SELECT instrument_id, rs_rating, weighted_return FROM stock_rs\n  UNION ALL\n  SELECT instrument_id, rs_rating, weighted_return FROM v_canslim_latest\n  WHERE rs_rating IS NOT NULL AND NOT EXISTS (SELECT 1 FROM stock_rs)\n),\ncs AS (\n  -- CAN SLIM's reading in its last scan, in a word: the buy and setup signals, and the strong charts its buy rules do not\n  -- flag (RS 80 or more, C passed, within 5% of the pivot or through it on light volume), as the CAN SLIM page lists them.\n  SELECT instrument_id, letters, pivot, pct_from_pivot,\n         CASE\n           WHEN signal IN ('BUY_BREAKOUT', 'BUY_ZONE') THEN 'Buy range'\n           WHEN signal = 'WATCH_SETUP' THEN 'Near pivot'\n           WHEN signal = 'AVOID_MARKET' THEN 'Near pivot, market in correction'\n           WHEN signal = 'PULLBACK' THEN 'Pullback in the base'\n           WHEN signal = 'EXTENDED' THEN 'Extended'\n           WHEN signal = 'NONE' AND rs_rating >= 80 AND c_pass = 1\n                AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5) THEN 'Strong chart'\n         END AS state\n  FROM v_canslim_latest\n),\nwp AS (\n  -- Wedge Pop's reading in its last scan, in a word.\n  SELECT instrument_id, pivot,\n         CASE signal\n           WHEN 'BUY_RANGE' THEN 'Buy range'\n           WHEN 'NEAR_PIVOT' THEN 'Near pivot'\n           WHEN 'PULLBACK' THEN 'Pullback in the wedge'\n           WHEN 'IN_TREND' THEN 'Strong chart: in the trend after a pop'\n         END AS state\n  FROM v_wedge_pop_latest\n)\nSELECT i.symbol                     AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = e.instrument_id) AS \"Sector\",\n       cs.state                     AS \"CAN SLIM\",\n       wp.state                     AS \"Wedge Pop\",\n       rs.rs_rating                 AS \"RS\",\n       e.close                      AS \"Close\",\n       ROUND((e.close / e.ema10 - 1) * 100, 1)  AS \"vs EMA 10 %\",\n       ROUND((e.close / e.ema20 - 1) * 100, 1)  AS \"vs EMA 20 %\",\n       ROUND((e.close / e.ema50 - 1) * 100, 1)  AS \"vs EMA 50 %\",\n       ROUND((e.close / e.ema200 - 1) * 100, 1) AS \"vs EMA 200 %\",\n       cs.pivot                     AS \"CAN SLIM pivot\",\n       wp.pivot                     AS \"Wedge pivot\",\n       cs.letters                   AS \"CAN SLIM letters\"\nFROM stock_ema e\nJOIN instrument i ON i.id = e.instrument_id\nLEFT JOIN cs ON cs.instrument_id = e.instrument_id\nLEFT JOIN wp ON wp.instrument_id = e.instrument_id\nLEFT JOIN rs ON rs.instrument_id = e.instrument_id\nWHERE (cs.state IS NOT NULL OR wp.state IS NOT NULL)\n  -- Above each EMA chosen, or under it by no more than the margin set above: about to cross it.\n  AND ('EMA 10' IN (${overlays:sqlstring}) = 0 OR e.ema10 IS NULL OR e.close >= e.ema10 * (1 - ${near} / 100.0))\n  AND ('EMA 20' IN (${overlays:sqlstring}) = 0 OR e.ema20 IS NULL OR e.close >= e.ema20 * (1 - ${near} / 100.0))\n  AND ('EMA 50' IN (${overlays:sqlstring}) = 0 OR e.ema50 IS NULL OR e.close >= e.ema50 * (1 - ${near} / 100.0))\n  AND ('EMA 200' IN (${overlays:sqlstring}) = 0 OR e.ema200 IS NULL OR e.close >= e.ema200 * (1 - ${near} / 100.0))\nORDER BY MIN(CASE WHEN COALESCE(cs.state, wp.state) = 'Buy range' THEN 0 WHEN COALESCE(cs.state, wp.state) LIKE 'Near pivot%' THEN 1 WHEN COALESCE(cs.state, wp.state) LIKE 'Pullback%' THEN 2\n            WHEN COALESCE(cs.state, wp.state) LIKE 'Strong chart%' THEN 3 WHEN COALESCE(cs.state, wp.state) = 'Extended' THEN 4 ELSE 9 END, CASE WHEN COALESCE(wp.state, cs.state) = 'Buy range' THEN 0 WHEN COALESCE(wp.state, cs.state) LIKE 'Near pivot%' THEN 1 WHEN COALESCE(wp.state, cs.state) LIKE 'Pullback%' THEN 2\n            WHEN COALESCE(wp.state, cs.state) LIKE 'Strong chart%' THEN 3 WHEN COALESCE(wp.state, cs.state) = 'Extended' THEN 4 ELSE 9 END),\n         rs.rs_rating IS NULL, rs.rs_rating DESC, i.symbol"
+          "rawQueryText": "WITH rs AS (\n  -- Every stock the CAN SLIM market scan ranked; until a scan has stored them, the ones it scored.\n  SELECT instrument_id, rs_rating, weighted_return FROM stock_rs\n  UNION ALL\n  SELECT instrument_id, rs_rating, weighted_return FROM v_canslim_latest\n  WHERE rs_rating IS NOT NULL AND NOT EXISTS (SELECT 1 FROM stock_rs)\n),\ncs AS (\n  -- CAN SLIM's reading in its last scan, in a word: the buy and setup signals, and the strong charts its buy rules do not\n  -- flag (RS 80 or more, C passed, within 5% of the pivot or through it on light volume), as the CAN SLIM page lists them.\n  SELECT instrument_id, letters, pivot, pct_from_pivot,\n         CASE\n           WHEN signal IN ('BUY_BREAKOUT', 'BUY_ZONE') THEN 'Buy range'\n           WHEN signal = 'WATCH_SETUP' THEN 'Near pivot'\n           WHEN signal = 'AVOID_MARKET' THEN 'Near pivot, market in correction'\n           WHEN signal = 'PULLBACK' THEN 'Pullback in the base'\n           WHEN signal = 'EXTENDED' THEN 'Extended'\n           WHEN signal = 'NONE' AND rs_rating >= 80 AND c_pass = 1\n                AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5) THEN 'Strong chart'\n         END AS state\n  FROM v_canslim_latest\n),\nwp AS (\n  -- Wedge Pop's reading in its last scan, in a word.\n  SELECT instrument_id, pivot,\n         CASE signal\n           WHEN 'BUY_RANGE' THEN 'Buy range'\n           WHEN 'NEAR_PIVOT' THEN 'Near pivot'\n           WHEN 'PULLBACK' THEN 'Pullback in the wedge'\n           WHEN 'IN_TREND' THEN 'Strong chart: in the trend after a pop'\n         END AS state\n  FROM v_wedge_pop_latest\n)\nSELECT CASE WHEN i.symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       i.symbol                     AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = e.instrument_id) AS \"Sector\",\n       cs.state                     AS \"CAN SLIM\",\n       wp.state                     AS \"Wedge Pop\",\n       rs.rs_rating                 AS \"RS\",\n       e.close                      AS \"Close\",\n       ROUND((e.close / e.ema10 - 1) * 100, 1)  AS \"vs EMA 10 %\",\n       ROUND((e.close / e.ema20 - 1) * 100, 1)  AS \"vs EMA 20 %\",\n       ROUND((e.close / e.ema50 - 1) * 100, 1)  AS \"vs EMA 50 %\",\n       ROUND((e.close / e.ema200 - 1) * 100, 1) AS \"vs EMA 200 %\",\n       cs.pivot                     AS \"CAN SLIM pivot\",\n       wp.pivot                     AS \"Wedge pivot\",\n       cs.letters                   AS \"CAN SLIM letters\"\nFROM stock_ema e\nJOIN instrument i ON i.id = e.instrument_id\nLEFT JOIN cs ON cs.instrument_id = e.instrument_id\nLEFT JOIN wp ON wp.instrument_id = e.instrument_id\nLEFT JOIN rs ON rs.instrument_id = e.instrument_id\nWHERE (cs.state IS NOT NULL OR wp.state IS NOT NULL)\n  -- Above each EMA chosen, or under it by no more than the margin set above: about to cross it.\n  AND ('EMA 10' IN (${overlays:sqlstring}) = 0 OR e.ema10 IS NULL OR e.close >= e.ema10 * (1 - ${near} / 100.0))\n  AND ('EMA 20' IN (${overlays:sqlstring}) = 0 OR e.ema20 IS NULL OR e.close >= e.ema20 * (1 - ${near} / 100.0))\n  AND ('EMA 50' IN (${overlays:sqlstring}) = 0 OR e.ema50 IS NULL OR e.close >= e.ema50 * (1 - ${near} / 100.0))\n  AND ('EMA 200' IN (${overlays:sqlstring}) = 0 OR e.ema200 IS NULL OR e.close >= e.ema200 * (1 - ${near} / 100.0))\nORDER BY MIN(CASE WHEN COALESCE(cs.state, wp.state) = 'Buy range' THEN 0 WHEN COALESCE(cs.state, wp.state) LIKE 'Near pivot%' THEN 1 WHEN COALESCE(cs.state, wp.state) LIKE 'Pullback%' THEN 2\n            WHEN COALESCE(cs.state, wp.state) LIKE 'Strong chart%' THEN 3 WHEN COALESCE(cs.state, wp.state) = 'Extended' THEN 4 ELSE 9 END, CASE WHEN COALESCE(wp.state, cs.state) = 'Buy range' THEN 0 WHEN COALESCE(wp.state, cs.state) LIKE 'Near pivot%' THEN 1 WHEN COALESCE(wp.state, cs.state) LIKE 'Pullback%' THEN 2\n            WHEN COALESCE(wp.state, cs.state) LIKE 'Strong chart%' THEN 3 WHEN COALESCE(wp.state, cs.state) = 'Extended' THEN 4 ELSE 9 END),\n         rs.rs_rating IS NULL, rs.rs_rating DESC, i.symbol",
+          "queryText": "WITH rs AS (\n  -- Every stock the CAN SLIM market scan ranked; until a scan has stored them, the ones it scored.\n  SELECT instrument_id, rs_rating, weighted_return FROM stock_rs\n  UNION ALL\n  SELECT instrument_id, rs_rating, weighted_return FROM v_canslim_latest\n  WHERE rs_rating IS NOT NULL AND NOT EXISTS (SELECT 1 FROM stock_rs)\n),\ncs AS (\n  -- CAN SLIM's reading in its last scan, in a word: the buy and setup signals, and the strong charts its buy rules do not\n  -- flag (RS 80 or more, C passed, within 5% of the pivot or through it on light volume), as the CAN SLIM page lists them.\n  SELECT instrument_id, letters, pivot, pct_from_pivot,\n         CASE\n           WHEN signal IN ('BUY_BREAKOUT', 'BUY_ZONE') THEN 'Buy range'\n           WHEN signal = 'WATCH_SETUP' THEN 'Near pivot'\n           WHEN signal = 'AVOID_MARKET' THEN 'Near pivot, market in correction'\n           WHEN signal = 'PULLBACK' THEN 'Pullback in the base'\n           WHEN signal = 'EXTENDED' THEN 'Extended'\n           WHEN signal = 'NONE' AND rs_rating >= 80 AND c_pass = 1\n                AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5) THEN 'Strong chart'\n         END AS state\n  FROM v_canslim_latest\n),\nwp AS (\n  -- Wedge Pop's reading in its last scan, in a word.\n  SELECT instrument_id, pivot,\n         CASE signal\n           WHEN 'BUY_RANGE' THEN 'Buy range'\n           WHEN 'NEAR_PIVOT' THEN 'Near pivot'\n           WHEN 'PULLBACK' THEN 'Pullback in the wedge'\n           WHEN 'IN_TREND' THEN 'Strong chart: in the trend after a pop'\n         END AS state\n  FROM v_wedge_pop_latest\n)\nSELECT CASE WHEN i.symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       i.symbol                     AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = e.instrument_id) AS \"Sector\",\n       cs.state                     AS \"CAN SLIM\",\n       wp.state                     AS \"Wedge Pop\",\n       rs.rs_rating                 AS \"RS\",\n       e.close                      AS \"Close\",\n       ROUND((e.close / e.ema10 - 1) * 100, 1)  AS \"vs EMA 10 %\",\n       ROUND((e.close / e.ema20 - 1) * 100, 1)  AS \"vs EMA 20 %\",\n       ROUND((e.close / e.ema50 - 1) * 100, 1)  AS \"vs EMA 50 %\",\n       ROUND((e.close / e.ema200 - 1) * 100, 1) AS \"vs EMA 200 %\",\n       cs.pivot                     AS \"CAN SLIM pivot\",\n       wp.pivot                     AS \"Wedge pivot\",\n       cs.letters                   AS \"CAN SLIM letters\"\nFROM stock_ema e\nJOIN instrument i ON i.id = e.instrument_id\nLEFT JOIN cs ON cs.instrument_id = e.instrument_id\nLEFT JOIN wp ON wp.instrument_id = e.instrument_id\nLEFT JOIN rs ON rs.instrument_id = e.instrument_id\nWHERE (cs.state IS NOT NULL OR wp.state IS NOT NULL)\n  -- Above each EMA chosen, or under it by no more than the margin set above: about to cross it.\n  AND ('EMA 10' IN (${overlays:sqlstring}) = 0 OR e.ema10 IS NULL OR e.close >= e.ema10 * (1 - ${near} / 100.0))\n  AND ('EMA 20' IN (${overlays:sqlstring}) = 0 OR e.ema20 IS NULL OR e.close >= e.ema20 * (1 - ${near} / 100.0))\n  AND ('EMA 50' IN (${overlays:sqlstring}) = 0 OR e.ema50 IS NULL OR e.close >= e.ema50 * (1 - ${near} / 100.0))\n  AND ('EMA 200' IN (${overlays:sqlstring}) = 0 OR e.ema200 IS NULL OR e.close >= e.ema200 * (1 - ${near} / 100.0))\nORDER BY MIN(CASE WHEN COALESCE(cs.state, wp.state) = 'Buy range' THEN 0 WHEN COALESCE(cs.state, wp.state) LIKE 'Near pivot%' THEN 1 WHEN COALESCE(cs.state, wp.state) LIKE 'Pullback%' THEN 2\n            WHEN COALESCE(cs.state, wp.state) LIKE 'Strong chart%' THEN 3 WHEN COALESCE(cs.state, wp.state) = 'Extended' THEN 4 ELSE 9 END, CASE WHEN COALESCE(wp.state, cs.state) = 'Buy range' THEN 0 WHEN COALESCE(wp.state, cs.state) LIKE 'Near pivot%' THEN 1 WHEN COALESCE(wp.state, cs.state) LIKE 'Pullback%' THEN 2\n            WHEN COALESCE(wp.state, cs.state) LIKE 'Strong chart%' THEN 3 WHEN COALESCE(wp.state, cs.state) = 'Extended' THEN 4 ELSE 9 END),\n         rs.rs_rating IS NULL, rs.rs_rating DESC, i.symbol"
         }
       ]
     },
@@ -2345,6 +2664,58 @@
           }
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Watch"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Watch"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "add": {
+                        "text": "⬜",
+                        "index": 0
+                      },
+                      "drop": {
+                        "text": "✅",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.width",
+                "value": 64
+              },
+              {
+                "id": "description",
+                "value": "⬜ not on the Watchlist: click to add the stock. ✅ on it: click to take it off. It is saved at once, and shows on the Watchlist page."
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Add to the Watchlist, or take off it",
+                    "url": "/d/stockanalyzer-setups/setups?orgId=1&${symbol:queryparam}&${overlays:queryparam}&${near:queryparam}&${frame:queryparam}&${__url_time_range}&var-change=${__value.raw}:${__data.fields.Symbol:percentencode}:${__to}",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",
@@ -2723,8 +3094,8 @@
             "uid": "stock-analyzer-sqlite"
           },
           "queryType": "table",
-          "rawQueryText": "WITH rs AS (\n  -- Every stock the CAN SLIM market scan ranked; until a scan has stored them, the ones it scored.\n  SELECT instrument_id, rs_rating, weighted_return FROM stock_rs\n  UNION ALL\n  SELECT instrument_id, rs_rating, weighted_return FROM v_canslim_latest\n  WHERE rs_rating IS NOT NULL AND NOT EXISTS (SELECT 1 FROM stock_rs)\n),\ncs AS (\n  -- CAN SLIM's reading in its last scan, in a word: the buy and setup signals, and the strong charts its buy rules do not\n  -- flag (RS 80 or more, C passed, within 5% of the pivot or through it on light volume), as the CAN SLIM page lists them.\n  SELECT instrument_id, letters, pivot, pct_from_pivot,\n         CASE\n           WHEN signal IN ('BUY_BREAKOUT', 'BUY_ZONE') THEN 'Buy range'\n           WHEN signal = 'WATCH_SETUP' THEN 'Near pivot'\n           WHEN signal = 'AVOID_MARKET' THEN 'Near pivot, market in correction'\n           WHEN signal = 'PULLBACK' THEN 'Pullback in the base'\n           WHEN signal = 'EXTENDED' THEN 'Extended'\n           WHEN signal = 'NONE' AND rs_rating >= 80 AND c_pass = 1\n                AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5) THEN 'Strong chart'\n         END AS state\n  FROM v_canslim_latest\n),\nwp AS (\n  -- Wedge Pop's reading in its last scan, in a word.\n  SELECT instrument_id, pivot,\n         CASE signal\n           WHEN 'BUY_RANGE' THEN 'Buy range'\n           WHEN 'NEAR_PIVOT' THEN 'Near pivot'\n           WHEN 'PULLBACK' THEN 'Pullback in the wedge'\n           WHEN 'IN_TREND' THEN 'Strong chart: in the trend after a pop'\n         END AS state\n  FROM v_wedge_pop_latest\n)\nSELECT i.symbol                     AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = rs.instrument_id) AS \"Sector\",\n       rs.rs_rating                 AS \"RS\",\n       ROUND(rs.weighted_return, 1) AS \"Weighted return %\",\n       e.close                      AS \"Close\",\n       ROUND((e.close / e.ema50 - 1) * 100, 1)  AS \"vs EMA 50 %\",\n       ROUND((e.close / e.ema200 - 1) * 100, 1) AS \"vs EMA 200 %\",\n       cs.state                     AS \"CAN SLIM\",\n       wp.state                     AS \"Wedge Pop\"\nFROM rs\nJOIN instrument i ON i.id = rs.instrument_id\nLEFT JOIN stock_ema e ON e.instrument_id = rs.instrument_id\nLEFT JOIN cs ON cs.instrument_id = rs.instrument_id\nLEFT JOIN wp ON wp.instrument_id = rs.instrument_id\nORDER BY rs.rs_rating DESC, rs.weighted_return DESC, i.symbol",
-          "queryText": "WITH rs AS (\n  -- Every stock the CAN SLIM market scan ranked; until a scan has stored them, the ones it scored.\n  SELECT instrument_id, rs_rating, weighted_return FROM stock_rs\n  UNION ALL\n  SELECT instrument_id, rs_rating, weighted_return FROM v_canslim_latest\n  WHERE rs_rating IS NOT NULL AND NOT EXISTS (SELECT 1 FROM stock_rs)\n),\ncs AS (\n  -- CAN SLIM's reading in its last scan, in a word: the buy and setup signals, and the strong charts its buy rules do not\n  -- flag (RS 80 or more, C passed, within 5% of the pivot or through it on light volume), as the CAN SLIM page lists them.\n  SELECT instrument_id, letters, pivot, pct_from_pivot,\n         CASE\n           WHEN signal IN ('BUY_BREAKOUT', 'BUY_ZONE') THEN 'Buy range'\n           WHEN signal = 'WATCH_SETUP' THEN 'Near pivot'\n           WHEN signal = 'AVOID_MARKET' THEN 'Near pivot, market in correction'\n           WHEN signal = 'PULLBACK' THEN 'Pullback in the base'\n           WHEN signal = 'EXTENDED' THEN 'Extended'\n           WHEN signal = 'NONE' AND rs_rating >= 80 AND c_pass = 1\n                AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5) THEN 'Strong chart'\n         END AS state\n  FROM v_canslim_latest\n),\nwp AS (\n  -- Wedge Pop's reading in its last scan, in a word.\n  SELECT instrument_id, pivot,\n         CASE signal\n           WHEN 'BUY_RANGE' THEN 'Buy range'\n           WHEN 'NEAR_PIVOT' THEN 'Near pivot'\n           WHEN 'PULLBACK' THEN 'Pullback in the wedge'\n           WHEN 'IN_TREND' THEN 'Strong chart: in the trend after a pop'\n         END AS state\n  FROM v_wedge_pop_latest\n)\nSELECT i.symbol                     AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = rs.instrument_id) AS \"Sector\",\n       rs.rs_rating                 AS \"RS\",\n       ROUND(rs.weighted_return, 1) AS \"Weighted return %\",\n       e.close                      AS \"Close\",\n       ROUND((e.close / e.ema50 - 1) * 100, 1)  AS \"vs EMA 50 %\",\n       ROUND((e.close / e.ema200 - 1) * 100, 1) AS \"vs EMA 200 %\",\n       cs.state                     AS \"CAN SLIM\",\n       wp.state                     AS \"Wedge Pop\"\nFROM rs\nJOIN instrument i ON i.id = rs.instrument_id\nLEFT JOIN stock_ema e ON e.instrument_id = rs.instrument_id\nLEFT JOIN cs ON cs.instrument_id = rs.instrument_id\nLEFT JOIN wp ON wp.instrument_id = rs.instrument_id\nORDER BY rs.rs_rating DESC, rs.weighted_return DESC, i.symbol"
+          "rawQueryText": "WITH rs AS (\n  -- Every stock the CAN SLIM market scan ranked; until a scan has stored them, the ones it scored.\n  SELECT instrument_id, rs_rating, weighted_return FROM stock_rs\n  UNION ALL\n  SELECT instrument_id, rs_rating, weighted_return FROM v_canslim_latest\n  WHERE rs_rating IS NOT NULL AND NOT EXISTS (SELECT 1 FROM stock_rs)\n),\ncs AS (\n  -- CAN SLIM's reading in its last scan, in a word: the buy and setup signals, and the strong charts its buy rules do not\n  -- flag (RS 80 or more, C passed, within 5% of the pivot or through it on light volume), as the CAN SLIM page lists them.\n  SELECT instrument_id, letters, pivot, pct_from_pivot,\n         CASE\n           WHEN signal IN ('BUY_BREAKOUT', 'BUY_ZONE') THEN 'Buy range'\n           WHEN signal = 'WATCH_SETUP' THEN 'Near pivot'\n           WHEN signal = 'AVOID_MARKET' THEN 'Near pivot, market in correction'\n           WHEN signal = 'PULLBACK' THEN 'Pullback in the base'\n           WHEN signal = 'EXTENDED' THEN 'Extended'\n           WHEN signal = 'NONE' AND rs_rating >= 80 AND c_pass = 1\n                AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5) THEN 'Strong chart'\n         END AS state\n  FROM v_canslim_latest\n),\nwp AS (\n  -- Wedge Pop's reading in its last scan, in a word.\n  SELECT instrument_id, pivot,\n         CASE signal\n           WHEN 'BUY_RANGE' THEN 'Buy range'\n           WHEN 'NEAR_PIVOT' THEN 'Near pivot'\n           WHEN 'PULLBACK' THEN 'Pullback in the wedge'\n           WHEN 'IN_TREND' THEN 'Strong chart: in the trend after a pop'\n         END AS state\n  FROM v_wedge_pop_latest\n)\nSELECT CASE WHEN i.symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       i.symbol                     AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = rs.instrument_id) AS \"Sector\",\n       rs.rs_rating                 AS \"RS\",\n       ROUND(rs.weighted_return, 1) AS \"Weighted return %\",\n       e.close                      AS \"Close\",\n       ROUND((e.close / e.ema50 - 1) * 100, 1)  AS \"vs EMA 50 %\",\n       ROUND((e.close / e.ema200 - 1) * 100, 1) AS \"vs EMA 200 %\",\n       cs.state                     AS \"CAN SLIM\",\n       wp.state                     AS \"Wedge Pop\"\nFROM rs\nJOIN instrument i ON i.id = rs.instrument_id\nLEFT JOIN stock_ema e ON e.instrument_id = rs.instrument_id\nLEFT JOIN cs ON cs.instrument_id = rs.instrument_id\nLEFT JOIN wp ON wp.instrument_id = rs.instrument_id\nORDER BY rs.rs_rating DESC, rs.weighted_return DESC, i.symbol",
+          "queryText": "WITH rs AS (\n  -- Every stock the CAN SLIM market scan ranked; until a scan has stored them, the ones it scored.\n  SELECT instrument_id, rs_rating, weighted_return FROM stock_rs\n  UNION ALL\n  SELECT instrument_id, rs_rating, weighted_return FROM v_canslim_latest\n  WHERE rs_rating IS NOT NULL AND NOT EXISTS (SELECT 1 FROM stock_rs)\n),\ncs AS (\n  -- CAN SLIM's reading in its last scan, in a word: the buy and setup signals, and the strong charts its buy rules do not\n  -- flag (RS 80 or more, C passed, within 5% of the pivot or through it on light volume), as the CAN SLIM page lists them.\n  SELECT instrument_id, letters, pivot, pct_from_pivot,\n         CASE\n           WHEN signal IN ('BUY_BREAKOUT', 'BUY_ZONE') THEN 'Buy range'\n           WHEN signal = 'WATCH_SETUP' THEN 'Near pivot'\n           WHEN signal = 'AVOID_MARKET' THEN 'Near pivot, market in correction'\n           WHEN signal = 'PULLBACK' THEN 'Pullback in the base'\n           WHEN signal = 'EXTENDED' THEN 'Extended'\n           WHEN signal = 'NONE' AND rs_rating >= 80 AND c_pass = 1\n                AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5) THEN 'Strong chart'\n         END AS state\n  FROM v_canslim_latest\n),\nwp AS (\n  -- Wedge Pop's reading in its last scan, in a word.\n  SELECT instrument_id, pivot,\n         CASE signal\n           WHEN 'BUY_RANGE' THEN 'Buy range'\n           WHEN 'NEAR_PIVOT' THEN 'Near pivot'\n           WHEN 'PULLBACK' THEN 'Pullback in the wedge'\n           WHEN 'IN_TREND' THEN 'Strong chart: in the trend after a pop'\n         END AS state\n  FROM v_wedge_pop_latest\n)\nSELECT CASE WHEN i.symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       i.symbol                     AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = rs.instrument_id) AS \"Sector\",\n       rs.rs_rating                 AS \"RS\",\n       ROUND(rs.weighted_return, 1) AS \"Weighted return %\",\n       e.close                      AS \"Close\",\n       ROUND((e.close / e.ema50 - 1) * 100, 1)  AS \"vs EMA 50 %\",\n       ROUND((e.close / e.ema200 - 1) * 100, 1) AS \"vs EMA 200 %\",\n       cs.state                     AS \"CAN SLIM\",\n       wp.state                     AS \"Wedge Pop\"\nFROM rs\nJOIN instrument i ON i.id = rs.instrument_id\nLEFT JOIN stock_ema e ON e.instrument_id = rs.instrument_id\nLEFT JOIN cs ON cs.instrument_id = rs.instrument_id\nLEFT JOIN wp ON wp.instrument_id = rs.instrument_id\nORDER BY rs.rs_rating DESC, rs.weighted_return DESC, i.symbol"
         }
       ]
     }

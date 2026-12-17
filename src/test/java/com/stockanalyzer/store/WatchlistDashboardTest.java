@@ -1,0 +1,435 @@
+package com.stockanalyzer.store;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.stockanalyzer.canslim.DailyBar;
+import com.stockanalyzer.store.jdbc.SqliteDailyBarRepository;
+import com.stockanalyzer.store.jdbc.SqliteInstrumentRepository;
+import com.stockanalyzer.util.JsonMapper;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * The Watchlist: a Watch column on the lists of Setups, CAN SLIM and Wedge Pop that adds a stock or takes it off, written
+ * by Grafana to a file of its own (grafana/watchlist.sql), and the Watchlist page that shows them with the chart of
+ * Setups, which also marks each scan's pivot.
+ */
+class WatchlistDashboardTest {
+
+    private static final Path DASHBOARDS = Path.of("grafana", "dashboards");
+    private static final String WATCHLIST = "stock-analyzer-watchlist";
+    private static final ZoneId IST = ZoneId.of("Asia/Kolkata");
+    /** Each page with a Watch column: its tables, and the page a click on one reloads. */
+    private static final Map<String, List<Integer>> TABLES = new TreeMap<>(Map.of(
+            "05-watchlist.json", List.of(3),
+            "06-canslim.json", List.of(10, 11, 12, 30),
+            "13-wedge-pop.json", List.of(10, 11, 12),
+            "14-setups.json", List.of(3, 4)));
+    private static final Map<String, String> PAGE = Map.of(
+            "05-watchlist.json", "/d/stockanalyzer-watchlist/watchlist?",
+            "06-canslim.json", "/d/stockanalyzer-canslim/can-slim?",
+            "13-wedge-pop.json", "/d/stockanalyzer-wedgepop/wedge-pop?",
+            "14-setups.json", "/d/stockanalyzer-setups/setups?");
+
+    @TempDir
+    Path directory;
+
+    private Database database;
+    private Connection watchlist;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        database = TestDatabase.open(directory);
+        watchlist = DriverManager.getConnection("jdbc:sqlite:" + directory.resolve("watchlist.db"));
+        try (Statement statement = watchlist.createStatement()) {
+            String script = Files.readString(Path.of("grafana", "watchlist.sql")).replaceAll("--[^\n]*", "");
+            for (String sql : script.split(";")) {
+                String stripped = sql.strip();
+                if (!stripped.isEmpty()) {
+                    statement.execute(stripped);
+                }
+            }
+        }
+    }
+
+    @AfterEach
+    void tearDown() throws SQLException {
+        watchlist.close();
+        database.close();
+    }
+
+    // ---- writing the watchlist
+
+    @Test
+    @DisplayName("a click adds or drops; a newer stamp wins, the same stamp may turn it back, an older one changes nothing")
+    void changes() throws Exception {
+        assertEquals("ACME:1", apply("add:ACME:100"));
+        assertEquals(List.of("-", "ACME"), watched());
+
+        assertNull(apply("add:ACME:100"), "the same link again, as on a reload: nothing to do");
+        assertEquals("ACME:0", apply("drop:ACME:100"), "unticked before the page reloaded its time: same stamp");
+        assertEquals(List.of("-"), watched(), "the '-' keeps the list from being empty");
+        assertNull(apply("add:ACME:90"), "an older link, brought back by the Back button: changes nothing");
+        assertNull(apply("drop:ACME:100"));
+        assertEquals("ACME:1", apply("add:ACME:250"));
+        assertEquals("BOLT:1", apply("add:BOLT:250"));
+        assertEquals(List.of("-", "ACME", "BOLT"), watched().stream().sorted().toList());
+    }
+
+    @Test
+    @DisplayName("the day a stock went on is the latest time it was added, kept while it stays on")
+    void addedOn() throws Exception {
+        apply("add:ACME:100");
+        execute("UPDATE watchlist SET added_at = 1000, changed_at = 1000");
+        apply("add:ACME:200");
+        assertEquals(1000L, single("SELECT added_at FROM watchlist"), "already on: the day it went on stays");
+        apply("drop:ACME:300");
+        assertEquals(1000L, single("SELECT added_at FROM watchlist"));
+        apply("add:ACME:400");
+        assertTrue(single("SELECT added_at FROM watchlist") > 1000L, "put on again: today");
+    }
+
+    @Test
+    @DisplayName("nothing, or anything else in the box, writes nothing; a quote in it is only text")
+    void nothingElse() throws Exception {
+        for (String value : List.of("", "add", "add:", "add:ACME", "add::5", "keep:ACME:5", "add:ACME:0",
+                "add:ACME:x", "add:A');DROP TABLE watchlist;--:5")) {
+            String result = apply(value);
+            assertTrue(result == null || result.startsWith("A');DROP"), value + ": " + result);
+        }
+        assertEquals(1L, single("SELECT COUNT(*) FROM watchlist"), "only the odd symbol, as a symbol");
+        assertEquals(1L, single("SELECT COUNT(*) FROM sqlite_master WHERE name = 'watchlist'"));
+    }
+
+    /** The apply variable's query, with the change box as Grafana writes it ('...', quotes doubled). */
+    private String apply(String change) throws Exception {
+        String sql = variable("14-setups.json", "apply").path("query").asText()
+                .replace("${change:sqlstring}", "'" + change.replace("'", "''") + "'");
+        try (Statement statement = watchlist.createStatement(); ResultSet rs = statement.executeQuery(sql)) {
+            return rs.next() ? rs.getString(1) : null;
+        }
+    }
+
+    private List<String> watched() throws Exception {
+        String sql = variable("14-setups.json", "watched").path("query").asText().replace("$apply", "x");
+        List<String> values = new ArrayList<>();
+        try (Statement statement = watchlist.createStatement(); ResultSet rs = statement.executeQuery(sql)) {
+            while (rs.next()) {
+                values.add(rs.getString(1));
+            }
+        }
+        return values;
+    }
+
+    private void execute(String sql) throws SQLException {
+        try (Statement statement = watchlist.createStatement()) {
+            statement.execute(sql);
+        }
+    }
+
+    private long single(String sql) throws SQLException {
+        try (Statement statement = watchlist.createStatement(); ResultSet rs = statement.executeQuery(sql)) {
+            rs.next();
+            return rs.getLong(1);
+        }
+    }
+
+    // ---- the variables and the Watch column
+
+    @Test
+    @DisplayName("each page reads and writes the watchlist through its own datasource, before its panels")
+    void variables() throws IOException {
+        for (String page : TABLES.keySet()) {
+            JsonNode change = variable(page, "change");
+            assertEquals("textbox", change.path("type").asText(), page);
+            assertEquals(2, change.path("hide").asInt(), page);
+            assertFalse(change.path("skipUrlSync").asBoolean(), page + ": the link sets it in the address");
+
+            JsonNode apply = variable(page, "apply");
+            assertEquals(WATCHLIST, apply.path("datasource").path("uid").asText(), page);
+            assertEquals(1, apply.path("refresh").asInt(), page + ": when the page loads, or the change does");
+            assertTrue(apply.path("skipUrlSync").asBoolean(), page);
+            assertTrue(apply.path("query").asText().contains("${change:sqlstring}"), page);
+
+            JsonNode watched = variable(page, "watched");
+            assertEquals(WATCHLIST, watched.path("datasource").path("uid").asText(), page);
+            assertTrue(watched.path("query").asText().contains("$apply"), page + ": read after the write");
+            assertTrue(watched.path("includeAll").asBoolean() && watched.path("multi").asBoolean(), page);
+            assertEquals("$__all", watched.path("current").path("value").get(0).asText(),
+                    page + ": every stock on it, whatever the list holds after a change");
+            assertTrue(watched.path("skipUrlSync").asBoolean(), page);
+            assertEquals(apply.path("query"), variable("14-setups.json", "apply").path("query"), page);
+        }
+    }
+
+    @Test
+    @DisplayName("every list of stocks has a Watch column first: ⬜ adds, ✅ takes off, and the click stays on the page")
+    void watchColumns() throws IOException {
+        int checked = 0;
+        for (Map.Entry<String, List<Integer>> page : TABLES.entrySet()) {
+            for (int id : page.getValue()) {
+                JsonNode panel = panel(page.getKey(), id);
+                String where = page.getKey() + " panel " + id;
+                String sql = panel.path("targets").get(0).path("rawQueryText").asText();
+                assertTrue(sql.contains("THEN 'drop' ELSE 'add' END AS \"Watch\""), where);
+                assertTrue(sql.indexOf("AS \"Watch\"") < sql.lastIndexOf("AS \"Symbol\""), where + ": first");
+                Map<String, JsonNode> watch = properties(panel, "Watch");
+                JsonNode mapping = watch.get("mappings").get(0).path("options");
+                assertEquals("⬜", mapping.path("add").path("text").asText(), where);
+                assertEquals("✅", mapping.path("drop").path("text").asText(), where);
+                String url = watch.get("links").get(0).path("url").asText();
+                assertTrue(url.startsWith(PAGE.get(page.getKey())), where + ": " + url);
+                assertTrue(url.contains("${symbol:queryparam}") && url.contains("${__url_time_range}"),
+                        where + ": the chart and the range stay as they were");
+                assertTrue(url.endsWith("&var-change=${__value.raw}:${__data.fields.Symbol:percentencode}:${__to}"),
+                        where + ": " + url);
+                assertFalse(watch.get("links").get(0).path("targetBlank").asBoolean(), where);
+                checked++;
+            }
+        }
+        assertEquals(10, checked);
+    }
+
+    @Test
+    @DisplayName("Setups, CAN SLIM and Wedge Pop link to the Watchlist beside Setups, with the symbol")
+    void headerLinks() throws IOException {
+        for (String page : List.of("06-canslim.json", "13-wedge-pop.json", "14-setups.json")) {
+            List<String> titles = new ArrayList<>();
+            JsonNode links = dashboard(page).path("links");
+            links.forEach(l -> titles.add(l.path("title").asText()));
+            int at = titles.indexOf("Watchlist");
+            assertEquals(titles.indexOf("Setups") + 1, at, page);
+            assertEquals("/d/stockanalyzer-watchlist/watchlist?${symbol:queryparam}", links.get(at).path("url").asText());
+        }
+    }
+
+    // ---- the datasources
+
+    @Test
+    @DisplayName("only the watchlist's own file is writable; the database stays read-only to every dashboard")
+    void datasources() throws IOException {
+        String provisioning = Files.readString(Path.of("grafana", "provisioning", "datasources", "sqlite.yaml"));
+        String main = provisioning.substring(0, provisioning.indexOf("- name: Watchlist"));
+        String list = provisioning.substring(provisioning.indexOf("- name: Watchlist"));
+        assertTrue(main.contains("path: /var/lib/stock-analyzer/stock-analyzer.db"));
+        assertTrue(main.contains("pathOptions: \"_pragma=busy_timeout(10000)&_pragma=query_only(1)\""));
+        assertTrue(list.contains("uid: " + WATCHLIST));
+        assertTrue(list.contains("path: /var/lib/stock-analyzer-watchlist/watchlist.db"));
+        assertTrue(list.contains("pathOptions: \"_pragma=busy_timeout(10000)&_pragma=query_only(0)\""));
+
+        String launcher = Files.readString(Path.of("grafana", "run-local.sh"));
+        assertTrue(launcher.contains("-e \"s#/var/lib/stock-analyzer-watchlist/watchlist.db#$WATCHLIST_DB#\""));
+        assertTrue(launcher.contains("sqlite3 \"$WATCHLIST_DB\" < \"$GRAFANA_DIR/watchlist.sql\""));
+        String compose = Files.readString(Path.of("grafana", "docker-compose.yml"));
+        assertTrue(compose.contains("- ../data:/var/lib/stock-analyzer:ro"));
+        assertTrue(compose.contains("- ../data/watchlist:/var/lib/stock-analyzer-watchlist\n"));
+
+        // Every query that names the watchlist's datasource runs on the watchlist's tables only.
+        for (String page : TABLES.keySet()) {
+            for (JsonNode variable : dashboard(page).path("templating").path("list")) {
+                if (WATCHLIST.equals(variable.path("datasource").path("uid").asText())) {
+                    assertTrue(List.of("apply", "watched").contains(variable.path("name").asText()), page);
+                }
+            }
+        }
+    }
+
+    // ---- the Watchlist page
+
+    @Test
+    @DisplayName("the Watchlist page: the chart of Setups on the left, the stocks on the list on the right")
+    void page() throws Exception {
+        JsonNode root = dashboard("05-watchlist.json");
+        assertEquals("stockanalyzer-watchlist", root.path("uid").asText());
+        JsonNode chart = panel("05-watchlist.json", 1);
+        JsonNode setups = panel("14-setups.json", 1);
+        assertEquals(setups.path("targets"), chart.path("targets"), "the same chart as Setups");
+        assertEquals(setups.path("fieldConfig"), chart.path("fieldConfig"));
+        assertEquals(setups.path("transformations"), chart.path("transformations"));
+        assertEquals(0, chart.path("gridPos").path("x").asInt());
+        assertEquals(12, chart.path("gridPos").path("w").asInt(), "the left half");
+
+        JsonNode table = panel("05-watchlist.json", 3);
+        assertEquals(12, table.path("gridPos").path("x").asInt(), "the right half");
+        assertEquals("-- Mixed --", table.path("datasource").path("uid").asText());
+        assertEquals("stock-analyzer-sqlite", table.path("targets").get(0).path("datasource").path("uid").asText());
+        assertEquals(WATCHLIST, table.path("targets").get(1).path("datasource").path("uid").asText());
+        JsonNode join = table.path("transformations").get(0);
+        assertEquals("joinByField", join.path("id").asText());
+        assertEquals("inner", join.path("options").path("mode").asText(), "only the stocks on the list");
+        assertEquals("Symbol", join.path("options").path("byField").asText());
+
+        // The list's own query, on the watchlist's file: the stocks on it and the day each went on.
+        apply("add:ACME:100");
+        apply("add:BOLT:100");
+        apply("drop:BOLT:100");
+        List<String> on = new ArrayList<>();
+        try (Statement statement = watchlist.createStatement();
+             ResultSet rs = statement.executeQuery(table.path("targets").get(1).path("rawQueryText").asText())) {
+            while (rs.next()) {
+                on.add(rs.getString("Symbol") + " " + (rs.getString("Added") != null));
+            }
+        }
+        assertEquals(List.of("ACME true"), on);
+
+        // The stocks' readings, on the database: every stock on the list, each once, ticked.
+        long acme = new SqliteInstrumentRepository(database).findOrCreate("ACME", "NSE", "CASH");
+        new SqliteInstrumentRepository(database).findOrCreate("BOLT", "NSE", "CASH");
+        String sql = table.path("targets").get(0).path("rawQueryText").asText()
+                .replace("${watched:sqlstring}", "'ACME','-'");
+        List<Map<String, Object>> rows = select(sql);
+        assertEquals(1, rows.size());
+        assertEquals("ACME", rows.getFirst().get("Symbol"));
+        assertEquals("drop", rows.getFirst().get("Watch"));
+        assertTrue(acme > 0);
+    }
+
+    // ---- Wedge Pop's pivots on the Setups chart
+
+    @Test
+    @DisplayName("Wedge Pop's pivot: a line from the wedge's pivot point while the scan reads it, and every pop's dots")
+    void wedgePivots() throws Exception {
+        List<DailyBar> bars = new ArrayList<>();
+        LocalDate day = LocalDate.of(2026, 3, 2);
+        for (int i = 0; i < 60; i++) {
+            while (day.getDayOfWeek() == DayOfWeek.SATURDAY || day.getDayOfWeek() == DayOfWeek.SUNDAY) {
+                day = day.plusDays(1);
+            }
+            bars.add(new DailyBar(day, 100, 102, 98, 101, 1_000));
+            day = day.plusDays(1);
+        }
+        long id = new SqliteInstrumentRepository(database).findOrCreate("WEDGY", "NSE", "CASH");
+        new SqliteDailyBarRepository(database).upsert(id, bars, b -> b.date().atTime(9, 15).atZone(IST).toEpochSecond());
+        LocalDate oldPivot = bars.get(10).date();
+        LocalDate oldPop = bars.get(15).date();
+        LocalDate pivot = bars.get(40).date();
+        LocalDate pop = bars.get(50).date();
+        database.inTransaction(connection -> {
+            try (Statement statement = connection.createStatement()) {
+                statement.execute("INSERT INTO wedge_pop (instrument_id, pop_date, low_date, low, pivot_date, pivot,"
+                        + " top_date, expected_top, pop_close, stop, volume_ratio, gap, end_date, end_reason) VALUES"
+                        + " (" + id + ", '" + oldPop + "', '" + bars.get(5).date() + "', 90, '" + oldPivot + "', 101.5,"
+                        + " '" + bars.get(0).date() + "', 120, 101.8, 97, 1.6, 0, '" + bars.get(20).date() + "', 'stop'),"
+                        + " (" + id + ", '" + pop + "', '" + bars.get(35).date() + "', 95, '" + pivot + "', 101.9,"
+                        + " '" + bars.get(0).date() + "', 125, 101.95, 98, 1.8, 0, NULL, NULL)");
+                statement.execute("INSERT INTO wedge_pop_run (id, run_at, as_of, scanned) VALUES (1, 1, '"
+                        + bars.getLast().date() + "', 1)");
+                statement.execute("INSERT INTO wedge_pop_signal (run_id, instrument_id, signal, recent_pop, as_of, close,"
+                        + " pivot_date, pivot, pop_date, pop_close, reason) VALUES (1, " + id + ", 'BUY_RANGE', 1, '"
+                        + bars.getLast().date() + "', 101, '" + pivot + "', 101.9, '" + pop + "', 101.95, 'invented')");
+            }
+        });
+
+        for (String page : List.of("14-setups.json", "05-watchlist.json")) {
+            List<Map<String, Object>> rows = chart(page, "WEDGY", "daily", "'Wedge Pop pivot'");
+            assertEquals(Map.of(oldPivot, 101.5, pivot, 101.9),
+                    marked(rows, "Wedge Pop pivot point: the wedge's highest high"), page);
+            assertEquals(Map.of(oldPop, 101.8, pop, 101.95), marked(rows, "Wedge Pop pivot: the pop"), page);
+            Map<LocalDate, Object> line = marked(rows, "Wedge Pop pivot");
+            assertEquals(bars.size() - 40, line.size(), page + ": from the pivot point of the wedge read now");
+            assertTrue(line.keySet().stream().noneMatch(d -> d.isBefore(pivot)), page);
+
+            List<Map<String, Object>> off = chart(page, "WEDGY", "daily", "'EMA 10'");
+            assertEquals(Map.of(), marked(off, "Wedge Pop pivot"), page + ": not chosen, not drawn");
+            assertEquals(Map.of(), marked(off, "Wedge Pop pivot: the pop"), page);
+        }
+    }
+
+    private List<Map<String, Object>> chart(String page, String symbol, String frame, String overlays)
+            throws IOException {
+        return select(panel(page, 1).path("targets").get(0).path("rawQueryText").asText()
+                .replace("${overlays:sqlstring}", overlays).replace("$symbol", symbol).replace("$frame", frame)
+                .replace("$__from/1000", "0").replace("$__to/1000", "9999999999"));
+    }
+
+    private static Map<LocalDate, Object> marked(List<Map<String, Object>> rows, String column) {
+        Map<LocalDate, Object> marked = new LinkedHashMap<>();
+        for (Map<String, Object> row : rows) {
+            assertTrue(row.containsKey(column), column);
+            if (Objects.nonNull(row.get(column))) {
+                marked.put(LocalDate.ofInstant(Instant.ofEpochSecond(((Number) row.get("time")).longValue()), IST),
+                        ((Number) row.get(column)).doubleValue());
+            }
+        }
+        return marked;
+    }
+
+    // ---- helpers
+
+    private List<Map<String, Object>> select(String sql) {
+        return database.read(connection -> {
+            List<Map<String, Object>> rows = new ArrayList<>();
+            try (Statement statement = connection.createStatement(); ResultSet rs = statement.executeQuery(sql)) {
+                ResultSetMetaData columns = rs.getMetaData();
+                while (rs.next()) {
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    for (int c = 1; c <= columns.getColumnCount(); c++) {
+                        row.put(columns.getColumnLabel(c), rs.getObject(c));
+                    }
+                    rows.add(row);
+                }
+            }
+            return rows;
+        });
+    }
+
+    private static JsonNode dashboard(String page) throws IOException {
+        return JsonMapper.INSTANCE.readTree(Files.readString(DASHBOARDS.resolve(page)));
+    }
+
+    private static JsonNode panel(String page, int id) throws IOException {
+        for (JsonNode panel : dashboard(page).path("panels")) {
+            if (panel.path("id").asInt() == id) {
+                return panel;
+            }
+        }
+        throw new AssertionError(page + ": no panel " + id);
+    }
+
+    private static JsonNode variable(String page, String name) throws IOException {
+        for (JsonNode variable : dashboard(page).path("templating").path("list")) {
+            if (variable.path("name").asText().equals(name)) {
+                return variable;
+            }
+        }
+        throw new AssertionError(page + ": no variable " + name);
+    }
+
+    private static Map<String, JsonNode> properties(JsonNode panel, String field) {
+        Map<String, JsonNode> properties = new LinkedHashMap<>();
+        for (JsonNode override : panel.path("fieldConfig").path("overrides")) {
+            if (override.path("matcher").path("options").asText().equals(field)) {
+                override.path("properties").forEach(p -> properties.put(p.path("id").asText(), p.path("value")));
+            }
+        }
+        assertFalse(properties.isEmpty(), field);
+        return properties;
+    }
+}

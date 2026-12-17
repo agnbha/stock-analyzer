@@ -18,4 +18,18 @@ datasources:
       # (the daemon does both when the session ends) fails at once with
       # "database is locked (261)". Waiting up to 10s rides that out.
       pathPrefix: "file:"
-      pathOptions: "_pragma=busy_timeout(10000)"
+      # query_only(1): no dashboard can change it. The plugin adds it when nothing says otherwise; it is said here so
+      # that the Watchlist datasource's query_only(0) below is plainly the one exception.
+      pathOptions: "_pragma=busy_timeout(10000)&_pragma=query_only(1)"
+
+  # The watchlist, the one thing a dashboard writes: the stocks ticked in a Watch column on Setups, CAN SLIM and Wedge
+  # Pop (grafana/watchlist.sql). A file of its own, so that writing it can never touch the database above.
+  - name: Watchlist
+    uid: stock-analyzer-watchlist
+    type: frser-sqlite-datasource
+    access: proxy
+    isDefault: false
+    jsonData:
+      path: /var/lib/stock-analyzer-watchlist/watchlist.db
+      pathPrefix: "file:"
+      pathOptions: "_pragma=busy_timeout(10000)&_pragma=query_only(0)"

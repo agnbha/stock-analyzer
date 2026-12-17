@@ -123,6 +123,18 @@
       "asDropdown": false,
       "tags": [],
       "tooltip": "CAN SLIM's and Wedge Pop's setups over their EMAs, every stock by RS, and a chart with both"
+    },
+    {
+      "title": "Watchlist",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/stockanalyzer-watchlist/watchlist?${symbol:queryparam}",
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": "The stocks ticked in a Watch column, with the chart of Setups"
     }
   ],
   "annotations": {
@@ -418,6 +430,66 @@
         "current": {},
         "options": [],
         "description": "How the Weekly button under the chart looks: marked when it is the one picked."
+      },
+      {
+        "name": "change",
+        "type": "textbox",
+        "hide": 2,
+        "query": "",
+        "skipUrlSync": false,
+        "current": {
+          "selected": false,
+          "text": "",
+          "value": ""
+        },
+        "options": [],
+        "description": "A Watch column's click: add or drop, the symbol and the link's stamp. Set by the link, written by apply."
+      },
+      {
+        "name": "apply",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-watchlist"
+        },
+        "refresh": 1,
+        "skipUrlSync": true,
+        "includeAll": false,
+        "multi": false,
+        "sort": 0,
+        "query": "-- A tick or untick on a Watch column: the link reloads the page with change = add or drop, the symbol, and the page's\n-- time when the link was drawn (ms), its stamp. The change is written when its stamp is newer than the symbol's last, or\n-- the same stamp turns it the other way (two clicks before the page reloads its time); an older stamp, a link the\n-- browser's Back button brings round again, changes nothing.\nINSERT INTO watchlist (symbol, watched, added_at, changed_at, nonce)\nSELECT symbol, action = 'add', strftime('%s', 'now'), strftime('%s', 'now'), nonce\nFROM (SELECT action, substr(rest, 1, instr(rest, ':') - 1) AS symbol,\n             CAST(substr(rest, instr(rest, ':') + 1) AS INTEGER) AS nonce\n      FROM (SELECT substr(v, 1, instr(v, ':') - 1) AS action, substr(v, instr(v, ':') + 1) AS rest\n            FROM (SELECT ${change:sqlstring} AS v)))\nWHERE action IN ('add', 'drop') AND symbol <> '' AND nonce > 0\nON CONFLICT (symbol) DO UPDATE\n  SET watched = excluded.watched,\n      added_at = CASE WHEN excluded.watched = 1 AND watchlist.watched = 0 THEN excluded.changed_at\n                      ELSE watchlist.added_at END,\n      changed_at = excluded.changed_at,\n      nonce = excluded.nonce\n  WHERE excluded.nonce > watchlist.nonce\n     OR (excluded.nonce = watchlist.nonce AND excluded.watched <> watchlist.watched)\nRETURNING symbol || ':' || watched",
+        "definition": "-- A tick or untick on a Watch column: the link reloads the page with change = add or drop, the symbol, and the page's\n-- time when the link was drawn (ms), its stamp. The change is written when its stamp is newer than the symbol's last, or\n-- the same stamp turns it the other way (two clicks before the page reloads its time); an older stamp, a link the\n-- browser's Back button brings round again, changes nothing.\nINSERT INTO watchlist (symbol, watched, added_at, changed_at, nonce)\nSELECT symbol, action = 'add', strftime('%s', 'now'), strftime('%s', 'now'), nonce\nFROM (SELECT action, substr(rest, 1, instr(rest, ':') - 1) AS symbol,\n             CAST(substr(rest, instr(rest, ':') + 1) AS INTEGER) AS nonce\n      FROM (SELECT substr(v, 1, instr(v, ':') - 1) AS action, substr(v, instr(v, ':') + 1) AS rest\n            FROM (SELECT ${change:sqlstring} AS v)))\nWHERE action IN ('add', 'drop') AND symbol <> '' AND nonce > 0\nON CONFLICT (symbol) DO UPDATE\n  SET watched = excluded.watched,\n      added_at = CASE WHEN excluded.watched = 1 AND watchlist.watched = 0 THEN excluded.changed_at\n                      ELSE watchlist.added_at END,\n      changed_at = excluded.changed_at,\n      nonce = excluded.nonce\n  WHERE excluded.nonce > watchlist.nonce\n     OR (excluded.nonce = watchlist.nonce AND excluded.watched <> watchlist.watched)\nRETURNING symbol || ':' || watched",
+        "current": {},
+        "options": [],
+        "description": "Writes the change to the watchlist, in its own file (data/watchlist/watchlist.db)."
+      },
+      {
+        "name": "watched",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-watchlist"
+        },
+        "refresh": 1,
+        "skipUrlSync": true,
+        "includeAll": true,
+        "multi": true,
+        "sort": 0,
+        "query": "-- The stocks on the watchlist, read after any change above has been written ($apply), and '-' so that the list is\n-- never empty.\nSELECT symbol FROM watchlist WHERE watched = 1\nUNION ALL\nSELECT '-'\nORDER BY 1",
+        "definition": "-- The stocks on the watchlist, read after any change above has been written ($apply), and '-' so that the list is\n-- never empty.\nSELECT symbol FROM watchlist WHERE watched = 1\nUNION ALL\nSELECT '-'\nORDER BY 1",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [],
+        "description": "The stocks on the watchlist, all of them always picked."
       }
     ]
   },
@@ -751,6 +823,58 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "Watch"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Watch"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "add": {
+                        "text": "⬜",
+                        "index": 0
+                      },
+                      "drop": {
+                        "text": "✅",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.width",
+                "value": 64
+              },
+              {
+                "id": "description",
+                "value": "⬜ not on the Watchlist: click to add the stock. ✅ on it: click to take it off. It is saved at once, and shows on the Watchlist page."
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Add to the Watchlist, or take off it",
+                    "url": "/d/stockanalyzer-wedgepop/wedge-pop?orgId=1&${symbol:queryparam}&${sector:queryparam}&${frame:queryparam}&${__url_time_range}&var-change=${__value.raw}:${__data.fields.Symbol:percentencode}:${__to}",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "Symbol"
             },
             "properties": [
@@ -1046,8 +1170,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       signal                                AS \"Signal\",\n       close                                 AS \"Close\",\n       pivot                                 AS \"Pivot\",\n       ROUND((close / pivot - 1) * 100, 1)   AS \"vs pivot %\",\n       COALESCE(pop_date, '')                AS \"Popped on\",\n       ROUND(volume_ratio, 1)                AS \"Volume\",\n       CASE WHEN gap = 1 THEN 'Gap up' ELSE '' END AS \"Gap\",\n       stop                                  AS \"Stop\",\n       expected_top                          AS \"Expected top\",\n       ROUND((expected_top / close - 1) * 100, 1) AS \"To top %\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal IN ('BUY_RANGE', 'NEAR_PIVOT', 'PULLBACK')\nORDER BY CASE signal WHEN 'BUY_RANGE' THEN 0 WHEN 'NEAR_PIVOT' THEN 1 ELSE 2 END, ABS(close / pivot - 1), symbol",
-          "queryText": "SELECT symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       signal                                AS \"Signal\",\n       close                                 AS \"Close\",\n       pivot                                 AS \"Pivot\",\n       ROUND((close / pivot - 1) * 100, 1)   AS \"vs pivot %\",\n       COALESCE(pop_date, '')                AS \"Popped on\",\n       ROUND(volume_ratio, 1)                AS \"Volume\",\n       CASE WHEN gap = 1 THEN 'Gap up' ELSE '' END AS \"Gap\",\n       stop                                  AS \"Stop\",\n       expected_top                          AS \"Expected top\",\n       ROUND((expected_top / close - 1) * 100, 1) AS \"To top %\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal IN ('BUY_RANGE', 'NEAR_PIVOT', 'PULLBACK')\nORDER BY CASE signal WHEN 'BUY_RANGE' THEN 0 WHEN 'NEAR_PIVOT' THEN 1 ELSE 2 END, ABS(close / pivot - 1), symbol",
+          "rawQueryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       signal                                AS \"Signal\",\n       close                                 AS \"Close\",\n       pivot                                 AS \"Pivot\",\n       ROUND((close / pivot - 1) * 100, 1)   AS \"vs pivot %\",\n       COALESCE(pop_date, '')                AS \"Popped on\",\n       ROUND(volume_ratio, 1)                AS \"Volume\",\n       CASE WHEN gap = 1 THEN 'Gap up' ELSE '' END AS \"Gap\",\n       stop                                  AS \"Stop\",\n       expected_top                          AS \"Expected top\",\n       ROUND((expected_top / close - 1) * 100, 1) AS \"To top %\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal IN ('BUY_RANGE', 'NEAR_PIVOT', 'PULLBACK')\nORDER BY CASE signal WHEN 'BUY_RANGE' THEN 0 WHEN 'NEAR_PIVOT' THEN 1 ELSE 2 END, ABS(close / pivot - 1), symbol",
+          "queryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       signal                                AS \"Signal\",\n       close                                 AS \"Close\",\n       pivot                                 AS \"Pivot\",\n       ROUND((close / pivot - 1) * 100, 1)   AS \"vs pivot %\",\n       COALESCE(pop_date, '')                AS \"Popped on\",\n       ROUND(volume_ratio, 1)                AS \"Volume\",\n       CASE WHEN gap = 1 THEN 'Gap up' ELSE '' END AS \"Gap\",\n       stop                                  AS \"Stop\",\n       expected_top                          AS \"Expected top\",\n       ROUND((expected_top / close - 1) * 100, 1) AS \"To top %\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal IN ('BUY_RANGE', 'NEAR_PIVOT', 'PULLBACK')\nORDER BY CASE signal WHEN 'BUY_RANGE' THEN 0 WHEN 'NEAR_PIVOT' THEN 1 ELSE 2 END, ABS(close / pivot - 1), symbol",
           "timeColumns": []
         }
       ]
@@ -1081,6 +1205,58 @@
           }
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Watch"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Watch"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "add": {
+                        "text": "⬜",
+                        "index": 0
+                      },
+                      "drop": {
+                        "text": "✅",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.width",
+                "value": 64
+              },
+              {
+                "id": "description",
+                "value": "⬜ not on the Watchlist: click to add the stock. ✅ on it: click to take it off. It is saved at once, and shows on the Watchlist page."
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Add to the Watchlist, or take off it",
+                    "url": "/d/stockanalyzer-wedgepop/wedge-pop?orgId=1&${symbol:queryparam}&${sector:queryparam}&${frame:queryparam}&${__url_time_range}&var-change=${__value.raw}:${__data.fields.Symbol:percentencode}:${__to}",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",
@@ -1375,8 +1551,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       pop_date                              AS \"Popped on\",\n       pivot                                 AS \"Pivot\",\n       pop_close                             AS \"Pop close\",\n       ROUND(volume_ratio, 1)                AS \"Volume\",\n       CASE WHEN gap = 1 THEN 'Gap up' ELSE '' END AS \"Gap\",\n       close                                 AS \"Close\",\n       ROUND((close / pivot - 1) * 100, 1)   AS \"vs pivot %\",\n       signal                                AS \"Now\",\n       expected_top                          AS \"Expected top\",\n       ROUND((expected_top / close - 1) * 100, 1) AS \"To top %\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND recent_pop = 1\nORDER BY pop_date DESC, volume_ratio DESC, symbol",
-          "queryText": "SELECT symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       pop_date                              AS \"Popped on\",\n       pivot                                 AS \"Pivot\",\n       pop_close                             AS \"Pop close\",\n       ROUND(volume_ratio, 1)                AS \"Volume\",\n       CASE WHEN gap = 1 THEN 'Gap up' ELSE '' END AS \"Gap\",\n       close                                 AS \"Close\",\n       ROUND((close / pivot - 1) * 100, 1)   AS \"vs pivot %\",\n       signal                                AS \"Now\",\n       expected_top                          AS \"Expected top\",\n       ROUND((expected_top / close - 1) * 100, 1) AS \"To top %\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND recent_pop = 1\nORDER BY pop_date DESC, volume_ratio DESC, symbol",
+          "rawQueryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       pop_date                              AS \"Popped on\",\n       pivot                                 AS \"Pivot\",\n       pop_close                             AS \"Pop close\",\n       ROUND(volume_ratio, 1)                AS \"Volume\",\n       CASE WHEN gap = 1 THEN 'Gap up' ELSE '' END AS \"Gap\",\n       close                                 AS \"Close\",\n       ROUND((close / pivot - 1) * 100, 1)   AS \"vs pivot %\",\n       signal                                AS \"Now\",\n       expected_top                          AS \"Expected top\",\n       ROUND((expected_top / close - 1) * 100, 1) AS \"To top %\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND recent_pop = 1\nORDER BY pop_date DESC, volume_ratio DESC, symbol",
+          "queryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       pop_date                              AS \"Popped on\",\n       pivot                                 AS \"Pivot\",\n       pop_close                             AS \"Pop close\",\n       ROUND(volume_ratio, 1)                AS \"Volume\",\n       CASE WHEN gap = 1 THEN 'Gap up' ELSE '' END AS \"Gap\",\n       close                                 AS \"Close\",\n       ROUND((close / pivot - 1) * 100, 1)   AS \"vs pivot %\",\n       signal                                AS \"Now\",\n       expected_top                          AS \"Expected top\",\n       ROUND((expected_top / close - 1) * 100, 1) AS \"To top %\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND recent_pop = 1\nORDER BY pop_date DESC, volume_ratio DESC, symbol",
           "timeColumns": []
         }
       ]
@@ -1410,6 +1586,58 @@
           }
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Watch"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Watch"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "add": {
+                        "text": "⬜",
+                        "index": 0
+                      },
+                      "drop": {
+                        "text": "✅",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.width",
+                "value": 64
+              },
+              {
+                "id": "description",
+                "value": "⬜ not on the Watchlist: click to add the stock. ✅ on it: click to take it off. It is saved at once, and shows on the Watchlist page."
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Add to the Watchlist, or take off it",
+                    "url": "/d/stockanalyzer-wedgepop/wedge-pop?orgId=1&${symbol:queryparam}&${sector:queryparam}&${frame:queryparam}&${__url_time_range}&var-change=${__value.raw}:${__data.fields.Symbol:percentencode}:${__to}",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",
@@ -1648,8 +1876,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       signal                                AS \"Signal\",\n       COALESCE(end_date, '')                AS \"On\",\n       close                                 AS \"Close\",\n       COALESCE(pop_date, '')                AS \"Popped on\",\n       pivot                                 AS \"Pivot\",\n       stop                                  AS \"Stop\",\n       expected_top                          AS \"Expected top\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal LIKE 'SELL_%'\nORDER BY end_date DESC, CASE signal WHEN 'SELL_FAILED' THEN 0 WHEN 'SELL_WEDGE_DROP' THEN 1 ELSE 2 END, symbol",
-          "queryText": "SELECT symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       signal                                AS \"Signal\",\n       COALESCE(end_date, '')                AS \"On\",\n       close                                 AS \"Close\",\n       COALESCE(pop_date, '')                AS \"Popped on\",\n       pivot                                 AS \"Pivot\",\n       stop                                  AS \"Stop\",\n       expected_top                          AS \"Expected top\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal LIKE 'SELL_%'\nORDER BY end_date DESC, CASE signal WHEN 'SELL_FAILED' THEN 0 WHEN 'SELL_WEDGE_DROP' THEN 1 ELSE 2 END, symbol",
+          "rawQueryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       signal                                AS \"Signal\",\n       COALESCE(end_date, '')                AS \"On\",\n       close                                 AS \"Close\",\n       COALESCE(pop_date, '')                AS \"Popped on\",\n       pivot                                 AS \"Pivot\",\n       stop                                  AS \"Stop\",\n       expected_top                          AS \"Expected top\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal LIKE 'SELL_%'\nORDER BY end_date DESC, CASE signal WHEN 'SELL_FAILED' THEN 0 WHEN 'SELL_WEDGE_DROP' THEN 1 ELSE 2 END, symbol",
+          "queryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       signal                                AS \"Signal\",\n       COALESCE(end_date, '')                AS \"On\",\n       close                                 AS \"Close\",\n       COALESCE(pop_date, '')                AS \"Popped on\",\n       pivot                                 AS \"Pivot\",\n       stop                                  AS \"Stop\",\n       expected_top                          AS \"Expected top\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal LIKE 'SELL_%'\nORDER BY end_date DESC, CASE signal WHEN 'SELL_FAILED' THEN 0 WHEN 'SELL_WEDGE_DROP' THEN 1 ELSE 2 END, symbol",
           "timeColumns": []
         }
       ]

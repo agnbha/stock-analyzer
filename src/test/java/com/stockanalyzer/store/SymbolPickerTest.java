@@ -81,7 +81,9 @@ class SymbolPickerTest {
                     String query = variable.path("query").asText();
                     assertEquals(query, variable.path("definition").asText(), page + ": the box shows the query it runs");
                     String sql = query.replace("${profile:sqlstring}", "'main'")
-                            .replace("${sector:sqlstring}", "'Unclassified'");
+                            .replace("${sector:sqlstring}", "'Unclassified'")
+                            // The Watchlist's: two stocks on it, and the '-' that keeps the list from being empty.
+                            .replace("${watched:sqlstring}", "'DUSK','ACME','-'");
                     assertTrue(!sql.contains("$"), page + ": " + sql);
                     pickers.put(page, database.read(connection -> {
                         Map<String, String> options = new LinkedHashMap<>();
@@ -110,7 +112,7 @@ class SymbolPickerTest {
     void searchableByName() throws IOException {
         Map<String, Map<String, String>> pickers = pickers();
 
-        assertEquals(List.of("02-candles-and-calls.json", "04-stock-trend.json", "06-canslim.json",
+        assertEquals(List.of("02-candles-and-calls.json", "04-stock-trend.json", "05-watchlist.json", "06-canslim.json",
                 "07-company-details.json", "12-announcements.json", "13-wedge-pop.json", "14-setups.json"),
                 new ArrayList<>(pickers.keySet()));
         Map<String, String> every = new LinkedHashMap<>();
@@ -127,5 +129,9 @@ class SymbolPickerTest {
         announcements.put("Wedge Pop symbols", "Wedge Pop symbols");
         announcements.putAll(every);
         assertEquals(announcements, pickers.get("12-announcements.json"), "the CAN SLIM and Wedge Pop choices first");
+        Map<String, String> watched = new LinkedHashMap<>();
+        watched.put("ACME · Acme Widgets", "ACME");
+        watched.put("DUSK", "DUSK");
+        assertEquals(watched, pickers.get("05-watchlist.json"), "only the stocks on the watchlist, by symbol");
     }
 }

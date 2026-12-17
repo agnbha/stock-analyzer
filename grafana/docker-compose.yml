@@ -3,7 +3,9 @@
 #
 #   cd grafana && docker compose up -d   ->   http://localhost:3000 (admin/admin)
 #
-# The database is mounted read-only: a dashboard can never modify the journal.
+# The database is mounted read-only: a dashboard can never modify the journal. The watchlist, which the Watchlist page
+# writes, is a file of its own in data/watchlist; create it once first:
+#   sqlite3 ../data/watchlist/watchlist.db < watchlist.sql
 services:
   grafana:
     image: grafana/grafana:11.6.0
@@ -19,6 +21,7 @@ services:
       GF_AUTH_ANONYMOUS_ENABLED: "false"
     volumes:
       - ../data:/var/lib/stock-analyzer:ro
+      - ../data/watchlist:/var/lib/stock-analyzer-watchlist
       - ./provisioning:/etc/grafana/provisioning
       - ./dashboards:/etc/grafana/dashboards
       - grafana-storage:/var/lib/grafana

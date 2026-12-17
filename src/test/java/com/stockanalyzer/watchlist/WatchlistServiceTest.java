@@ -1,21 +1,17 @@
 package com.stockanalyzer.watchlist;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.stockanalyzer.store.Database;
 import com.stockanalyzer.store.TestDatabase;
 import com.stockanalyzer.store.WatchlistPickRepository;
 import com.stockanalyzer.store.WatchlistPickRepository.Pick;
 import com.stockanalyzer.store.jdbc.SqliteInstrumentRepository;
 import com.stockanalyzer.store.jdbc.SqliteWatchlistPickRepository;
-import com.stockanalyzer.util.JsonMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -26,7 +22,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.StreamSupport;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -38,7 +33,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class WatchlistServiceTest {
 
     private static final LocalDate START = LocalDate.of(2026, 6, 1);
-    private static final Path DASHBOARD = Path.of("grafana", "dashboards", "05-watchlist.json");
 
     @TempDir
     Path directory;
@@ -198,45 +192,7 @@ class WatchlistServiceTest {
         assertEquals(-1.0, (double) row.get("avg_low_vs_open_pct"), 1e-9);
     }
 
-    @Test
-    @DisplayName("the scorecard panel counts logged evenings and picks, separately for live and rebuilt shortlists")
-    void scorecardPanel() throws IOException {
-        service.replay(START, START.plusDays(29), 2);  // evenings 19..29 (by index); the last has no session after it
-        service.logEvening(START.plusDays(27), 1);     // one evening logged live over its replayed version
-
-        List<Map<String, Object>> card = rows(panelQuery(13));
-
-        assertEquals(2, card.size());
-        assertEquals("Logged each evening", card.get(0).get("Shortlists"));
-        assertEquals(1, ((Number) card.get(0).get("Evenings")).intValue());
-        assertEquals(1, ((Number) card.get(0).get("Picks scored")).intValue());
-        assertEquals("Rebuilt from history", card.get(1).get("Shortlists"));
-        assertEquals(9, ((Number) card.get(1).get("Evenings")).intValue(),
-                "evenings 19..28 have a session after them; the live one (27) is counted in the other row");
-        assertEquals(18, ((Number) card.get(1).get("Picks scored")).intValue());
-        assertTrue(card.get(1).containsKey("Open→close vs avg (pts)"));
-    }
-
-    @Test
-    @DisplayName("the shortlist panel carries each symbol's typical move from the open")
-    void shortlistPanelShowsTypicalMoves() throws IOException {
-        List<Map<String, Object>> shortlist = rows(panelQuery(10));
-
-        assertEquals(4, shortlist.size(), "four symbols are seeded");
-        Map<String, Object> top = shortlist.getFirst();
-        assertEquals("FASTER", top.get("Symbol"));
-        assertTrue(top.get("High vs open %") != null && top.get("Low vs open %") != null);
-        assertTrue(top.get("Up 1%+ days %") != null && top.get("Down 1%+ days %") != null);
-    }
-
     // ---- helpers -------------------------------------------------------------------------------------------------
-
-    private static String panelQuery(int id) throws IOException {
-        JsonNode root = JsonMapper.INSTANCE.readTree(Files.readString(DASHBOARD));
-        return StreamSupport.stream(root.path("panels").spliterator(), false)
-                .filter(p -> p.path("id").asInt() == id).findFirst().orElseThrow()
-                .path("targets").get(0).path("queryText").asText();
-    }
 
     /** A session whose open is a rupee under its close; complete means its last candle is the day's last minute. */
     private void session(long instrument, LocalDate date, double close, boolean complete) {

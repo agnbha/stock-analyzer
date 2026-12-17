@@ -89,6 +89,18 @@
       "asDropdown": false,
       "tags": [],
       "tooltip": "CAN SLIM's and Wedge Pop's setups over their EMAs, every stock by RS, and a chart with both"
+    },
+    {
+      "title": "Watchlist",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/stockanalyzer-watchlist/watchlist?${symbol:queryparam}",
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": [],
+      "tooltip": "The stocks ticked in a Watch column, with the chart of Setups"
     }
   ],
   "annotations": {
@@ -388,6 +400,66 @@
         "current": {},
         "options": [],
         "description": "How the Weekly button under the chart looks: marked when it is the one picked."
+      },
+      {
+        "name": "change",
+        "type": "textbox",
+        "hide": 2,
+        "query": "",
+        "skipUrlSync": false,
+        "current": {
+          "selected": false,
+          "text": "",
+          "value": ""
+        },
+        "options": [],
+        "description": "A Watch column's click: add or drop, the symbol and the link's stamp. Set by the link, written by apply."
+      },
+      {
+        "name": "apply",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-watchlist"
+        },
+        "refresh": 1,
+        "skipUrlSync": true,
+        "includeAll": false,
+        "multi": false,
+        "sort": 0,
+        "query": "-- A tick or untick on a Watch column: the link reloads the page with change = add or drop, the symbol, and the page's\n-- time when the link was drawn (ms), its stamp. The change is written when its stamp is newer than the symbol's last, or\n-- the same stamp turns it the other way (two clicks before the page reloads its time); an older stamp, a link the\n-- browser's Back button brings round again, changes nothing.\nINSERT INTO watchlist (symbol, watched, added_at, changed_at, nonce)\nSELECT symbol, action = 'add', strftime('%s', 'now'), strftime('%s', 'now'), nonce\nFROM (SELECT action, substr(rest, 1, instr(rest, ':') - 1) AS symbol,\n             CAST(substr(rest, instr(rest, ':') + 1) AS INTEGER) AS nonce\n      FROM (SELECT substr(v, 1, instr(v, ':') - 1) AS action, substr(v, instr(v, ':') + 1) AS rest\n            FROM (SELECT ${change:sqlstring} AS v)))\nWHERE action IN ('add', 'drop') AND symbol <> '' AND nonce > 0\nON CONFLICT (symbol) DO UPDATE\n  SET watched = excluded.watched,\n      added_at = CASE WHEN excluded.watched = 1 AND watchlist.watched = 0 THEN excluded.changed_at\n                      ELSE watchlist.added_at END,\n      changed_at = excluded.changed_at,\n      nonce = excluded.nonce\n  WHERE excluded.nonce > watchlist.nonce\n     OR (excluded.nonce = watchlist.nonce AND excluded.watched <> watchlist.watched)\nRETURNING symbol || ':' || watched",
+        "definition": "-- A tick or untick on a Watch column: the link reloads the page with change = add or drop, the symbol, and the page's\n-- time when the link was drawn (ms), its stamp. The change is written when its stamp is newer than the symbol's last, or\n-- the same stamp turns it the other way (two clicks before the page reloads its time); an older stamp, a link the\n-- browser's Back button brings round again, changes nothing.\nINSERT INTO watchlist (symbol, watched, added_at, changed_at, nonce)\nSELECT symbol, action = 'add', strftime('%s', 'now'), strftime('%s', 'now'), nonce\nFROM (SELECT action, substr(rest, 1, instr(rest, ':') - 1) AS symbol,\n             CAST(substr(rest, instr(rest, ':') + 1) AS INTEGER) AS nonce\n      FROM (SELECT substr(v, 1, instr(v, ':') - 1) AS action, substr(v, instr(v, ':') + 1) AS rest\n            FROM (SELECT ${change:sqlstring} AS v)))\nWHERE action IN ('add', 'drop') AND symbol <> '' AND nonce > 0\nON CONFLICT (symbol) DO UPDATE\n  SET watched = excluded.watched,\n      added_at = CASE WHEN excluded.watched = 1 AND watchlist.watched = 0 THEN excluded.changed_at\n                      ELSE watchlist.added_at END,\n      changed_at = excluded.changed_at,\n      nonce = excluded.nonce\n  WHERE excluded.nonce > watchlist.nonce\n     OR (excluded.nonce = watchlist.nonce AND excluded.watched <> watchlist.watched)\nRETURNING symbol || ':' || watched",
+        "current": {},
+        "options": [],
+        "description": "Writes the change to the watchlist, in its own file (data/watchlist/watchlist.db)."
+      },
+      {
+        "name": "watched",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "frser-sqlite-datasource",
+          "uid": "stock-analyzer-watchlist"
+        },
+        "refresh": 1,
+        "skipUrlSync": true,
+        "includeAll": true,
+        "multi": true,
+        "sort": 0,
+        "query": "-- The stocks on the watchlist, read after any change above has been written ($apply), and '-' so that the list is\n-- never empty.\nSELECT symbol FROM watchlist WHERE watched = 1\nUNION ALL\nSELECT '-'\nORDER BY 1",
+        "definition": "-- The stocks on the watchlist, read after any change above has been written ($apply), and '-' so that the list is\n-- never empty.\nSELECT symbol FROM watchlist WHERE watched = 1\nUNION ALL\nSELECT '-'\nORDER BY 1",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [],
+        "description": "The stocks on the watchlist, all of them always picked."
       }
     ]
   },
@@ -718,8 +790,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       CASE base_pattern WHEN 'FLAT_BASE' THEN 'Flat base' WHEN 'DOUBLE_BOTTOM' THEN 'Double bottom'\n                                      WHEN 'BASE' THEN 'Base' ELSE '' END AS \"Base\",\n       pivot                          AS \"Pivot\",\n       ROUND(pct_from_pivot, 1)       AS \"vs pivot %\",\n       base_sessions                  AS \"Base (sessions)\",\n       ROUND(base_depth_pct, 1)       AS \"Base depth %\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal IN ('BUY_BREAKOUT', 'BUY_ZONE', 'WATCH_SETUP', 'AVOID_MARKET', 'EXTENDED', 'PULLBACK')\nORDER BY CASE signal WHEN 'BUY_BREAKOUT' THEN 0 WHEN 'BUY_ZONE' THEN 1 WHEN 'WATCH_SETUP' THEN 2\n                     WHEN 'AVOID_MARKET' THEN 3 WHEN 'EXTENDED' THEN 4 ELSE 5 END,\n         letters_passed DESC, rs_rating DESC",
-          "queryText": "SELECT symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       CASE base_pattern WHEN 'FLAT_BASE' THEN 'Flat base' WHEN 'DOUBLE_BOTTOM' THEN 'Double bottom'\n                                      WHEN 'BASE' THEN 'Base' ELSE '' END AS \"Base\",\n       pivot                          AS \"Pivot\",\n       ROUND(pct_from_pivot, 1)       AS \"vs pivot %\",\n       base_sessions                  AS \"Base (sessions)\",\n       ROUND(base_depth_pct, 1)       AS \"Base depth %\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal IN ('BUY_BREAKOUT', 'BUY_ZONE', 'WATCH_SETUP', 'AVOID_MARKET', 'EXTENDED', 'PULLBACK')\nORDER BY CASE signal WHEN 'BUY_BREAKOUT' THEN 0 WHEN 'BUY_ZONE' THEN 1 WHEN 'WATCH_SETUP' THEN 2\n                     WHEN 'AVOID_MARKET' THEN 3 WHEN 'EXTENDED' THEN 4 ELSE 5 END,\n         letters_passed DESC, rs_rating DESC",
+          "rawQueryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       CASE base_pattern WHEN 'FLAT_BASE' THEN 'Flat base' WHEN 'DOUBLE_BOTTOM' THEN 'Double bottom'\n                                      WHEN 'BASE' THEN 'Base' ELSE '' END AS \"Base\",\n       pivot                          AS \"Pivot\",\n       ROUND(pct_from_pivot, 1)       AS \"vs pivot %\",\n       base_sessions                  AS \"Base (sessions)\",\n       ROUND(base_depth_pct, 1)       AS \"Base depth %\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal IN ('BUY_BREAKOUT', 'BUY_ZONE', 'WATCH_SETUP', 'AVOID_MARKET', 'EXTENDED', 'PULLBACK')\nORDER BY CASE signal WHEN 'BUY_BREAKOUT' THEN 0 WHEN 'BUY_ZONE' THEN 1 WHEN 'WATCH_SETUP' THEN 2\n                     WHEN 'AVOID_MARKET' THEN 3 WHEN 'EXTENDED' THEN 4 ELSE 5 END,\n         letters_passed DESC, rs_rating DESC",
+          "queryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       CASE base_pattern WHEN 'FLAT_BASE' THEN 'Flat base' WHEN 'DOUBLE_BOTTOM' THEN 'Double bottom'\n                                      WHEN 'BASE' THEN 'Base' ELSE '' END AS \"Base\",\n       pivot                          AS \"Pivot\",\n       ROUND(pct_from_pivot, 1)       AS \"vs pivot %\",\n       base_sessions                  AS \"Base (sessions)\",\n       ROUND(base_depth_pct, 1)       AS \"Base depth %\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal IN ('BUY_BREAKOUT', 'BUY_ZONE', 'WATCH_SETUP', 'AVOID_MARKET', 'EXTENDED', 'PULLBACK')\nORDER BY CASE signal WHEN 'BUY_BREAKOUT' THEN 0 WHEN 'BUY_ZONE' THEN 1 WHEN 'WATCH_SETUP' THEN 2\n                     WHEN 'AVOID_MARKET' THEN 3 WHEN 'EXTENDED' THEN 4 ELSE 5 END,\n         letters_passed DESC, rs_rating DESC",
           "timeColumns": []
         }
       ],
@@ -737,6 +809,58 @@
           }
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Watch"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Watch"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "add": {
+                        "text": "⬜",
+                        "index": 0
+                      },
+                      "drop": {
+                        "text": "✅",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.width",
+                "value": 64
+              },
+              {
+                "id": "description",
+                "value": "⬜ not on the Watchlist: click to add the stock. ✅ on it: click to take it off. It is saved at once, and shows on the Watchlist page."
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Add to the Watchlist, or take off it",
+                    "url": "/d/stockanalyzer-canslim/can-slim?orgId=1&${symbol:queryparam}&${sector:queryparam}&${frame:queryparam}&${__url_time_range}&var-change=${__value.raw}:${__data.fields.Symbol:percentencode}:${__to}",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",
@@ -1092,8 +1216,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       CASE WHEN cleared_pivot IS NOT NULL THEN 'Cleared pivot, light volume'\n            WHEN breakout_date IS NOT NULL THEN 'Broke out'\n            ELSE 'Near pivot' END         AS \"Chart\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       CASE base_pattern WHEN 'FLAT_BASE' THEN 'Flat base' WHEN 'DOUBLE_BOTTOM' THEN 'Double bottom'\n                                      WHEN 'BASE' THEN 'Base' ELSE '' END AS \"Base\",\n       COALESCE(cleared_pivot, pivot) AS \"Pivot\",\n       ROUND(CASE WHEN cleared_pivot IS NOT NULL THEN (close / cleared_pivot - 1) * 100\n                  ELSE pct_from_pivot END, 1) AS \"vs pivot %\",\n       COALESCE(cleared_date, '')     AS \"Cleared on\",\n       ROUND(cleared_volume_ratio, 2) AS \"Volume that day\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       COALESCE(reason, '')           AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal = 'NONE'\n  AND rs_rating >= 80\n  AND c_pass = 1\n  AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5)\nORDER BY rs_rating DESC, symbol",
-          "queryText": "SELECT symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       CASE WHEN cleared_pivot IS NOT NULL THEN 'Cleared pivot, light volume'\n            WHEN breakout_date IS NOT NULL THEN 'Broke out'\n            ELSE 'Near pivot' END         AS \"Chart\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       CASE base_pattern WHEN 'FLAT_BASE' THEN 'Flat base' WHEN 'DOUBLE_BOTTOM' THEN 'Double bottom'\n                                      WHEN 'BASE' THEN 'Base' ELSE '' END AS \"Base\",\n       COALESCE(cleared_pivot, pivot) AS \"Pivot\",\n       ROUND(CASE WHEN cleared_pivot IS NOT NULL THEN (close / cleared_pivot - 1) * 100\n                  ELSE pct_from_pivot END, 1) AS \"vs pivot %\",\n       COALESCE(cleared_date, '')     AS \"Cleared on\",\n       ROUND(cleared_volume_ratio, 2) AS \"Volume that day\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       COALESCE(reason, '')           AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal = 'NONE'\n  AND rs_rating >= 80\n  AND c_pass = 1\n  AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5)\nORDER BY rs_rating DESC, symbol",
+          "rawQueryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       CASE WHEN cleared_pivot IS NOT NULL THEN 'Cleared pivot, light volume'\n            WHEN breakout_date IS NOT NULL THEN 'Broke out'\n            ELSE 'Near pivot' END         AS \"Chart\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       CASE base_pattern WHEN 'FLAT_BASE' THEN 'Flat base' WHEN 'DOUBLE_BOTTOM' THEN 'Double bottom'\n                                      WHEN 'BASE' THEN 'Base' ELSE '' END AS \"Base\",\n       COALESCE(cleared_pivot, pivot) AS \"Pivot\",\n       ROUND(CASE WHEN cleared_pivot IS NOT NULL THEN (close / cleared_pivot - 1) * 100\n                  ELSE pct_from_pivot END, 1) AS \"vs pivot %\",\n       COALESCE(cleared_date, '')     AS \"Cleared on\",\n       ROUND(cleared_volume_ratio, 2) AS \"Volume that day\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       COALESCE(reason, '')           AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal = 'NONE'\n  AND rs_rating >= 80\n  AND c_pass = 1\n  AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5)\nORDER BY rs_rating DESC, symbol",
+          "queryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       CASE WHEN cleared_pivot IS NOT NULL THEN 'Cleared pivot, light volume'\n            WHEN breakout_date IS NOT NULL THEN 'Broke out'\n            ELSE 'Near pivot' END         AS \"Chart\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       CASE base_pattern WHEN 'FLAT_BASE' THEN 'Flat base' WHEN 'DOUBLE_BOTTOM' THEN 'Double bottom'\n                                      WHEN 'BASE' THEN 'Base' ELSE '' END AS \"Base\",\n       COALESCE(cleared_pivot, pivot) AS \"Pivot\",\n       ROUND(CASE WHEN cleared_pivot IS NOT NULL THEN (close / cleared_pivot - 1) * 100\n                  ELSE pct_from_pivot END, 1) AS \"vs pivot %\",\n       COALESCE(cleared_date, '')     AS \"Cleared on\",\n       ROUND(cleared_volume_ratio, 2) AS \"Volume that day\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       COALESCE(reason, '')           AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal = 'NONE'\n  AND rs_rating >= 80\n  AND c_pass = 1\n  AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5)\nORDER BY rs_rating DESC, symbol",
           "timeColumns": []
         }
       ],
@@ -1111,6 +1235,58 @@
           }
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Watch"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Watch"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "add": {
+                        "text": "⬜",
+                        "index": 0
+                      },
+                      "drop": {
+                        "text": "✅",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.width",
+                "value": 64
+              },
+              {
+                "id": "description",
+                "value": "⬜ not on the Watchlist: click to add the stock. ✅ on it: click to take it off. It is saved at once, and shows on the Watchlist page."
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Add to the Watchlist, or take off it",
+                    "url": "/d/stockanalyzer-canslim/can-slim?orgId=1&${symbol:queryparam}&${sector:queryparam}&${frame:queryparam}&${__url_time_range}&var-change=${__value.raw}:${__data.fields.Symbol:percentencode}:${__to}",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",
@@ -1411,8 +1587,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT symbol                                   AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       signal                                   AS \"Signal\",\n       LOWER(source)                            AS \"Why scanned\",\n       close                                    AS \"Close\",\n       buy_point                                AS \"Buy point\",\n       ROUND((close - buy_point) / buy_point * 100.0, 1) AS \"vs buy point %\",\n       sma50                                    AS \"50-day avg\",\n       rs_rating                                AS \"RS\",\n       reason                                   AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal LIKE 'SELL_%'\nORDER BY CASE signal WHEN 'SELL_STOP_LOSS' THEN 0 WHEN 'SELL_TREND_BREAK' THEN 1 ELSE 2 END, symbol",
-          "queryText": "SELECT symbol                                   AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       signal                                   AS \"Signal\",\n       LOWER(source)                            AS \"Why scanned\",\n       close                                    AS \"Close\",\n       buy_point                                AS \"Buy point\",\n       ROUND((close - buy_point) / buy_point * 100.0, 1) AS \"vs buy point %\",\n       sma50                                    AS \"50-day avg\",\n       rs_rating                                AS \"RS\",\n       reason                                   AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal LIKE 'SELL_%'\nORDER BY CASE signal WHEN 'SELL_STOP_LOSS' THEN 0 WHEN 'SELL_TREND_BREAK' THEN 1 ELSE 2 END, symbol",
+          "rawQueryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                                   AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       signal                                   AS \"Signal\",\n       LOWER(source)                            AS \"Why scanned\",\n       close                                    AS \"Close\",\n       buy_point                                AS \"Buy point\",\n       ROUND((close - buy_point) / buy_point * 100.0, 1) AS \"vs buy point %\",\n       sma50                                    AS \"50-day avg\",\n       rs_rating                                AS \"RS\",\n       reason                                   AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal LIKE 'SELL_%'\nORDER BY CASE signal WHEN 'SELL_STOP_LOSS' THEN 0 WHEN 'SELL_TREND_BREAK' THEN 1 ELSE 2 END, symbol",
+          "queryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                                   AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       signal                                   AS \"Signal\",\n       LOWER(source)                            AS \"Why scanned\",\n       close                                    AS \"Close\",\n       buy_point                                AS \"Buy point\",\n       ROUND((close - buy_point) / buy_point * 100.0, 1) AS \"vs buy point %\",\n       sma50                                    AS \"50-day avg\",\n       rs_rating                                AS \"RS\",\n       reason                                   AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal LIKE 'SELL_%'\nORDER BY CASE signal WHEN 'SELL_STOP_LOSS' THEN 0 WHEN 'SELL_TREND_BREAK' THEN 1 ELSE 2 END, symbol",
           "timeColumns": []
         }
       ],
@@ -1430,6 +1606,58 @@
           }
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Watch"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Watch"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "add": {
+                        "text": "⬜",
+                        "index": 0
+                      },
+                      "drop": {
+                        "text": "✅",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.width",
+                "value": 64
+              },
+              {
+                "id": "description",
+                "value": "⬜ not on the Watchlist: click to add the stock. ✅ on it: click to take it off. It is saved at once, and shows on the Watchlist page."
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Add to the Watchlist, or take off it",
+                    "url": "/d/stockanalyzer-canslim/can-slim?orgId=1&${symbol:queryparam}&${sector:queryparam}&${frame:queryparam}&${__url_time_range}&var-change=${__value.raw}:${__data.fields.Symbol:percentencode}:${__to}",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",
@@ -3575,8 +3803,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       LOWER(source)                  AS \"Why scanned\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       letters_passed                 AS \"Letters passed\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       ROUND(pct_from_high, 1)        AS \"Below 52w high %\",\n       ROUND(up_down_volume, 2)       AS \"Up/down volume\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(qtr_sales_growth, 1)     AS \"Qtr sales %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       ROUND(institutional_change, 2) AS \"FII+DII change\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\nORDER BY rs_rating IS NULL, rs_rating DESC, letters_passed DESC, symbol",
-          "queryText": "SELECT symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       LOWER(source)                  AS \"Why scanned\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       letters_passed                 AS \"Letters passed\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       ROUND(pct_from_high, 1)        AS \"Below 52w high %\",\n       ROUND(up_down_volume, 2)       AS \"Up/down volume\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(qtr_sales_growth, 1)     AS \"Qtr sales %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       ROUND(institutional_change, 2) AS \"FII+DII change\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\nORDER BY rs_rating IS NULL, rs_rating DESC, letters_passed DESC, symbol",
+          "rawQueryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       LOWER(source)                  AS \"Why scanned\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       letters_passed                 AS \"Letters passed\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       ROUND(pct_from_high, 1)        AS \"Below 52w high %\",\n       ROUND(up_down_volume, 2)       AS \"Up/down volume\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(qtr_sales_growth, 1)     AS \"Qtr sales %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       ROUND(institutional_change, 2) AS \"FII+DII change\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\nORDER BY rs_rating IS NULL, rs_rating DESC, letters_passed DESC, symbol",
+          "queryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       LOWER(source)                  AS \"Why scanned\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       letters_passed                 AS \"Letters passed\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       ROUND(pct_from_high, 1)        AS \"Below 52w high %\",\n       ROUND(up_down_volume, 2)       AS \"Up/down volume\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(qtr_sales_growth, 1)     AS \"Qtr sales %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       ROUND(institutional_change, 2) AS \"FII+DII change\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\nORDER BY rs_rating IS NULL, rs_rating DESC, letters_passed DESC, symbol",
           "timeColumns": []
         }
       ],
@@ -3595,6 +3823,58 @@
           }
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Watch"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Watch"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "add": {
+                        "text": "⬜",
+                        "index": 0
+                      },
+                      "drop": {
+                        "text": "✅",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.width",
+                "value": 64
+              },
+              {
+                "id": "description",
+                "value": "⬜ not on the Watchlist: click to add the stock. ✅ on it: click to take it off. It is saved at once, and shows on the Watchlist page."
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Add to the Watchlist, or take off it",
+                    "url": "/d/stockanalyzer-canslim/can-slim?orgId=1&${symbol:queryparam}&${sector:queryparam}&${frame:queryparam}&${__url_time_range}&var-change=${__value.raw}:${__data.fields.Symbol:percentencode}:${__to}",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",

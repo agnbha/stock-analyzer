@@ -122,7 +122,7 @@ class LastDataRefreshTest {
     @DisplayName("with nothing recorded yet the tiles have nothing to show")
     void empty() throws IOException {
         for (String dashboard : new String[]{"01-overview.json", "03-decision-reasons.json",
-                "04-stock-trend.json", "05-watchlist.json", "07-company-details.json", "08-markets.json",
+                "04-stock-trend.json", "07-company-details.json", "08-markets.json",
                 "09-institutional.json", "10-market-watch.json", "11-liquidity-float.json"}) {
             assertNull(refreshedAt(dashboard), dashboard);
         }
@@ -152,17 +152,6 @@ class LastDataRefreshTest {
         execute("""
                 INSERT INTO canslim_run (run_at, screened, evaluated, market_symbol, market_state)
                 VALUES (?, 0, 0, 'NIFTYBEES', 'CONFIRMED_UPTREND')""", runAt);
-    }
-
-    @Test
-    @DisplayName("Watchlist reports when a session was last written to the history")
-    void watchlist() throws IOException {
-        liveCandle(9_000);
-        trade(8_000);
-        scan(7_000);
-        tradingDay(1_500);
-
-        assertEquals(1_500_000L, refreshedAt("05-watchlist.json"));
     }
 
     @Test
@@ -266,8 +255,10 @@ class LastDataRefreshTest {
                     checked++;
                     continue;
                 }
-                // CAN SLIM and Wedge Pop are each drawn from one scan, and say when it ran; Setups from the two of them.
-                String title = java.util.List.of("06-canslim.json", "13-wedge-pop.json", "14-setups.json")
+                // CAN SLIM and Wedge Pop are each drawn from one scan, and say when it ran; Setups and the Watchlist
+                // from the two of them.
+                String title = java.util.List.of("05-watchlist.json", "06-canslim.json", "13-wedge-pop.json",
+                                "14-setups.json")
                         .contains(file.getFileName().toString())
                         ? "Last scan" : "Last data refresh";
                 JsonNode tile = tile(root, title);
@@ -285,7 +276,7 @@ class LastDataRefreshTest {
     @DisplayName("the tile is a one-line label in the top right corner, so it takes no room from the panels")
     void isASmallLabelInTheTopRightCorner() throws IOException {
         for (String dashboard : new String[]{"01-overview.json", "03-decision-reasons.json",
-                "04-stock-trend.json", "05-watchlist.json", "07-company-details.json", "08-markets.json",
+                "04-stock-trend.json", "07-company-details.json", "08-markets.json",
                 "09-institutional.json", "10-market-watch.json", "11-liquidity-float.json"}) {
             JsonNode root = JsonMapper.INSTANCE.readTree(Files.readString(DASHBOARDS.resolve(dashboard)));
             JsonNode tile = tile(root, "Last data refresh");

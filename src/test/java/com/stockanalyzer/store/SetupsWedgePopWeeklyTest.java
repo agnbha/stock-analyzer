@@ -158,7 +158,10 @@ class SetupsWedgePopWeeklyTest {
         JsonNode dashboard = JsonMapper.INSTANCE.readTree(Files.readString(Path.of("grafana", "dashboards", file)));
         Map<String, JsonNode> variables = new LinkedHashMap<>();
         dashboard.path("templating").path("list").forEach(v -> variables.put(v.path("name").asText(), v));
+        // The watchlist's three, which only read and write the Watch column, come after them all.
         List<String> names = List.copyOf(variables.keySet());
+        assertEquals(List.of("change", "apply", "watched"), names.subList(names.size() - 3, names.size()));
+        names = names.subList(0, names.size() - 3);
         assertEquals(List.of("frame", "daily_look", "weekly_look"), names.subList(names.size() - 3, names.size()),
                 "the frame before the looks that read it");
         JsonNode frame = variables.get("frame");
