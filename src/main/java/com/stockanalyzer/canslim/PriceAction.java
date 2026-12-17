@@ -42,14 +42,16 @@ public record PriceAction(
         boolean exhaustionDay) {
 
     /**
-     * The shape of a base, as O'Neil names them. It decides the pivot: a double bottom's is the W's middle peak, every
-     * other base's its high.
+     * The shape of a base, as O'Neil names them. It decides the pivot: a double bottom's is the W's middle peak, a cup
+     * with handle's the handle's high, every other base's its high.
      */
     public enum Pattern {
         /** No deeper than {@link CanSlimCriteria#flatBaseMaxDepthPct()}: a sideways base, the pivot its high. */
         FLAT_BASE("flat base"),
         /** A W: two lows, the second at or under the first, a middle peak between them that is the pivot. */
         DOUBLE_BOTTOM("double bottom"),
+        /** A cup whose right side came back near its high, then a short, shallow pullback: the handle's high is the pivot. */
+        CUP_WITH_HANDLE("cup with handle"),
         /** Any other base the rules accept: a cup, a saucer, a base without a name. The pivot is its high. */
         BASE("base");
 
@@ -68,14 +70,14 @@ public record PriceAction(
      * A consolidation under a pivot.
      *
      * @param pivotDate     the bar of the pivot
-     * @param pivot         the price a breakout has to clear: the base's left-side high, or a double bottom's middle peak
+     * @param pivot         the price a breakout has to clear: the base's left-side high, a double bottom's middle peak, or a cup's handle high
      * @param sessions      how long the stock has stayed under the base's high
      * @param depthPct      the deepest correction from the base's high inside the base
      * @param priorAdvancePct the run-up into the base's high; null when history does not reach back that far
      * @param pctFromPivot  where the close sits relative to the pivot; negative is below
      * @param pattern       the base's shape
      * @param highDate      the bar of the base's high, where the base starts
-     * @param high          the base's high: the pivot, except for a double bottom
+     * @param high          the base's high: the pivot, except for a double bottom or a cup with handle
      */
     public record Base(LocalDate pivotDate, double pivot, int sessions, double depthPct,
                        Double priorAdvancePct, double pctFromPivot, Pattern pattern, LocalDate highDate, double high) {

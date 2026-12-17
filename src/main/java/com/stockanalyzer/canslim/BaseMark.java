@@ -15,7 +15,7 @@ import java.time.LocalDate;
  *                  the scan reports for the base
  * @param sessions  how many bars the box spans, the pivot's and the last included
  * @param pattern   the base's shape
- * @param buyPoint  the price a breakout had to clear: the base's high, or a double bottom's middle peak
+ * @param buyPoint  the price a breakout had to clear: the base's high, a double bottom's middle peak, or a cup's handle high
  */
 public record BaseMark(Kind kind, LocalDate pivotDate, LocalDate endDate, double pivot, double low, int sessions,
                        PriceAction.Pattern pattern, double buyPoint) {

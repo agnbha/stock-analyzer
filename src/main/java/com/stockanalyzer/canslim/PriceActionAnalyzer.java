@@ -25,7 +25,9 @@ import java.util.Set;
  * apart, with a middle peak between them that wins back a good part of the fall from the base's high. O'Neil's buy
  * point for a double bottom is that middle peak, not the base's high, so that is its pivot. The second low must have
  * held for {@code doubleBottomMinRightSessions}, and a W the stock has already run more than {@code buyRangePct} past
- * is spent. Anything else is a <i>base</i> (a cup, a saucer, one without a name), its pivot its high.
+ * is spent. A base that is not a W but whose right side came back near its high and then pulled back a little, in the
+ * upper half of the base, is a <i>cup with handle</i>: its pivot is the handle's high ({@link #handleHigh}). Anything
+ * else is a <i>base</i> (a cup without a handle, a saucer, one without a name), its pivot its high.
  *
  * <p><b>Breakouts</b> are a close through a base's pivot, from at or below it,
  * on volume at least {@code breakoutVolumeRatio} times the 50-day average.
@@ -134,9 +136,54 @@ public final class PriceActionAnalyzer {
             return base(bars, index, pivotIndex, depth, priorAdvance, PriceAction.Pattern.FLAT_BASE, pivotIndex);
         }
         int middlePeak = middlePeak(bars, pivotIndex, index);
-        return middlePeak < 0
+        if (middlePeak >= 0) {
+            return base(bars, index, pivotIndex, depth, priorAdvance, PriceAction.Pattern.DOUBLE_BOTTOM, middlePeak);
+        }
+        int handleHigh = handleHigh(bars, pivotIndex, index);
+        return handleHigh < 0
                 ? base(bars, index, pivotIndex, depth, priorAdvance, PriceAction.Pattern.BASE, pivotIndex)
-                : base(bars, index, pivotIndex, depth, priorAdvance, PriceAction.Pattern.DOUBLE_BOTTOM, middlePeak);
+                : base(bars, index, pivotIndex, depth, priorAdvance, PriceAction.Pattern.CUP_WITH_HANDLE, handleHigh);
+    }
+
+    /**
+     * The bar of a cup's handle high, in the base from {@code highIndex} (the cup's high) to the session before
+     * {@code index}; -1 when the base has no handle. The cup's low is its lowest low (the first bar at it). The handle's
+     * high is the highest high after the cup's low (the first bar at it), at most {@code handleMaxBelowHighPct} under the
+     * cup's high: the right side came back near it. The handle is the bars after that high, {@code handleMinSessions}
+     * to {@code handleMaxSessions} of them, pulling back no more than {@code handleMaxDepthPct} and staying in the upper
+     * half of the cup. The whole base must be at least {@code cupMinSessions} long. A close over the handle's high makes
+     * that bar the highest, with no handle after it: from then on the base's pivot is the cup's high again, and the
+     * breakout is remembered by the base that stood the day it happened.
+     */
+    int handleHigh(List<DailyBar> bars, int highIndex, int index) {
+        if (index - highIndex < criteria.cupMinSessions()) {
+            return -1;
+        }
+        int cupLow = -1;
+        for (int i = highIndex + 1; i < index; i++) {
+            if (cupLow < 0 || bars.get(i).low() < bars.get(cupLow).low()) {
+                cupLow = i;
+            }
+        }
+        int handleHigh = -1;
+        for (int i = cupLow + 1; i < index; i++) {
+            if (handleHigh < 0 || bars.get(i).high() > bars.get(handleHigh).high()) {
+                handleHigh = i;
+            }
+        }
+        int handleSessions = index - 1 - handleHigh;
+        if (handleHigh < 0 || handleSessions < criteria.handleMinSessions()
+                || handleSessions > criteria.handleMaxSessions()) {
+            return -1;
+        }
+        double cupHigh = bars.get(highIndex).high();
+        double low = bars.get(cupLow).low();
+        double handleTop = bars.get(handleHigh).high();
+        double handleLow = Bars.minLow(bars, handleHigh + 1, index - 1);
+        boolean nearTheHigh = handleTop >= cupHigh * (1 - criteria.handleMaxBelowHighPct() / 100.0);
+        boolean shallow = (handleTop - handleLow) / handleTop * 100.0 <= criteria.handleMaxDepthPct();
+        boolean upperHalf = handleLow >= (cupHigh + low) / 2;
+        return nearTheHigh && shallow && upperHalf && handleTop <= cupHigh ? handleHigh : -1;
     }
 
     private static PriceAction.Base base(List<DailyBar> bars, int index, int highIndex, double depth,

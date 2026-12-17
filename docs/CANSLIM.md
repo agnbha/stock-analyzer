@@ -141,24 +141,33 @@ risen at least 20% into it; a recent listing without that history still
 qualifies. This finds flat bases, cups, saucers and double bottoms by their
 shared shape: a consolidation under a high after a run-up.
 
-**The base's shape.** Each base found is then named, because one shape moves the
-pivot (`canslim.flat.base.*`, `canslim.double.bottom.*`):
+**The base's shape.** Each base found is then named, because two shapes move the
+pivot (`canslim.flat.base.*`, `canslim.double.bottom.*`, `canslim.cup.*`, `canslim.handle.*`):
 
 | Pattern | What it is | Pivot |
 |---|---|---|
 | **Flat base** | no deeper than 15%, at least five weeks long: a sideways base, usually after a breakout from a deeper one | the base's high |
 | **Double bottom** | a W, at least seven weeks long and deeper than a flat base: a first low, a middle peak that wins back at least 40% of the fall from the base's high, and a second low at least 10 sessions after the first, at or under it (the first no more than 5% above), which has held for at least 5 sessions | the **middle peak**, O'Neil's buy point for the pattern |
-| **Base** | any other base the rules accept: a cup, a saucer, one without a name | the base's high |
+| **Cup with handle** | not a W, at least seven weeks long (handle included) and deeper than a flat base: the right side comes back to within 10% of the cup's high, then a handle pulls back for 5 to 25 sessions, no more than 12%, staying in the upper half of the cup | the **handle's high**, O'Neil's buy point for the pattern |
+| **Base** | any other base the rules accept: a cup without a handle, a saucer, one without a name | the base's high |
 
 O'Neil's double bottom's buy point is the middle peak of the W, under the base's
 high, so a double bottom's breakout is a close through the middle peak on
 breakout volume; reading it at the base's high would flag it late, or not at all.
 A W the stock has already run more than the buy range (5%) past is spent, and the
-base's high is the pivot again. For a cup with handle the pivot is still the base's
-high, which is slightly stricter than O'Neil's handle-high pivot. The signal's
+base's high is the pivot again, unless the stock has since built a handle. A cup
+with handle's pivot is the handle's high, under the cup's high: the right side's
+highest high after the cup's low, followed by the handle's pullback. A close
+through it makes that bar the highest, with no handle after it, so from the next
+session the base reads as a plain base at the cup's high again; the breakout is
+judged by the base that stood on its day, as always. A double bottom is looked
+for first, so a W keeps its middle peak until it is spent. O'Neil also asks for
+the handle to drift down on light volume and to hold above the 10-week average;
+neither is checked. The signal's
 reason names the pattern, and the buy and setup lists on the dashboard have a
 **Base** column. The box drawn for a base runs from its high, with the high its top,
-whatever its shape; a double bottom's pivot line sits at its middle peak.
+whatever its shape; a double bottom's pivot line sits at its middle peak, a cup
+with handle's at the handle's high.
 
 **Marking bases on the chart.** The chart on the dashboard draws each base as a box: from the bar of the pivot to the day
 the base ended, between the pivot and the lowest low before that day (the depth the scan reports). It marks the base the

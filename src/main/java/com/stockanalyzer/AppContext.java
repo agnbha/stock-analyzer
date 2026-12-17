@@ -765,7 +765,12 @@ public final class AppContext implements AutoCloseable {
                 (int) config.canSlim("double.bottom.min.leg.sessions", d.doubleBottomMinLegSessions()),
                 config.canSlim("double.bottom.max.low.gap.pct", d.doubleBottomMaxLowGapPct()),
                 config.canSlim("double.bottom.min.recovery.pct", d.doubleBottomMinRecoveryPct()),
-                (int) config.canSlim("double.bottom.min.right.sessions", d.doubleBottomMinRightSessions()));
+                (int) config.canSlim("double.bottom.min.right.sessions", d.doubleBottomMinRightSessions()),
+                (int) config.canSlim("cup.min.sessions", d.cupMinSessions()),
+                (int) config.canSlim("handle.min.sessions", d.handleMinSessions()),
+                (int) config.canSlim("handle.max.sessions", d.handleMaxSessions()),
+                config.canSlim("handle.max.depth.pct", d.handleMaxDepthPct()),
+                config.canSlim("handle.max.below.high.pct", d.handleMaxBelowHighPct()));
     }
 
     /**
