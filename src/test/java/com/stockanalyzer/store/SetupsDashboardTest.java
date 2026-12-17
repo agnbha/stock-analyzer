@@ -209,6 +209,54 @@ class SetupsDashboardTest {
     }
 
     @Test
+    @DisplayName("MDT: the close over its six-month average, now and one, two and three months back; blank across a split or without six months")
+    void momentum() {
+        // ALPHA climbs a rupee a session from 100; BETA halves on its 151st session (a split); GAMMA has 100 sessions.
+        closes("ALPHA", 200, i -> 100.0 + i);
+        closes("BETA", 200, i -> i < 150 ? 100.0 : 50.0);
+        closes("GAMMA", 100, i -> 100.0);
+        Map<Object, Map<String, Object>> bySymbol = new LinkedHashMap<>();
+        rows(sql(panel(4).path("targets").get(0), ALL, "2")).forEach(row -> bySymbol.put(row.get("Symbol"), row));
+
+        // The six-month average ending on session i of ALPHA is the mean of i-125..i: 100 + i - 62.5.
+        Map<String, Object> alpha = bySymbol.get("ALPHA");
+        assertEquals(299 / 236.5, (Double) alpha.get("MDT"), 1e-12, "the last close, 299, over the 126 before and it");
+        assertEquals(278 / 215.5, (Double) alpha.get("MDT30"), 1e-12, "21 sessions back");
+        assertEquals(257 / 194.5, (Double) alpha.get("MDT60"), 1e-12, "42 sessions back");
+        assertEquals(236 / 173.5, (Double) alpha.get("MDT90"), 1e-12, "63 sessions back");
+
+        Map<String, Object> beta = bySymbol.get("BETA");
+        assertNull(beta.get("MDT"), "the split is inside the last six months");
+        assertNull(beta.get("MDT30"));
+        assertNull(beta.get("MDT60"));
+        assertEquals(1.0, (Double) beta.get("MDT90"), 1e-12, "three months back the six months were before the split");
+
+        Map<String, Object> gamma = bySymbol.get("GAMMA");
+        assertNull(gamma.get("MDT"), "under six months of closes");
+        assertNull(bySymbol.get("ZETA").get("MDT"), "no closes at all");
+    }
+
+    /** {@code count} daily closes from 2025-06-01, one a day. */
+    private void closes(String symbol, int count, java.util.function.IntToDoubleFunction close) {
+        database.inTransaction(connection -> {
+            try (PreparedStatement insert = connection.prepareStatement("""
+                    INSERT INTO daily_bar (instrument_id, session_date, ts_epoch, open, high, low, close, volume)
+                    VALUES (?, ?, 0, ?, ?, ?, ?, 1000)""")) {
+                for (int i = 0; i < count; i++) {
+                    double c = close.applyAsDouble(i);
+                    insert.setLong(1, ids.get(symbol));
+                    insert.setString(2, java.time.LocalDate.of(2025, 6, 1).plusDays(i).toString());
+                    insert.setDouble(3, c);
+                    insert.setDouble(4, c);
+                    insert.setDouble(5, c);
+                    insert.setDouble(6, c);
+                    insert.executeUpdate();
+                }
+            }
+        });
+    }
+
+    @Test
     @DisplayName("the chart draws only the overlays chosen, and the hidden pattern drops the rest from its legend")
     void overlays() {
         List<Map<String, Object>> bars = new ArrayList<>();
