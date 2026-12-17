@@ -257,6 +257,9 @@ class LastDataRefreshTest {
         try (var files = Files.list(DASHBOARDS)) {
             for (Path file : files.filter(f -> f.toString().endsWith(".json")).toList()) {
                 JsonNode root = JsonMapper.INSTANCE.readTree(Files.readString(file));
+                if (file.getFileName().toString().equals("15-help.json")) {
+                    continue; // text only: it reads nothing
+                }
                 if (file.getFileName().toString().equals("02-candles-and-calls.json")) {
                     assertNull(tile(root, "Last data refresh"),
                             "its header's As of, to the second, says when the price was read");

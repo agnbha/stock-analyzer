@@ -129,6 +129,8 @@ class GrafanaDashboardQueryTest {
      */
     private static final Set<String> MARKET_WIDE = Set.of("08-markets.json", "09-institutional.json",
             "10-market-watch.json", "12-announcements.json");
+    /** The Help page: text only, with no stock, no chart and nothing read from the database. */
+    private static final String HELP = "15-help.json";
 
     @Test
     @DisplayName("a market-wide page draws no notes or calls: its built-in layer is off and it has no other")
@@ -209,6 +211,9 @@ class GrafanaDashboardQueryTest {
     void chartsShowNotedCalls() throws Exception {
         int checked = 0;
         for (Path file : dashboardFiles()) {
+            if (file.getFileName().toString().equals(HELP)) {
+                continue;
+            }
             if (MARKET_WIDE.contains(file.getFileName().toString())) {
                 continue;
             }
@@ -253,6 +258,9 @@ class GrafanaDashboardQueryTest {
     void chartsDrawSavedNotes() throws Exception {
         int checked = 0;
         for (Path file : dashboardFiles()) {
+            if (file.getFileName().toString().equals(HELP)) {
+                continue;
+            }
             if (MARKET_WIDE.contains(file.getFileName().toString())) {
                 continue;
             }
@@ -392,6 +400,9 @@ class GrafanaDashboardQueryTest {
     @DisplayName("dashboards point at the provisioned datasource")
     void dashboardsUseTheProvisionedDatasource() throws Exception {
         for (Path file : dashboardFiles()) {
+            if (file.getFileName().toString().equals(HELP)) {
+                continue;
+            }
             String content = Files.readString(file);
             assertTrue(content.contains("stock-analyzer-sqlite"),
                     file.getFileName() + " must reference the provisioned datasource uid");
