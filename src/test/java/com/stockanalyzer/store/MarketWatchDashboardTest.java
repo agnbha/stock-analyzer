@@ -110,10 +110,16 @@ class MarketWatchDashboardTest {
     }
 
     private static String sql(int panel, String indices, LocalDate from) throws IOException {
+        return sql(panel, indices, from, "'Whole Market'");
+    }
+
+    /** The panel's query with {@code scope} (quoted) as the index the market charts count. */
+    private static String sql(int panel, String indices, LocalDate from, String scope) throws IOException {
         JsonNode found = StreamSupport.stream(dashboard("10-market-watch.json").path("panels").spliterator(), false)
                 .filter(p -> p.path("id").asInt() == panel).findFirst().orElseThrow();
         String text = found.path("targets").get(0).path("rawQueryText").asText()
                 .replace("${index:sqlstring}", indices)
+                .replace("${scope:sqlstring}", scope)
                 .replace("$__from/1000", String.valueOf(CLOCK.sessionOpenEpoch(from)));
         assertTrue(!text.contains("$"), "an unfilled variable would make this prove nothing: " + text);
         return text;
@@ -258,6 +264,84 @@ class MarketWatchDashboardTest {
         assertEquals(List.of("Net (above less below)"), barSeries(chart), "the net is the bars; the counts on hover");
         assertEquals(List.of("red", "green"), signColours(chart, "Net (above less below)"),
                 "red below zero, green from it");
+    }
+
+    @Test
+    @DisplayName("an index ticked: the daily charts count its members only, the whole market otherwise")
+    void anIndexTicked() throws IOException {
+        List<LocalDate> days = sessions(LocalDate.of(2026, 11, 2), 12);
+        List<DailyBar> up = new ArrayList<>();
+        List<DailyBar> down = new ArrayList<>();
+        for (int i = 0; i < days.size(); i++) {
+            up.add(bar(days.get(i), 100 + i, 100 + i));
+            down.add(bar(days.get(i), 100 - i, 100 - i));
+        }
+        store("UP", up);
+        store("DOWN", down);
+        members.replace("NIFTY TEST", 0, List.of("UP"), "NSE", "test", 1);
+        counted();
+        members.rebuildBreadth("CASH", 1);
+
+        List<Map<String, Object>> index = rows(sql(10, "", days.getFirst(), "'NIFTY TEST'"));
+        assertEquals(11, index.size());
+        assertEquals(Arrays.asList(1, 0, 1, 100.0, 1), Arrays.asList(intOrNull(index.getLast().get("Above the previous close")),
+                intOrNull(index.getLast().get("Below the previous close")), intOrNull(index.getLast().get("Net (above less below)")),
+                ((Number) index.getLast().get("Above, % of stocks")).doubleValue(), intOrNull(index.getLast().get("Stocks counted"))),
+                "UP alone, its member");
+        Map<String, Object> market = rows(sql(10, "", days.getFirst())).getLast();
+        assertEquals(Arrays.asList(1, 1, 2), Arrays.asList(intOrNull(market.get("Above the previous close")),
+                intOrNull(market.get("Below the previous close")), intOrNull(market.get("Stocks counted"))));
+
+        assertEquals(100.0, ((Number) rows(sql(8, "", days.getFirst(), "'NIFTY TEST'")).getLast().get("Above 10-day"))
+                .doubleValue(), "UP over its 10-day average");
+        assertEquals(50.0, ((Number) rows(sql(8, "", days.getFirst())).getLast().get("Above 10-day")).doubleValue(),
+                "UP over, DOWN under");
+        assertEquals(List.of(), rows(sql(10, "", days.getFirst(), "'NIFTY NONE'")), "an index with no members has no rows");
+    }
+
+    @Test
+    @DisplayName("an index ticked: today's minutes count its members priced that minute, as the whole market's reading counts")
+    void anIndexTickedToday() throws IOException {
+        LocalDate day = LocalDate.of(2026, 12, 1);
+        long first = CLOCK.epochOf(day, java.time.LocalTime.of(9, 15));
+        long second = first + 60;
+        members.replace("NIFTY TEST", 0, List.of("UP", "DOWN", "FLAT"), "NSE", "test", 1);
+        reading(day, 9, 15, 2, 1, 1);
+        reading(day, 9, 16, 1, 0, 0);
+        members.saveLivePrices(day, first, List.of(new MarketWatchRepository.LivePrice("NSE", "UP", 102.0, 100.0),
+                new MarketWatchRepository.LivePrice("NSE", "DOWN", 97.0, 100.0),
+                new MarketWatchRepository.LivePrice("NSE", "FLAT", 100.0, 100.0),
+                new MarketWatchRepository.LivePrice("NSE", "OTHER", 150.0, 100.0)));
+        members.saveIndexLiveBreadth(day, first, 1);
+        members.saveLivePrices(day, second, List.of(new MarketWatchRepository.LivePrice("NSE", "UP", 101.0, 100.0)));
+        members.saveIndexLiveBreadth(day, second, 1);
+
+        List<Map<String, Object>> rows = rows(sql(11, "", day, "'NIFTY TEST'"));
+
+        assertEquals(List.of(first, second), rows.stream().map(row -> ((Number) row.get("time")).longValue()).toList());
+        assertEquals(Arrays.asList(1, 1, 1, 1, 0, 3), Arrays.asList(intOrNull(rows.get(0).get("Above the previous close")),
+                intOrNull(rows.get(0).get("Below the previous close")), intOrNull(rows.get(0).get("Up 2% or more")),
+                intOrNull(rows.get(0).get("Down 2% or more")), intOrNull(rows.get(0).get("Down 5% or more")),
+                intOrNull(rows.get(0).get("Stocks priced"))), "OTHER is no member; a 2% rise counts as 2%");
+        assertEquals(1, intOrNull(rows.get(1).get("Stocks priced")), "only UP was priced at 9:16");
+    }
+
+    @Test
+    @DisplayName("the latest session's table ticks the index the charts count, and a tick on it again goes back to the market")
+    void chartColumn() throws IOException {
+        List<LocalDate> days = scripted(true);
+        counted();
+
+        List<Map<String, Object>> rows = rows(sql(2, "'NIFTY TEST'", days.getFirst(), "'NIFTY TEST'"));
+
+        assertEquals(List.of("Whole Market", "NIFTY TEST"), rows.stream().map(row -> row.get("Index")).toList());
+        assertEquals(List.of("off", "on"), rows.stream().map(row -> row.get("Chart")).toList());
+        assertEquals(List.of("Whole Market", "Whole Market"), rows.stream().map(row -> row.get("Pick")).toList(),
+                "ticked: back to the whole market; the whole market's own tick picks it again");
+        assertEquals(List.of("on", "off"), rows(sql(2, "'NIFTY TEST'", days.getFirst())).stream()
+                .map(row -> row.get("Chart")).toList());
+        assertEquals(List.of("Whole Market", "NIFTY TEST"), rows(sql(2, "'NIFTY TEST'", days.getFirst())).stream()
+                .map(row -> row.get("Pick")).toList());
     }
 
     private void reading(LocalDate day, int hour, int minute, int above, int below, int unchanged) {
@@ -536,7 +620,7 @@ class MarketWatchDashboardTest {
         JsonNode root = dashboard("10-market-watch.json");
         Map<String, JsonNode> boxes = new LinkedHashMap<>();
         root.path("templating").path("list").forEach(v -> boxes.put(v.path("name").asText(), v));
-        assertEquals(List.of("index", "moves_range", "moves_filter", "moves_by", "moves_pick",
+        assertEquals(List.of("index", "scope", "moves_range", "moves_filter", "moves_by", "moves_pick",
                         "range_look_1", "range_look_5", "range_look_20", "range_look_60", "range_look_0",
                         "move_look_up2", "move_look_down2", "move_look_up5", "move_look_down5", "move_look_up",
                         "move_look_down", "by_look_sector", "by_look_industry", "live_span", "live_shift"),

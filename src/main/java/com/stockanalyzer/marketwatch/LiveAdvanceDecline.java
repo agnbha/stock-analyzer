@@ -31,7 +31,8 @@ import java.util.function.Predicate;
  * reads them (no SME listings), each against its own close that day. A stock with no price (BSE leaves out ones that
  * have not traded lately) is not counted; one that has not traded yet today stands at its previous close and counts as
  * unchanged. Each reading also counts the stocks 2% and 5% or more up and down, and keeps every stock's price
- * ({@code live_price}), for the page's moves by sector and industry before the evening batch has the day's bars.
+ * ({@code live_price}), for the page's moves by sector and industry before the evening batch has the day's bars, and
+ * from those prices each index's reading ({@code index_live_breadth}), for the page's charts of an index picked.
  */
 public final class LiveAdvanceDecline implements AutoCloseable {
 
@@ -188,6 +189,7 @@ public final class LiveAdvanceDecline implements AutoCloseable {
         }
         long minute = now - now % 60;
         repository.saveLivePrices(session, minute, priced);
+        repository.saveIndexLiveBreadth(session, minute, now);
         MarketWatchRepository.LiveBreadth reading = new MarketWatchRepository.LiveBreadth(session, minute,
                 above, below, unchanged, above + below + unchanged, previousCloses.size(), moved[0], moved[1],
                 moved[2], moved[3]);

@@ -82,6 +82,8 @@ class GrafanaDashboardQueryTest {
                         .replace("$frame", "weekly")
                         // Market Watch: two indices picked (a repeated chart gets one).
                         .replace("${index:sqlstring}", "'NIFTY 50','SENSEX'")
+                        // Market Watch's charts of one index, the path through its rows.
+                        .replace("${scope:sqlstring}", "'NIFTY 50'")
                         .replace("${sector:sqlstring}", "'Chemicals','Unclassified'")
                         // Market Watch's moves by industry: several sessions, the 2% rises.
                         .replace("${moves_range}", "5")
