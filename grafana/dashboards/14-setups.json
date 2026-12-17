@@ -2945,16 +2945,16 @@
             },
             "properties": [
               {
-                "id": "unit",
-                "value": "string"
+                "id": "decimals",
+                "value": 3
               },
               {
                 "id": "custom.width",
-                "value": 170
+                "value": 80
               },
               {
                 "id": "description",
-                "value": "Momentum: the last close over the average close of the six months (126 sessions) up to it, exactly as computed. Over 1 the stock is above its six-month average. Blank without six months of closes, or when a split or bonus falls inside them (a close under 0.65 or over 1.5 times the one before): prices here are not adjusted for them."
+                "value": "Momentum: the last close over the average close of the six months (126 sessions) up to it, to three decimals. Over 1 the stock is above its six-month average. Blank without six months of closes, or when a split or bonus falls inside them (a close under 0.65 or over 1.5 times the one before): prices here are not adjusted for them."
               }
             ]
           },
@@ -2965,12 +2965,12 @@
             },
             "properties": [
               {
-                "id": "unit",
-                "value": "string"
+                "id": "decimals",
+                "value": 3
               },
               {
                 "id": "custom.width",
-                "value": 170
+                "value": 80
               },
               {
                 "id": "description",
@@ -2985,12 +2985,12 @@
             },
             "properties": [
               {
-                "id": "unit",
-                "value": "string"
+                "id": "decimals",
+                "value": 3
               },
               {
                 "id": "custom.width",
-                "value": 170
+                "value": 80
               },
               {
                 "id": "description",
@@ -3005,12 +3005,12 @@
             },
             "properties": [
               {
-                "id": "unit",
-                "value": "string"
+                "id": "decimals",
+                "value": 3
               },
               {
                 "id": "custom.width",
-                "value": 170
+                "value": 80
               },
               {
                 "id": "description",
@@ -3025,16 +3025,16 @@
             },
             "properties": [
               {
-                "id": "unit",
-                "value": "string"
+                "id": "decimals",
+                "value": 3
               },
               {
                 "id": "custom.width",
-                "value": 170
+                "value": 80
               },
               {
                 "id": "description",
-                "value": "Trend intensity: the average close of the last 7 sessions over the average close of the last three months (63 sessions), exactly as computed. Over 1 the last week trades above the quarter's average. Blank without three months of closes, or when a split or bonus falls inside them (a close under 0.65 or over 1.5 times the one before): prices here are not adjusted for them."
+                "value": "Trend intensity: the average close of the last 7 sessions over the average close of the last three months (63 sessions), to three decimals. Over 1 the last week trades above the quarter's average. Blank without three months of closes, or when a split or bonus falls inside them (a close under 0.65 or over 1.5 times the one before): prices here are not adjusted for them."
               }
             ]
           },
