@@ -199,7 +199,7 @@ class CanSlimPivotMarkTest {
         assertTrue(!ratio.get("custom.hideFrom").path("tooltip").asBoolean()
                 && !ratio.get("custom.hideFrom").path("viz").asBoolean());
         for (String word : List.of("**pivot point**", "**Broke out**", "**Cleared pivot, light volume**")) {
-            assertTrue(panel().path("description").asText().contains(word), word);
+            assertTrue(PanelHelp.text(panel()).contains(word), word);
         }
     }
 

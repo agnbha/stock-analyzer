@@ -1205,7 +1205,7 @@ class MarketWatchDashboardTest {
         JsonNode timeline = StreamSupport.stream(dashboard("10-market-watch.json").path("panels").spliterator(), false)
                 .filter(p -> p.path("id").asInt() == 7).findFirst().orElseThrow();
         List<List<String>> grid = new ArrayList<>();
-        for (String line : timeline.path("description").asText().split("\n")) {
+        for (String line : PanelHelp.text(timeline).split("\n")) {
             if (line.startsWith("| **")) {
                 grid.add(Arrays.stream(line.replaceAll("<[^>]+>", "").replace("**", "").split("\\|"))
                         .map(String::trim).filter(cell -> !cell.isEmpty()).toList());

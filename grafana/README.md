@@ -860,6 +860,14 @@ row and sits beside or above the first panel. What it counts differs by page:
 On Candles and Calls, **As of** much older than a few minutes during market hours
 means the daemon is not running or cannot reach Groww.
 
+**Help** — the whole explanation of every chart and table whose own description is too long for its tooltip. Hover
+the ⓘ beside a panel's title for what it shows; Grafana's tooltip does not scroll (and its sanitizer drops the
+`overflow` a description could ask for), so a description is kept to about twenty lines of it, at most 1,000
+characters. A panel that needs more says the essentials there and ends with a link, *The whole explanation, on the
+Help page*, which opens that panel's section of the Help page on its own. The page has a row for each page, a section
+for each such panel, in the order of the pages. `PanelHelpTest` holds every description to the limit and every link
+to a section.
+
 One number to read carefully: the overview's charges are **all charges paid on
 that day's fills**, while `pnl`'s charges are only those **allocated to lots that
 closed**. Both are right; they answer different questions, and they differ

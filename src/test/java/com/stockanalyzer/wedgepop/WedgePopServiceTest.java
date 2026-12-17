@@ -5,6 +5,7 @@ import com.stockanalyzer.canslim.CompanyProfile;
 import com.stockanalyzer.canslim.DailyBar;
 import com.stockanalyzer.sector.SectorCatalog;
 import com.stockanalyzer.store.Database;
+import com.stockanalyzer.store.PanelHelp;
 import com.stockanalyzer.store.TestDatabase;
 import com.stockanalyzer.store.jdbc.SqliteCompanyProfileRepository;
 import com.stockanalyzer.store.jdbc.SqliteDailyBarRepository;
@@ -371,9 +372,14 @@ class WedgePopServiceTest {
                 theirs = panel;
             }
         }
-        for (String part : List.of("title", "description", "type", "fieldConfig", "options", "targets")) {
+        for (String part : List.of("title", "type", "fieldConfig", "options", "targets")) {
             assertEquals(theirs.path(part), panel(23).path(part), part);
         }
+        // Each links to its own section of the Help page, which says the same.
+        String description = theirs.path("description").asText();
+        assertEquals(PanelHelp.withoutLink(description), PanelHelp.withoutLink(panel(23).path("description").asText()));
+        assertEquals(PanelHelp.text(theirs).substring(description.length()),
+                PanelHelp.text(panel(23)).substring(panel(23).path("description").asText().length()), "the Help sections");
         List<JsonNode> layers = newsLayers(canSlim);
         assertEquals(4, layers.size());
         assertEquals(layers, newsLayers(JsonMapper.INSTANCE.readTree(Files.readString(DASHBOARD))));

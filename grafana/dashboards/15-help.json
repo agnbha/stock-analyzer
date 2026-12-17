@@ -1,0 +1,462 @@
+{
+  "uid": "stockanalyzer-help",
+  "title": "Help",
+  "tags": [
+    "stock-analyzer",
+    "help"
+  ],
+  "timezone": "Asia/Kolkata",
+  "editable": true,
+  "graphTooltip": 0,
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "refresh": "",
+  "timepicker": {
+    "hidden": true
+  },
+  "links": [],
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": []
+  },
+  "description": "What each chart and table shows, in full, where its own description is too long to read in its tooltip.",
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "gridPos": {
+        "h": 3,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "The whole explanation of each chart and table whose own description is too long for its tooltip. Hover the ⓘ beside a panel's title for the short version; its link opens the panel's section here. Each section is the panel on the page named in its row."
+      }
+    },
+    {
+      "id": 200,
+      "type": "row",
+      "title": "Candles and Calls",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 3
+      },
+      "panels": []
+    },
+    {
+      "id": 240,
+      "type": "text",
+      "title": "The figures at the top: share price and move",
+      "gridPos": {
+        "h": 17,
+        "w": 24,
+        "x": 0,
+        "y": 4
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "How the stock stands and how far it has moved over the sessions picked in the Session box (every session in the time range unless you pick some). The whole header follows that box.\n\n**Share price** is the close of the newest minute in the sessions picked: during market hours the minute still forming, updated at every poll of the live monitor; after the close, the session's last minute. **As of**, beside it, is when it was read.\n\n**Difference from close** is the change since the **previous close** in rupees, then in percent, red for a fall and green for a rise, as Groww shows it. The previous close is the close of the session before the first one picked, found as for the chart's dotted *Previous close* line. NSE's official closing price is an average of the last 30 minutes, so Groww's figure can differ from this one by a little. When there is none (the first session stored for the symbol, or that session missing for it) the difference is measured from the open of the first session picked, and the tile says *(open)*: no close from days earlier stands in.\n\n**Difference from bought** is what the stock's shares still unsold are worth at the share price: of the buys in the newest session picked (today, by default), what has not been sold since (the journal's lots say how much of each buy has gone, the earliest buys first), its quantity times how far the price is from what was paid, added up, in rupees and then as a percent of the money laid out. Red when under water, green when up. It is before charges, and it is 0.00 when nothing is unsold, whether you bought nothing or sold it all.\n\n**Today's gain/loss** is what the stock has made today: the gain or loss on every one of its shares sold so far today, before charges (the lots its sells closed, so the tiles of the stocks you traded add up to the day's gross P&L on the Account Overview). It moves when a sell is imported (every minute while the market is open), is 0.00 before the stock's first sale today, and is today's whatever sessions the page shows. Red for a loss, green for a gain.\n\n**Range** is the number of market days from the first session picked to the last, and their dates: 1D for one session, 5D for a week, as Groww's 1W or 1M. Sessions in between that are not picked do not change the difference, since it compares two prices.\n\nA symbol with no minute data in the sessions picked shows dashes.\n\nBeside them: **Previous close** is the close the difference is measured from; **Open** is the open of the first session picked; **High**, **Low** and **Volume** cover every minute of the sessions picked; **vs VWAP** is how far the price is above or below their volume-weighted average price (for one session, the purple line on the chart); **As of** is when the newest price was read."
+      }
+    },
+    {
+      "id": 220,
+      "type": "text",
+      "title": "Minute candles for the selected sessions",
+      "gridPos": {
+        "h": 24,
+        "w": 24,
+        "x": 0,
+        "y": 21
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Candles of the length picked in the **Candle size** box (1M, 2M, 5M or 10M), cut on the clock from the 09:15 open, at their real timestamps. Select a single session for an uninterrupted day; several sessions leave a gap where the market was shut.\n\n**Levels.** Every line drawn over the candles has a switch in the **Levels** box at the top: VWAP, the 10, 35 and 60 EMAs, the previous day's close and the CPR lines below. It starts with the central pivots, the previous day's close, VWAP and the 10 and 35 EMAs ticked.\n\n**The close.** Since 3 Aug 2026 NSE runs a closing auction for F&O stocks: they stop trading at 15:15 and print once more, at the close (15:28 or 15:29). So they have no candles between 15:15 and that last one; the print is the last candle of the day, alone, and its volume is the auction's. Stocks outside F&O trade on to 15:29.\n\n- **VWAP** (purple) — the day's average price, weighted by the volume traded at each price. The institutional \"fair price\" benchmark: above it buyers have had control today, below it sellers.\n- **EMA 10 / 35 / 60** (yellow, blue, dark red) — exponential moving averages of the closes of the candles drawn, so what they span follows the **Candle size** box: ten 5-minute candles are 50 minutes. Each new close counts for 2 / (N + 1) of the new value. The fast line turns with a move; the slower ones say whether that move is with or against the trend. They do not restart each session: a session's lines carry on from where the session before left them, so the opening candles are measured against yesterday's trend (the six sessions stored before the first one drawn are run through, though not drawn). Only for the earliest sessions stored is there no line until N candles exist. The 60 EMA starts unticked in the **Levels** box.\n- **CPR** (TC, Pivot and BC, dashed blue) — the central pivot range, worked out from the High, Low and Close of the session before: Pivot = (High + Low + Close) / 3, BC = (High + Low) / 2, TC = (Pivot − BC) + Pivot. When that close was in the lower half of the day's range, TC falls below BC: the two simply swap places. As with the previous close, each session has its own flat lines, and there are none where the session before is missing. The **Levels** box has a switch for each set of lines, and starts with **Central Pivots** ticked. **R1 and S1**, **R2 and S2** and **R3 and S3** add the resistances and supports around them (green and red; R1 = 2 × Pivot − Low, R2 = Pivot + (High − Low), R3 = R1 + (High − Low); S1 = 2 × Pivot − High, S2 = Pivot − (High − Low), S3 = S1 − (High − Low)); **Predicted CPR** and **Last Day's High and Low** add the two sets of lines below. Untick Central Pivots to take the pivots off. A support or resistance is drawn only on a session whose price reached it, between its highest high and lowest low, so none ever stretches the chart; today's appear as the price gets to them.\n- **Next day TC / Pivot / BC** (orange dashes) — tomorrow's central pivots, worked out on the fly from the newest session drawn: its highest high, lowest low and latest close so far. Today they move with the market; once the session is over they are final, and they are the lines the next session draws as its own. They stay within the session's own range, so they never stretch the chart. They are drawn only when **Predicted CPR** is ticked in the **Levels** box at the top; it starts unticked.\n- **Last day high / low** (gold dashes) — the highest and lowest prices of the session before, drawn when **Last Day's High and Low** is ticked in the **Levels** box; it starts unticked. As with the supports and resistances, each is drawn only on a session whose price reached it, so that neither stretches the chart.\n- **Window entry / exit** (green, red) — the best gain window the detector found. All three windows when a single session is selected.\n- **Your buy / sell** (blue, orange dots) — your own fills.\n- **Previous close** (dotted) — the last session's closing value, the price today's move is measured from. With several sessions selected each session has its own flat line at its own previous close. It is missing for the earliest stored session, and where the previous session was never stored; the market-day daemon backfills yesterday's session when it starts if the evening batch missed it.\n\n**Volume** (bars, right axis) — shares traded within each one-minute candle.\n\n**Notes** (cyan dashed lines) — your own notes on the chart. Click the chart, press **Add annotation**, write the note (your sentiment, the plan), tag it with this symbol in capitals (for example `RELIANCE`) and a sentiment (`BULLISH`, `BEARISH` or `NEUTRAL`; `BUY` or `SELL` too if you like) and Save. It appears at once, here and on this symbol's other charts, and on the account views if it is tagged `BUY` or `SELL`. Hover its marker to read it. A note without the symbol tag is saved but not drawn.\n\n**Noted calls** (light-blue buys, orange sells; dashed lines) — calls you documented with `trades note`. Hover a marker for the sentiment and your note."
+      }
+    },
+    {
+      "id": 400,
+      "type": "row",
+      "title": "Stock Trend",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 45
+      },
+      "panels": []
+    },
+    {
+      "id": 410,
+      "type": "text",
+      "title": "Daily candles and moving averages",
+      "gridPos": {
+        "h": 17,
+        "w": 24,
+        "x": 0,
+        "y": 46
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Daily candles with their moving averages, from the daily bars kept for the whole market (the chart on CAN SLIM reads the same ones), so every stock has them, tracked or not, as far back as the daily bars go. The close is the exchange's official close, as on Groww's daily chart.\n\n- **SMA 5 / 20 / 50** — simple moving averages of the last 5, 20 and 50 daily closes. A smooth line showing recent trend direction; the shorter the window, the faster it turns.\n\nEach average appears only once its window is full, so the 50-day line starts 50 sessions in.\n\n**Volume** (bars, right axis) — shares traded that day, colored by how it compares with the stock's own volume (the candles keep theirs):\n\n- **red / green** — an ordinary day, red when the stock closed below the previous day's close and green otherwise (so a bar can differ from its candle, which compares the close with the day's open);\n- **light blue** — at or above the 90th percentile of the last 20 sessions, the day included (one of the two heaviest);\n- **yellow** — at or below the 10th percentile (one of the two lightest);\n- **white** — a bull snort: the day's range (high to low) at least 5% of the previous close, and the close in the top third of that range and above the previous close, on at least 3 times the average volume of the 50 sessions before it. White wins over the other colors, but a bull snort that is also the highest volume of the last 3 or 12 months shows both: its white bar has a narrow light-blue core, and hovering the day names both;\n- a light dot above the bar, **Q** — the highest (light-blue bar) or lowest (yellow bar) volume of the last 3 months; an orange dot, **Y** — of the last 12 months (on a white bar, hovering says which). Grafana can't write a letter on the chart, so the legend names the dots, and hovering the day names the bar. Q needs 3 months of daily bars before the day, Y 12;\n- a **magenta glow** around the bar — over 1 million (10 lakh) shares traded and the close at least 4.95% above the previous close, so that a 5% upper circuit counts (its price is rounded to the tick, which can leave the close at 4.99%).\n\n\n**Notes** (cyan dashed lines) — your own notes on the chart. Click the chart, press **Add annotation**, write the note (your sentiment, the plan), tag it with this symbol in capitals (for example `RELIANCE`) and a sentiment (`BULLISH`, `BEARISH` or `NEUTRAL`; `BUY` or `SELL` too if you like) and Save. It appears at once, here and on this symbol's other charts, and on the account views if it is tagged `BUY` or `SELL`. Hover its marker to read it. A note without the symbol tag is saved but not drawn.\n\n**Noted calls** (light-blue buys, orange sells; dashed lines) — calls you documented with `trades note`. Hover a marker for the sentiment and your note."
+      }
+    },
+    {
+      "id": 600,
+      "type": "row",
+      "title": "CAN SLIM",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 63
+      },
+      "panels": []
+    },
+    {
+      "id": 610,
+      "type": "text",
+      "title": "Buy signals, and setups about to rally",
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 64
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Stocks that passed the screener.in fundamentals query and whose chart lines up with O'Neil's buy rules.\n\n- **Buy: breakout today / in buy range** — closed above the base's pivot on at least 1.4x average volume, and is no more than 5% above it.\n- **Watch: near pivot** — within 5% under the pivot of a sound base. This is the *about to rally* list: the breakout is a close above the pivot on heavy volume.\n- **Extended** — broke out but is now past the 5% buy range; chasing it raises the risk.\n- **Pullback: in the base** — a sound base that has pulled back more than 5% under its pivot: no breakout is near, but the base still stands. It joins the *about to rally* list once it is back within 5%.\n- **Setup, market in correction** — would be a buy or a watch, but M is negative.\n\n**CAN SLIM** shows each letter that passed; '-' failed, '?' unknown. **RS** is the 1-99 relative-strength percentile against everything priced in the scan; CAN SLIM wants 80+.\n\nStocks that miss on earnings, or cleared a pivot without the volume, are in the list below it.\n\nClick a symbol to chart it below. These are rule readings, not advice."
+      }
+    },
+    {
+      "id": 612,
+      "type": "text",
+      "title": "Strong charts the buy rules do not flag",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 74
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Stocks the buy rules do not flag whose chart is still worth a look: RS 80+, the latest quarter's earnings (C) passing, and either a close above a pivot it has just cleared or a pivot within 5%.\n\n- **Cleared pivot, light volume** — closed through a base's pivot in the last 5 sessions on less than the 1.4x volume a breakout needs, and is still above it. Not a breakout, so not a buy. The stock has left the base behind and has no pivot of its own until it builds another, so this is where the pivot it cleared is kept. **vs pivot %** is how far above it now; **Volume that day** is the crossing session's volume against its 50-day average, and **Volume vs 50d** is the latest session's.\n- **Near pivot** / **Broke out** — a pivot within 5% (or a breakout still near its pivot) on a stock whose earnings do not qualify. Read the CAN SLIM letters: '-' failed, '?' unknown. It is usually A (3-year profit growth 25%+, ROE 17%+), which the buy list above requires.\n\nClick a symbol to chart it below: the chart marks the pivot point, and the day a breakout or a light-volume close went through it. These are rule readings, not advice: the stocks here are here because something in the buy rules is not met."
+      }
+    },
+    {
+      "id": 620,
+      "type": "text",
+      "title": "The chart: candles, averages, the pivot and the bases",
+      "gridPos": {
+        "h": 27,
+        "w": 24,
+        "x": 0,
+        "y": 82
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Daily or weekly candles: the **Daily** and **Weekly** buttons under the chart switch it, keeping the symbol and the time range. A weekly candle is a week's sessions, Monday to Friday, drawn at its first: the first open, the highest high, the lowest low, the last close and the week's volume. The averages are still the 50- and 200-day ones, as they stood at the week's last session, and a signal marks the week it fell in. The volume colors below follow the same rules in weeks: a week against the week before, 20 weeks for light blue and yellow, the 50 weeks before for a bull snort's volume, and the 3 and 12 months of weeks for Q and Y.\n\n- **SMA 50 / SMA 200** — the 50- and 200-day moving averages. A heavy-volume close below the 50-day is the classic sign a rally is over.\n- **Pivot** (purple dashed line) — the price a breakout has to clear: the highest price (the high) of a base. The line starts at the **pivot point** (purple dot), the day that high was made.\n- **Broke out** (large light-blue dot) — the session that closed above the pivot on at least 1.4 times its 50-day average volume: many buyers came with the move. This is the buy trigger; the buy list also needs the earnings letters to pass.\n- **Cleared pivot, light volume** (large yellow dot) — a session that closed above the pivot on less than 1.4 times. The price got through but few more shares than usual changed hands, so it is not a breakout and not a buy.\n  Hover either dot's bar to read that day's volume against its average.\n- **Base** (a yellow box) — the consolidations the scan reads as bases, from the bar of the base's high (the pivot) to the day\n  the base ended: the day of the breakout that cleared it, or the latest bar for the base the stock is in now. The box runs\n  from the pivot down to the lowest low inside it, so its height is the depth the scan reports. A base is the scan's own\n  (docs/CANSLIM.md): at least five weeks long, no more than 35% deep, after a 20% advance when there is history for one.\n  Only the bases that led to a breakout (a close through the pivot on 1.4 times the 50-day volume), and the one standing\n  now, are boxed, so a stock that has not broken out shows its current base and one that has shows the bases behind its\n  breakouts. Hover a bar inside a box to read the pivot (top) and the lowest low (bottom). Two boxes that meet or overlap\n  are drawn apart as a second pair of lines. The scan works them out from the daily bars held each time it runs; a stock\n  scanned before the boxes existed gets them from `CanSlimMain bases`.\n- **Buy / Sell signal** — the days a scan flagged one.\n- **Volume** (bars) — shares traded each day; a breakout wants 1.4x the 50-day average. The bars are colored by how it compares with the stock's own volume (the candles keep theirs):\n\n  - **red / green** — an ordinary day, red when the stock closed below the previous day's close and green otherwise (so a bar can differ from its candle, which compares the close with the day's open);\n  - **light blue** — at or above the 90th percentile of the last 20 sessions, the day included (one of the two heaviest);\n  - **yellow** — at or below the 10th percentile (one of the two lightest);\n  - **white** — a bull snort: the day's range (high to low) at least 5% of the previous close, and the close in the top third of that range and above the previous close, on at least 3 times the average volume of the 50 sessions before it. White wins over the other colors, but a bull snort that is also the highest volume of the last 3 or 12 months shows both: its white bar has a narrow light-blue core, and hovering the day names both;\n  - a light dot above the bar, **Q** — the highest (light-blue bar) or lowest (yellow bar) volume of the last 3 months; an orange dot, **Y** — of the last 12 months (on a white bar, hovering says which). Grafana can't write a letter on the chart, so the legend names the dots, and hovering the day names the bar. Q needs 3 months of daily bars before the day, Y 12;\n  - a **magenta glow** around the bar — over 1 million (10 lakh) shares traded and the close at least 4.95% above the previous close, so that a 5% upper circuit counts (its price is rounded to the tick, which can leave the close at 4.99%).\n\n\n**Notes** (cyan dashed lines) — your own notes on the chart. Click the chart, press **Add annotation**, write the note (your sentiment, the plan), tag it with this symbol in capitals (for example `RELIANCE`) and a sentiment (`BULLISH`, `BEARISH` or `NEUTRAL`; `BUY` or `SELL` too if you like) and Save. It appears at once, here and on this symbol's other charts, and on the account views if it is tagged `BUY` or `SELL`. Hover its marker to read it. A note without the symbol tag is saved but not drawn.\n\n**Noted calls** (light-blue buys, orange sells; dashed lines) — calls you documented with `trades note`. Hover a marker for the sentiment and your note."
+      }
+    },
+    {
+      "id": 623,
+      "type": "text",
+      "title": "Quarterly results and announcements, on the day they came out",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 109
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "What the company told the market, on the same days as the candles above, so a swing can be read against the news that came with it.\n\n- **Revenue** (left axis) and **Net profit** (right axis), in rupees crore: a quarter's figures (screener.in's, as on Company Details) on the day the results were filed, found among NSE's and BSE's filings and the latest ones screener.in lists. Hover the bar under a window for the quarter.\n- **..., date not known** (pale bars): no results filing is held for that quarter, so the bars stand at the latest day the rules allow, 45 days after the quarter ends (60 after March, the year's results). The market may have heard weeks earlier.\n- **Windows**: the announcements and the results are gathered into windows of a few days (about a sixtieth of the range shown; one day on three months or less). Each window with anything in it is shaded, with a **coloured bar at the foot of the chart**: hover the bar to read everything in the window, in order, each with its time. The window is red when any of it is bad news, green when any is good news (as marked on the Announcements page), purple for the results with neither, and grey otherwise. Before the exchanges' feeds were first read, the filings are the ones screener.in lists for the company, unmarked.\n\nEach bar is a day wide; the axes are as wide as the candles' so the days line up."
+      }
+    },
+    {
+      "id": 630,
+      "type": "text",
+      "title": "Every stock in the last scan",
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 117
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "The full score sheet, ordered by RS rating (1-99, a percentile of the weighted 12-month return against everything ranked in the scan). With the whole-market scan on, that is every liquid NSE and BSE equity above ₹1,000 Cr, and **Why scanned** reads *market* for the ones nobody asked about by name.\n\n- **C** — latest quarter's profit up 25%+ year on year, with sales up 20%+.\n- **A** — three-year profit growth 25%+ and ROE 17%+.\n- **N** — within 15% of its 52-week high.\n- **S** — more volume on up days than down days over 50 sessions.\n- **L** — RS rating 80+.\n- **I** — institutions (FII + DII) added to their holding last quarter.\n- **M** — the market is in a confirmed uptrend.\n\nC, A and I come from screener.in, so they are unknown ('?') for stocks that were scanned only because you hold them or they are in the configured universe.\n- *Market* rows are only companies confirmed above ₹1,000 Cr of market cap, from their screener.in page, so their **C**, **A** and **I** are filled in. A listing whose page has not been read yet is not shown; the list grows over the first nights of the whole-market scan."
+      }
+    },
+    {
+      "id": 700,
+      "type": "row",
+      "title": "Company Details",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 126
+      },
+      "panels": []
+    },
+    {
+      "id": 714,
+      "type": "text",
+      "title": "The latest announcements, from NSE and BSE, and screener.in's earlier ones",
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 127
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "The company's filings, newest first, at the time they reached the exchange. **NSE** and **BSE** rows are read from the exchanges' own announcement feeds every 15 minutes (the same filings as the Announcements page), with the **Impact** mark that page gives them: green for a filing that reads as good news, red for bad. **What it says** is the filing's own text. A filing both exchanges carried is listed once (NSE, BSE).\n\n**screener.in** rows are the five latest filings on the company's screener.in page when it was last read (**Read on**, at the top), with screener.in's one line on each (a routine one has none). They fill in what the feeds do not hold: the feeds were kept from early December 2026 on and give no history before, so an older filing, or a quiet company's, is listed from screener.in. A screener.in filing within two hours of one of the exchange rows is the same filing and is left out.\n\nClick a subject to open the filing itself on the exchange's site. Pages are read by a daily sweep, in a slow rotation over every stock (`ops/bin/screener-sweep.sh`), so screener.in's rows can lag."
+      }
+    },
+    {
+      "id": 800,
+      "type": "row",
+      "title": "Bonds and Commodities",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 134
+      },
+      "panels": []
+    },
+    {
+      "id": 802,
+      "type": "text",
+      "title": "Latest readings, and how far they have moved",
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 135
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Each series' newest daily reading and its date, then the move since the reading a month, three months and a year before it.\n\n- **Yields** move in basis points (bp): 25 bp is a quarter of a percentage point. Higher US yields pull foreign money out of emerging markets, India's included, and lift the dollar against the rupee.\n- **Prices** move in percent. India imports most of its oil, so dearer crude widens the trade deficit, weakens the rupee and squeezes the margins of oil marketers, paints, tyres and airlines.\n- **Gold and silver** rise when money leaves riskier assets, and with the rupee's fall, since MCX prices them in rupees off the dollar price. A rally in them alongside falling shares is money looking for safety.\n\nThe yields are the US Treasury's daily par yield curve rates, from the Treasury the evening after the US trading day. Brent and WTI are the EIA's daily spot prices, from the open oil-prices dataset (github.com/datasets/oil-prices), which refreshes them weekly, so they run about a week behind. MCX crude oil, gold and silver are the day's closing price of whichever of their futures traded most that day, from Groww, read the evening after. Gold and silver are per troy ounce (31.1 g): MCX quotes gold per 10 grams and silver per kilogram, so the price on Groww's page is this one divided by 3.11 for gold, and multiplied by 32.15 for silver. The buttons above have today's prices."
+      }
+    },
+    {
+      "id": 1000,
+      "type": "row",
+      "title": "Market Watch",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 144
+      },
+      "panels": []
+    },
+    {
+      "id": 1007,
+      "type": "text",
+      "title": "The market's state, a session at a time",
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 145
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Each session's state in the grid below, for every session the four averages can be counted for. Hover a session for where it sits: the 10- and 20-day averages and the 50- and 200-day ones, each **both +**, **both -** or **one of each**, with the share of stocks above each. A + is more stocks above the average than below it, that is above 50%. Each session runs to the next; the last ends with its own day.\n\n| 10, 20 ↓  50, 200 → | One of each | Both + | Both - |\n|---|---|---|---|\n| **One of each** | <span style=\"background-color: #FFA6B0; color: #000000; padding: 2px 6px; border-radius: 3px;\">Worsening or weak but strengthening</span> | <span style=\"background-color: #C8F2C2; color: #000000; padding: 2px 6px; border-radius: 3px;\">Improving or strong but weakening</span> | <span style=\"background-color: #FFA6B0; color: #000000; padding: 2px 6px; border-radius: 3px;\">Worsening or weak but strengthening</span> |\n| **Both +** | <span style=\"background-color: #C8F2C2; color: #000000; padding: 2px 6px; border-radius: 3px;\">Improving or strong but weakening</span> | <span style=\"background-color: #37872D; color: #ffffff; padding: 2px 6px; border-radius: 3px;\">Strong or overbought</span> | <span style=\"background-color: #C8F2C2; color: #000000; padding: 2px 6px; border-radius: 3px;\">Improving or strong but weakening</span> |\n| **Both -** | <span style=\"background-color: #FFA6B0; color: #000000; padding: 2px 6px; border-radius: 3px;\">Worsening or weak but strengthening</span> | <span style=\"background-color: #FFA6B0; color: #000000; padding: 2px 6px; border-radius: 3px;\">Worsening or weak but strengthening</span> | <span style=\"background-color: #C4162A; color: #ffffff; padding: 2px 6px; border-radius: 3px;\">Weak or oversold</span> |\n\n**Strong or overbought**: more stocks above than below all four averages. **Weak or oversold**: more below than above all four. **Improving or strong but weakening**: the 10- and 20-day both + with the 50- and 200-day not both + (improving), or the long term both + with the short term mixed (strong but weakening). **Worsening or weak but strengthening**: the rest."
+      }
+    },
+    {
+      "id": 1003,
+      "type": "text",
+      "title": "The whole market: net new 52-week highs a session",
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 157
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Each session's **net new highs** for the whole market: of every stock whose daily bars are held (each listed NSE and BSE equity the nightly scan prices, about 2,800), how many made a new 52-week high that day, less how many made a new 52-week low. Green bars are days with more highs, red bars days with more lows; the line is the average of the last 10 sessions.\n\n- A **new 52-week high** is a day's high above every high of the 52 weeks (364 days) before it; a **new low**, a day's low below every low of them. A stock counts only once a whole year of its daily bars lies behind the day, so one listed within the year is left out rather than making a new high every day.\n- **Positive bias** (green background): net new highs above zero for 3 sessions in a row, shaded from the third of them for as long as the run lasts. **Negative bias** (red background): below zero 3 in a row. A bias is marked from the day it is confirmed, so a day never changes colour after the fact; a session with as many highs as lows ends a run.\n- Hover a day for the highs, the lows, net new highs as a share of the stocks counted, and how many were counted.\n\nThe definitions follow the *NSE Net New Highs* indicator on TradingView, over the whole exchange as it does. The bars are the daily ones CAN SLIM keeps, read two years back for every stock by `CanSlimMain marketwatch`; the same stocks as the breadth above. The counts are worked out once a day, by that step in the evening batch after the close, so the chart runs to the last session whose bars are in and the page reads one row a session."
+      }
+    },
+    {
+      "id": 1011,
+      "type": "text",
+      "title": "Today, a minute at a time: stocks above and below the previous close",
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 166
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "The session under way (or the last one), read by the market-day daemon at the start of every minute, a reading a minute: of every stock the chart beside this one counts, how many are trading above their previous session's close (green, up from zero) and how many below it (red, down), with the difference as a line. Hover a minute for the counts, and of them how many are 2% and 5% or more above and below (a move of exactly 2% or 5% counts; readings taken before these counts were kept have them empty). The prices are Groww's last traded prices, about 57 calls a minute for some 2,800 stocks, against each stock's close on the previous session; a stock that has not traded yet today stands at that close and counts as unchanged, and one Groww gives no price for is not counted. The chart runs from 09:15, when the session opens (nothing is read before it), to now, or to 15:30 once the session has closed; until the next open, and on a holiday, it shows the last session read. The chart beside it counts a session from its bars once the evening batch has read them."
+      }
+    },
+    {
+      "id": 1012,
+      "type": "text",
+      "title": "Moves by sector or industry",
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 172
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Where the market's moves were: every stock the two charts above count that moved as the Move buttons on its left pick, against its own previous session's close, split by sector or industry (the Group by buttons), over the sessions the Date range buttons pick. Today is the session under way, from the market-day daemon's reading of every stock's last price each minute, until the evening batch has read the day's bars, when the day is counted from those; when the market is shut, today is the last session. Over more than one session, a stock counts once for each session it moved so: a slice is a number of moves, not of stocks, and one session's moves are its stocks. The page's time range takes the sessions within the range at the top of the page (drag across a daily chart to pick one).\n\nA move of exactly 2% or 5% counts, so a stock that hit a 2% or 5% band does. A stock's sector and industry are the ones screener.in files the company under (the industry is the last level of that classification, the one its sector is taken from); a stock whose company page has not been read yet is Unclassified. The slices are largest first, and the list beside the pie gives each one's moves and share.\n\nClick a slice to list only its stocks in the table on the right; click another to add it to the picked ones, and a picked one (marked ✔ in the list) to drop it. Show all, among the buttons on the left, lists every slice again. A click on a slice opens this page again, so the chart's other choices and the time range stay as they are. (Grafana cannot tell a Ctrl or Cmd click from a click, so there is no modifier: a Ctrl or Cmd click opens the same page in a new tab.)"
+      }
+    },
+    {
+      "id": 1200,
+      "type": "row",
+      "title": "Announcements",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 181
+      },
+      "panels": []
+    },
+    {
+      "id": 1204,
+      "type": "text",
+      "title": "Announcements, newest first",
+      "gridPos": {
+        "h": 11,
+        "w": 24,
+        "x": 0,
+        "y": 182
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Every announcement that matches the boxes at the top, newest first (up to 2,000; narrow the range or the boxes for more).\n\n- **Summary** is NSE's line on the filing, which for most says in a sentence or two what the document is about, or for a filing from BSE's feed, the company's headline; open the document for the rest.\n- **Subject** is NSE's. BSE gives none: a BSE filing takes the kind its headline names (a press release, a newspaper copy, a takeover-code disclosure, a board meeting), else Updates.\n- **Impact**: green for news that improves how the company looks (an order won, a rating upgraded, a plant commissioned, a buyback), red for news that hurts (a penalty or tax demand, a default, an insolvency, a director's resignation, a rating cut); blank for the routine (newspaper copies, meeting notices, analyst calls, allotments) and the unclear. Worked out by rules from the subject and the line's words, not by a model; **Why marked** says what decided it.\n- **Filing** opens the document on the exchange's site (a PDF, now and then a ZIP of NSE's machine-readable filing).\n- **Exchange**: whose feed it came from. A company on both exchanges files each document with both; BSE's copy (the same company's filing within 30 minutes of NSE's) is not listed again, and NSE's says NSE, BSE.\n- Click a symbol for its Company Details.\n\nRead every 15 minutes from NSE's announcements feed, which holds only the latest filings, and BSE's, which holds the day's, so the page starts on the day each was set up; funds' notices and bonds are left out. A company NSE does not list is under its BSE symbol."
+      }
+    },
+    {
+      "id": 1300,
+      "type": "row",
+      "title": "Wedge Pop",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 193
+      },
+      "panels": []
+    },
+    {
+      "id": 1310,
+      "type": "text",
+      "title": "In the buy range, nearing the pivot, and pulled back",
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 194
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Oliver Kell's Wedge Pop (TraderLion, *Wedge Pop: The Money Pattern*): after a sharp drop the stock snaps back to its 10- and 20-day moving averages and consolidates under them while they tighten; the highest high of that consolidation is the **pivot**. The pop is the first close through it and back above both averages, on a strong bar with increased volume.\n\n- **Buy: in the buy range** - popped in the last 10 sessions, no sell signal since, and closing between the pivot and 5% above it.\n- **Near the pivot** - in a wedge, closing within 5% under its pivot.\n- **Pullback: in the wedge** - still in a wedge, but the close has pulled back more than 5% under its pivot. No pop is near until it climbs back; within 5% it is near the pivot again. Listed last.\n\n**Stop** is the pop day's low: a close under it means the pop failed. **Expected top** is the high the decline began from (the highest high of the 60 sessions before the low): the move back up retraces the drop. The description gives no numbers; the 5%, 1.4x and the rest are this page's (docs/WEDGEPOP.md).\n\nClick a symbol to chart it below. These are rule readings, not advice."
+      }
+    },
+    {
+      "id": 1320,
+      "type": "text",
+      "title": "The chart: candles, the EMAs, the wedges, the pops and the expected top",
+      "gridPos": {
+        "h": 17,
+        "w": 24,
+        "x": 0,
+        "y": 203
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "The stock picked in the Symbol box, or clicked in a table above, in daily or weekly candles: the **Daily** and **Weekly** buttons under the results chart switch it, keeping the symbol and the time range. A weekly candle is a week's sessions, Monday to Friday, drawn at its first: the first open, the highest high, the lowest low, the last close and the week's volume. The EMAs stay the 10- and 20-day ones, as they stood at the week's last session; a wedge covers every week it touches, and a pop or a sell marks the week it fell in, at that day's price. The volume colors follow the same rules in weeks, as on CAN SLIM; how a week's volume compares with the 50-day average is shown in Daily only.\n\n- **EMA 10** (red) and **EMA 20** (blue): the moving averages the wedge forms against and the pop reclaims.\n- **The yellow box**: a wedge, from its low to the day before the pop; its top is the **pivot**. A wedge still forming near its pivot runs to the latest bar.\n- **Wedge Pop** (green): the close that broke through the pivot and both EMAs on increased volume. - **Stop** (red dashes): the pop day's low, while the pop lasts.\n- **Expected top** (green dashes): the high the decline began from - the target of the move back up - while the pop lasts, or ahead of a wedge still forming.\n- **Sell marks**: the pop failed (red), a wedge drop (orange), the expected top reached (purple).\n- **Hover any day** for its volume: which color it is, how many times the 50-day average, that average, and the volume a pop needs.\n- **Volume** (bars along the bottom, scale on the right) — shares traded each day, colored as on CAN SLIM; a pop wants 1.4x the 50-day average. The bars are colored by how it compares with the stock's own volume (the candles keep theirs):\n\n  - **red / green** — an ordinary day, red when the stock closed below the previous day's close and green otherwise (so a bar can differ from its candle, which compares the close with the day's open);\n  - **light blue** — at or above the 90th percentile of the last 20 sessions, the day included (one of the two heaviest);\n  - **yellow** — at or below the 10th percentile (one of the two lightest);\n  - **white** — a bull snort: the day's range (high to low) at least 5% of the previous close, and the close in the top third of that range and above the previous close, on at least 3 times the average volume of the 50 sessions before it. White wins over the other colors, but a bull snort that is also the highest volume of the last 3 or 12 months shows both: its white bar has a narrow light-blue core, and hovering the day names both;\n  - a light dot above the bar, **Q** — the highest (light-blue bar) or lowest (yellow bar) volume of the last 3 months; an orange dot, **Y** — of the last 12 months (on a white bar, hovering says which). Grafana can't write a letter on the chart, so the legend names the dots, and hovering the day names the bar. Q needs 3 months of daily bars before the day, Y 12;\n  - a **magenta glow** around the bar — over 1 million (10 lakh) shares traded and the close at least 4.95% above the previous close, so that a 5% upper circuit counts (its price is rounded to the tick, which can leave the close at 4.99%)."
+      }
+    },
+    {
+      "id": 1323,
+      "type": "text",
+      "title": "Quarterly results and announcements, on the day they came out",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 220
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "What the company told the market, on the same days as the candles above, so a swing can be read against the news that came with it.\n\n- **Revenue** (left axis) and **Net profit** (right axis), in rupees crore: a quarter's figures (screener.in's, as on Company Details) on the day the results were filed, found among NSE's and BSE's filings and the latest ones screener.in lists. Hover the bar under a window for the quarter.\n- **..., date not known** (pale bars): no results filing is held for that quarter, so the bars stand at the latest day the rules allow, 45 days after the quarter ends (60 after March, the year's results). The market may have heard weeks earlier.\n- **Windows**: the announcements and the results are gathered into windows of a few days (about a sixtieth of the range shown; one day on three months or less). Each window with anything in it is shaded, with a **coloured bar at the foot of the chart**: hover the bar to read everything in the window, in order, each with its time. The window is red when any of it is bad news, green when any is good news (as marked on the Announcements page), purple for the results with neither, and grey otherwise. Before the exchanges' feeds were first read, the filings are the ones screener.in lists for the company, unmarked.\n\nEach bar is a day wide; the axes are as wide as the candles' so the days line up."
+      }
+    },
+    {
+      "id": 1400,
+      "type": "row",
+      "title": "Setups",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 228
+      },
+      "panels": []
+    },
+    {
+      "id": 1401,
+      "type": "text",
+      "title": "The chart: candles, the EMAs, CAN SLIM's bases and Wedge Pop's wedges",
+      "gridPos": {
+        "h": 19,
+        "w": 24,
+        "x": 0,
+        "y": 229
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Daily or weekly candles: the **Daily** and **Weekly** buttons under the chart switch it, keeping the symbol, the choices above and the time range. A weekly candle is a week's sessions, Monday to Friday, drawn at its first: the first open, the highest high, the lowest low, the last close and the week's volume. The EMAs stay the 10-, 20-, 50- and 200-day ones, as they stood at the week's last session, and a base or wedge covers every week it touches. The volume colors follow the same rules in weeks, as on CAN SLIM.\n\nDaily candles for the time range above, up to the last two years (the daily bars held reach back that far for most stocks). **Show on the chart** above picks what is drawn:\n\n- **EMA 10 / 20 / 50 / 200** (red, blue, purple, orange) - the exponential moving averages of the close, worked out from the first bar held over every bar, as the scans work them out. An EMA is drawn once there are as many bars as its length.\n- **CAN SLIM bases** (light blue boxes) - the consolidations CAN SLIM's scan reads as bases: from the bar of the base's high (the pivot) to the day it ended, from the pivot down to its lowest low. Only the bases behind a breakout, and the one standing now, are kept (docs/CANSLIM.md).\n- **Wedge Pop wedges** (light yellow boxes) - each popped wedge from its low to the day before the pop, and a wedge still forming (near its pivot, or pulled back from it) from its low to the latest bar, from the pivot down to the low (docs/WEDGEPOP.md).\n\nHover a bar inside a box to read its pivot (top) and low (bottom).\n\n- **Volume** (bars) — shares traded each day; a breakout wants 1.4x the 50-day average. The bars are colored by how it compares with the stock's own volume (the candles keep theirs):\n\n  - **red / green** — an ordinary day, red when the stock closed below the previous day's close and green otherwise (so a bar can differ from its candle, which compares the close with the day's open);\n  - **light blue** — at or above the 90th percentile of the last 20 sessions, the day included (one of the two heaviest);\n  - **yellow** — at or below the 10th percentile (one of the two lightest);\n  - **white** — a bull snort: the day's range (high to low) at least 5% of the previous close, and the close in the top third of that range and above the previous close, on at least 3 times the average volume of the 50 sessions before it. White wins over the other colors, but a bull snort that is also the highest volume of the last 3 or 12 months shows both: its white bar has a narrow light-blue core, and hovering the day names both;\n  - a light dot above the bar, **Q** — the highest (light-blue bar) or lowest (yellow bar) volume of the last 3 months; an orange dot, **Y** — of the last 12 months (on a white bar, hovering says which). Grafana can't write a letter on the chart, so the legend names the dots, and hovering the day names the bar. Q needs 3 months of daily bars before the day, Y 12;\n  - a **magenta glow** around the bar — over 1 million (10 lakh) shares traded and the close at least 4.95% above the previous close, so that a 5% upper circuit counts (its price is rounded to the tick, which can leave the close at 4.99%)."
+      }
+    },
+    {
+      "id": 1403,
+      "type": "text",
+      "title": "Stocks in a setup, above the EMAs chosen or about to cross them",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 248
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "The stocks CAN SLIM's or Wedge Pop's last scan has in a setup, trading above every EMA chosen in **Show on the chart**, or under one by no more than **About to cross** (so a close up through it is near). An EMA the stock has too few bars for does not count against it. Choose none and every stock in a setup is listed.\n\n- **Buy range** - CAN SLIM: a breakout today or a close within 5% over the pivot; Wedge Pop: popped in the last 10 sessions and within 5% over the pivot.\n- **Near pivot** - within 5% under the pivot of a base (CAN SLIM) or a wedge (Wedge Pop).\n- **Pullback in the base / wedge** - further than 5% under the pivot, still inside the base or the wedge.\n- **Strong chart** - CAN SLIM: the strong charts its buy rules do not flag (RS 80 or more, C passed, within 5% of the pivot or through it on light volume); Wedge Pop: popped, no sell signal since, past the buy range.\n- **Extended** - CAN SLIM: more than 5% over the pivot after a breakout, too far to buy.\n\n**vs EMA** is the close against each EMA: green above, yellow up to 5% under, red further. The EMAs and closes are those of the Wedge Pop scan's last run. The best of a stock's two readings orders the list, then RS. Click a symbol to chart it above."
+      }
+    }
+  ]
+}
