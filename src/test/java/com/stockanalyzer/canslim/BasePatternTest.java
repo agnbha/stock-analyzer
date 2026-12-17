@@ -172,6 +172,25 @@ class BasePatternTest {
                 .add(186, 1000), "a cup of 29 sessions, under seven weeks");
     }
 
+    @Test
+    @DisplayName("a handle must trade on volume drying up: at most the 50-day average up to its high")
+    void handleVolume() {
+        assertNoHandle(handleOn(1500), "the handle traded 1.5 times the average volume");
+
+        PriceAction.Base light = analyzer.analyze(handleOn(600).build()).base();
+        assertEquals(PriceAction.Pattern.CUP_WITH_HANDLE, light.pattern(), "0.6 times the average: drying up");
+        assertEquals(190.0, light.pivot(), 1e-9);
+    }
+
+    /** The cup of {@link #cupWithHandle()}, its six handle sessions on {@code volume} a session (1000 before them). */
+    private static TestBars handleOn(long volume) {
+        TestBars bars = TestBars.from(100).trend(200, 70).trend(150, 20).trend(190, 20);
+        for (int i = 1; i <= 6; i++) {
+            bars.add(190 - 2.0 * i, volume);
+        }
+        return bars.add(182, 1000);
+    }
+
     private void assertNoHandle(TestBars bars, String why) {
         PriceAction.Base base = analyzer.analyze(bars.build()).base();
         assertEquals(PriceAction.Pattern.BASE, base.pattern(), why);

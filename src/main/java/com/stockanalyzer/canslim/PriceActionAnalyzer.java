@@ -26,8 +26,9 @@ import java.util.Set;
  * point for a double bottom is that middle peak, not the base's high, so that is its pivot. The second low must have
  * held for {@code doubleBottomMinRightSessions}, and a W the stock has already run more than {@code buyRangePct} past
  * is spent. A base that is not a W but whose right side came back near its high and then pulled back a little, in the
- * upper half of the base, is a <i>cup with handle</i>: its pivot is the handle's high ({@link #handleHigh}). Anything
- * else is a <i>base</i> (a cup without a handle, a saucer, one without a name), its pivot its high.
+ * upper half of the base on lighter volume, is a <i>cup with handle</i>: its pivot is the handle's high
+ * ({@link #handleHigh}). Anything else is a <i>base</i> (a cup without a handle, a saucer, one without a name), its
+ * pivot its high.
  *
  * <p><b>Breakouts</b> are a close through a base's pivot, from at or below it,
  * on volume at least {@code breakoutVolumeRatio} times the 50-day average.
@@ -151,7 +152,9 @@ public final class PriceActionAnalyzer {
      * high is the highest high after the cup's low (the first bar at it), at most {@code handleMaxBelowHighPct} under the
      * cup's high: the right side came back near it. The handle is the bars after that high, {@code handleMinSessions}
      * to {@code handleMaxSessions} of them, pulling back no more than {@code handleMaxDepthPct} and staying in the upper
-     * half of the cup. The whole base must be at least {@code cupMinSessions} long. A close over the handle's high makes
+     * half of the cup, on volume drying up: the handle's average daily volume at most {@code handleDryUpVolumeRatio}
+     * times the 50-day average up to its high (unchecked without 20 sessions of volume before it). The whole base must
+     * be at least {@code cupMinSessions} long. A close over the handle's high makes
      * that bar the highest, with no handle after it: from then on the base's pivot is the cup's high again, and the
      * breakout is remembered by the base that stood the day it happened.
      */
@@ -183,7 +186,21 @@ public final class PriceActionAnalyzer {
         boolean nearTheHigh = handleTop >= cupHigh * (1 - criteria.handleMaxBelowHighPct() / 100.0);
         boolean shallow = (handleTop - handleLow) / handleTop * 100.0 <= criteria.handleMaxDepthPct();
         boolean upperHalf = handleLow >= (cupHigh + low) / 2;
-        return nearTheHigh && shallow && upperHalf && handleTop <= cupHigh ? handleHigh : -1;
+        return nearTheHigh && shallow && upperHalf && handleTop <= cupHigh && dryingUp(bars, handleHigh, index)
+                ? handleHigh : -1;
+    }
+
+    /** Whether the handle, the bars after {@code handleHigh} before {@code index}, trades on lighter volume. */
+    private boolean dryingUp(List<DailyBar> bars, int handleHigh, int index) {
+        Double before = Bars.averageVolumeBefore(bars, handleHigh + 1, 50);
+        if (before == null || before == 0) {
+            return true;
+        }
+        double sum = 0;
+        for (int i = handleHigh + 1; i < index; i++) {
+            sum += bars.get(i).volume();
+        }
+        return sum / (index - 1 - handleHigh) <= criteria.handleDryUpVolumeRatio() * before;
     }
 
     private static PriceAction.Base base(List<DailyBar> bars, int index, int highIndex, double depth,

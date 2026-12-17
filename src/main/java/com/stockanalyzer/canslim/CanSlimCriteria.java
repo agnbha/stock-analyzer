@@ -43,6 +43,8 @@ package com.stockanalyzer.canslim;
  * @param handleMaxSessions       the longest handle; a longer pullback is read as part of the base
  * @param handleMaxDepthPct       how far the handle may pull back from its high (O'Neil: 8-12%)
  * @param handleMaxBelowHighPct   how far under the cup's high the handle's high may sit: the right side must come back near it
+ * @param handleDryUpVolumeRatio  volume dries up in the handle: its average daily volume at most this many times the
+ *                                50-day average up to the handle's high
  */
 public record CanSlimCriteria(
         double minQtrProfitGrowthPct,
@@ -79,7 +81,8 @@ public record CanSlimCriteria(
         int handleMinSessions,
         int handleMaxSessions,
         double handleMaxDepthPct,
-        double handleMaxBelowHighPct) {
+        double handleMaxBelowHighPct,
+        double handleDryUpVolumeRatio) {
 
     /** Sessions over which a climax run is measured: roughly three weeks. */
     public static final int CLIMAX_WINDOW = 15;
@@ -92,6 +95,6 @@ public record CanSlimCriteria(
                 8, 1.4, 25, 20, 25,
                 0.2, 4, 6,
                 15, 35, 10, 5, 40, 5,
-                35, 5, 25, 12, 10);
+                35, 5, 25, 12, 10, 1.0);
     }
 }
