@@ -826,6 +826,12 @@ Watchlist page at once; each of those pages links to it from its header, beside 
 - **The list**, on the right, newest first: each stock's CAN SLIM and Wedge Pop reading in their last scans (as on Setups,
   plus **Sell** for a sell signal), its RS rating, the close against each scan's pivot and the 10-, 20- and 50-day EMAs,
   and the day it went on. Click a symbol to chart it; click its ✅ to take it off.
+- **Gap alerts.** The market-day daemon sends a Mac notification when a stock on the Watchlist opens with a gap: its
+  opening price (the pre-open auction's) above the previous session's high, *gapped up*, or below its low, *gapped
+  down*, with how far it opened from the previous close and beyond that high or low. An open inside the previous day's
+  range is no gap. It checks from 09:16 (a minute after the open) once a minute to the close, so a stock ticked during
+  the day is checked too, once a day each; clicking the banner charts the stock on Setups. `watchlist.gap.alerts=false`
+  turns it off.
 
 *Where the list is kept.* Every dashboard reads `data/stock-analyzer.db` read-only (the datasource says
 `_pragma=query_only(1)`), so the list lives in a file of its own, `data/watchlist/watchlist.db`

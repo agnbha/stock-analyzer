@@ -30,7 +30,8 @@ import java.util.List;
  * top-3-so-far up to date, fires alerts, and reconciles against the
  * authoritative tape at the close. It follows the stocks any account holds at
  * the start (Groww's holdings reading with the fills since), and any stock
- * traded during the day; the configured list (symbols.txt) is for the evening batch.
+ * traded during the day; the configured list (symbols.txt) is for the evening batch. It also checks the Watchlist's
+ * stocks for a gap at the open ({@link com.stockanalyzer.watchlist.WatchlistGapAlerts}).
  *
  * <pre>
  *   (no args)      run for today
@@ -125,11 +126,16 @@ public final class MarketDayDaemon {
                         config.tradesLiveImportIntervalMinutes(), profile.primary() ? null : profile.name()));
             }
             com.stockanalyzer.marketwatch.LiveAdvanceDecline advanceDecline = context.liveAdvanceDecline();
+            com.stockanalyzer.watchlist.WatchlistGapAlerts gaps = context.watchlistGapAlerts(alertEngine);
             try {
                 importers.forEach(LiveFillImporter::start);
                 advanceDecline.start();
+                if (config.watchlistGapAlerts()) {
+                    gaps.start();
+                }
                 monitor.run(sessionDate);
             } finally {
+                gaps.close();
                 advanceDecline.close();
                 importers.forEach(LiveFillImporter::close);
             }

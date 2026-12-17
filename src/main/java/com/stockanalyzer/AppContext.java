@@ -622,6 +622,21 @@ public final class AppContext implements AutoCloseable {
      * Counts the whole market's advances and declines while the session is on, from Groww's last prices, for the
      * market-day daemon. The last-price calls have a limiter of their own: Groww meters live data apart from candles.
      */
+    /**
+     * The gap check for the Watchlist's stocks at the open, sending through {@code alerts} (the daemon's: the desktop,
+     * or the console on a dry run). A symbol is looked up on NSE first, then BSE.
+     */
+    public com.stockanalyzer.watchlist.WatchlistGapAlerts watchlistGapAlerts(AlertEngine alerts) {
+        com.stockanalyzer.watchlist.WatchlistFile file =
+                new com.stockanalyzer.watchlist.WatchlistFile(java.nio.file.Path.of(config.watchlistDbPath()));
+        SqliteDailyBarRepository bars = new SqliteDailyBarRepository(database);
+        return new com.stockanalyzer.watchlist.WatchlistGapAlerts(file::symbols,
+                symbol -> instrumentRepository.find(symbol, "NSE", config.segment())
+                        .or(() -> instrumentRepository.find(symbol, "BSE", config.segment())),
+                instrument -> bars.find(instrument.id()), candleDataClient(), alerts, tradingCalendar(), clock,
+                java.time.Clock.systemUTC());
+    }
+
     public com.stockanalyzer.marketwatch.LiveAdvanceDecline liveAdvanceDecline() {
         com.stockanalyzer.client.GrowwLastPriceClient lastPrices = new com.stockanalyzer.client.GrowwLastPriceClient(
                 httpClient, authenticator(), config.growwBaseUrl(), config.segment(),
