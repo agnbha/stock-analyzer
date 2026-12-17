@@ -148,7 +148,7 @@ pivot (`canslim.flat.base.*`, `canslim.double.bottom.*`, `canslim.cup.*`, `cansl
 |---|---|---|
 | **Flat base** | no deeper than 15%, at least five weeks long: a sideways base, usually after a breakout from a deeper one | the base's high |
 | **Double bottom** | a W, at least seven weeks long and deeper than a flat base: a first low, a middle peak that wins back at least 40% of the fall from the base's high, and a second low at least 10 sessions after the first, at or under it (the first no more than 5% above), which has held for at least 5 sessions | the **middle peak**, O'Neil's buy point for the pattern |
-| **Cup with handle** | not a W, at least seven weeks long (handle included) and deeper than a flat base: the right side comes back to within 10% of the cup's high, then a handle pulls back for 5 to 25 sessions, no more than 12%, staying in the upper half of the cup | the **handle's high**, O'Neil's buy point for the pattern |
+| **Cup with handle** | not a W, at least seven weeks long (handle included) and deeper than a flat base: the right side comes back to within 10% of the cup's high, then a handle pulls back for 5 to 25 sessions, no more than 12%, staying in the upper half of the cup, on volume drying up (its average daily volume no more than the 50-day average up to its high) | the **handle's high**, O'Neil's buy point for the pattern |
 | **Base** | any other base the rules accept: a cup without a handle, a saucer, one without a name | the base's high |
 
 O'Neil's double bottom's buy point is the middle peak of the W, under the base's
@@ -161,9 +161,10 @@ highest high after the cup's low, followed by the handle's pullback. A close
 through it makes that bar the highest, with no handle after it, so from the next
 session the base reads as a plain base at the cup's high again; the breakout is
 judged by the base that stood on its day, as always. A double bottom is looked
-for first, so a W keeps its middle peak until it is spent. O'Neil also asks for
-the handle to drift down on light volume and to hold above the 10-week average;
-neither is checked. The signal's
+for first, so a W keeps its middle peak until it is spent. A handle on heavy
+volume is no handle (`canslim.handle.dry.up.volume.ratio`; a stock with under 20
+sessions of volume before it is not checked). O'Neil also asks for the handle to
+hold above the 10-week average; that is not checked. The signal's
 reason names the pattern, and the buy and setup lists on the dashboard have a
 **Base** column. The box drawn for a base runs from its high, with the high its top,
 whatever its shape; a double bottom's pivot line sits at its middle peak, a cup
