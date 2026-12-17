@@ -804,11 +804,13 @@ and one chart to look at a stock with both.
   return it ranks by, the close against the 50- and 200-day EMAs, and each scan's reading. The scan keeps every rating
   in `stock_rs` and the Wedge Pop scan every stock's EMAs in `stock_ema`, both replaced each evening. Until the first
   CAN SLIM scan after the page was added, the table lists only the stocks the scan scored in full.
-  Its last four columns measure momentum, each the exact ratio, unrounded: **MDT** is the last close over the average
+  Its last five columns measure momentum, each the exact ratio, unrounded: **MDT** is the last close over the average
   close of the six months (126 sessions) up to it, and **MDT30**, **MDT60** and **MDT90** the same ratio a month (21
-  sessions), two months and three months earlier, so MDT90 rising to MDT is momentum building. They come from
+  sessions), two months and three months earlier, so MDT90 rising to MDT is momentum building. **TI90** is the average
+  close of the last 7 sessions over that of the last three months (63 sessions). They come from
   `daily_bar` when the page loads. Prices there are not adjusted for splits and bonuses, so a ratio whose six months
-  hold a close under 0.65 or over 1.5 times the one before is left blank, as is one without six months of closes.
+  hold a close under 0.65 or over 1.5 times the one before is left blank (for TI90, its three months), as is one
+  without six months of closes (three for TI90).
 - **Click a symbol** in either table to chart it at the top, keeping the overlays, the margin, Daily or Weekly and the
   time range.
 - **Watch**, the first column of both tables (and of the lists on CAN SLIM and Wedge Pop), puts a stock on the Watchlist
