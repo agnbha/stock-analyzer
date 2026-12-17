@@ -12,7 +12,7 @@
   "graphTooltip": 0,
   "schemaVersion": 39,
   "time": {
-    "from": "now-2y",
+    "from": "now-6M",
     "to": "now"
   },
   "refresh": "",
@@ -3290,6 +3290,40 @@
             "time"
           ]
         }
+      }
+    ]
+  },
+  "timepicker": {
+    "quick_ranges": [
+      {
+        "display": "Last 7 days",
+        "from": "now-7d",
+        "to": "now"
+      },
+      {
+        "display": "Last 30 days",
+        "from": "now-30d",
+        "to": "now"
+      },
+      {
+        "display": "Last 3 months",
+        "from": "now-3M",
+        "to": "now"
+      },
+      {
+        "display": "Last 6 months",
+        "from": "now-6M",
+        "to": "now"
+      },
+      {
+        "display": "Last 1 year",
+        "from": "now-1y",
+        "to": "now"
+      },
+      {
+        "display": "Last 2 years",
+        "from": "now-2y",
+        "to": "now"
       }
     ]
   }
