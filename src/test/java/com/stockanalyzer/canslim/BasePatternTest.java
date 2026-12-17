@@ -12,7 +12,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The shape of a base: a flat base, a double bottom (a W, its pivot the middle peak), or any other base. The bars are
+ * The shape of a base: a flat base, a double bottom (a W, its pivot the middle peak), a cup with handle (its pivot the
+ * handle's high), or any other base. The bars are
  * invented: each opens at the previous close, so a bar's high and low are its open and close.
  */
 class BasePatternTest {
@@ -26,6 +27,20 @@ class BasePatternTest {
      */
     private static TestBars w(double middle, double secondLow) {
         return TestBars.from(100).trend(200, 70).trend(150, 15).trend(middle, 10).trend(secondLow, 12).trend(178, 10);
+    }
+
+    /**
+     * A run-up to 200 (bar 70), down to {@code low} (bar 90), back up to {@code right} (bar 110), then a handle down to
+     * {@code handleLow} over {@code handleBars} bars and a step up to {@code last}.
+     */
+    private static TestBars cup(double low, double right, double handleLow, int handleBars, double last) {
+        return TestBars.from(100).trend(200, 70).trend(low, 20).trend(right, 20).trend(handleLow, handleBars)
+                .add(last, 1000);
+    }
+
+    /** A 25%-deep cup back to 190, then a handle down to 178 over six bars and up to 182: a cup with handle. */
+    private static TestBars cupWithHandle() {
+        return cup(150, 190, 178, 6, 182);
     }
 
     private static LocalDate day(int index) {
@@ -98,16 +113,73 @@ class BasePatternTest {
     }
 
     @Test
-    @DisplayName("a W the stock ran more than the buy range past is spent: the base's high is the pivot again")
+    @DisplayName("a W the stock ran more than the buy range past is spent: the base's high is the pivot again, or a handle's high once it has one")
     void spentW() {
-        PriceAction.Base base = analyzer.analyze(w(185, 147).trend(196, 4).trend(180, 6).build()).base();
+        PriceAction.Base base = analyzer.analyze(w(185, 147).trend(196, 4).trend(188, 3).build()).base();
 
         assertEquals(PriceAction.Pattern.BASE, base.pattern());
         assertEquals(200.0, base.pivot(), 1e-9);
+
+        PriceAction.Base withHandle = analyzer.analyze(w(185, 147).trend(196, 4).trend(180, 6).build()).base();
+        assertEquals(PriceAction.Pattern.CUP_WITH_HANDLE, withHandle.pattern(),
+                "a week's pullback after the run back to 196 is a handle: its high is the pivot");
+        assertEquals(196.0, withHandle.pivot(), 1e-9);
     }
 
     @Test
-    @DisplayName("the signal names the pattern, and a double bottom says where its pivot comes from")
+    @DisplayName("a cup whose right side came back near its high, then pulled back a little, has its pivot at the handle's high")
+    void handleHighIsThePivot() {
+        PriceAction.Base base = analyzer.analyze(cupWithHandle().build()).base();
+
+        assertEquals(PriceAction.Pattern.CUP_WITH_HANDLE, base.pattern());
+        assertEquals(190.0, base.pivot(), 1e-9, "the handle's high");
+        assertEquals(day(110), base.pivotDate());
+        assertEquals(200.0, base.high(), 1e-9, "the base still starts at the cup's high");
+        assertEquals(day(70), base.highDate());
+        assertEquals(47, base.sessions(), "measured from the cup's high");
+        assertEquals(25.0, base.depthPct(), 0.01, "the cup's depth");
+        assertEquals(Bars.pctChange(190, 182), base.pctFromPivot(), 1e-9, "the close against the handle's high");
+    }
+
+    @Test
+    @DisplayName("a close through the handle's high on volume is the breakout, and the box carries the handle's high")
+    void breakoutThroughTheHandle() {
+        PriceAction pa = analyzer.analyze(cupWithHandle().add(193, 3000).build());
+
+        assertNotNull(pa.breakout());
+        assertEquals(190.0, pa.breakout().pivot(), 1e-9);
+        assertEquals(PriceAction.Pattern.CUP_WITH_HANDLE, pa.breakout().pattern());
+        assertEquals(0, pa.breakout().sessionsAgo());
+
+        BaseMark box = analyzer.basesIn(cupWithHandle().add(193, 3000).build()).stream()
+                .filter(m -> m.kind() == BaseMark.Kind.BREAKOUT).findFirst().orElseThrow();
+        assertEquals(day(70), box.pivotDate());
+        assertEquals(200.0, box.pivot(), 1e-9, "the box's top is the cup's high");
+        assertEquals(190.0, box.buyPoint(), 1e-9);
+        assertEquals(PriceAction.Pattern.CUP_WITH_HANDLE, box.pattern());
+    }
+
+    @Test
+    @DisplayName("no handle: a right side too far under the high, a handle too deep, too low in the cup, too short or too long, or a cup too short")
+    void noHandle() {
+        assertNoHandle(cup(150, 178, 172, 6, 174), "the right side came back to 11% under the high, more than 10%");
+        assertNoHandle(cup(135, 195, 170, 6, 172), "the handle pulled back 12.8%, more than 12%");
+        assertNoHandle(cup(140, 182, 167, 6, 169), "the handle fell under the cup's midpoint, 170");
+        assertNoHandle(cup(150, 190, 182, 3, 184), "a handle of four sessions, under five");
+        assertNoHandle(TestBars.from(100).trend(200, 70).trend(150, 20).trend(190, 20).range(180, 188, 30)
+                .add(184, 1000), "a pullback of 30 sessions is part of the base, not a handle");
+        assertNoHandle(TestBars.from(100).trend(200, 70).trend(160, 10).trend(192, 12).trend(184, 6)
+                .add(186, 1000), "a cup of 29 sessions, under seven weeks");
+    }
+
+    private void assertNoHandle(TestBars bars, String why) {
+        PriceAction.Base base = analyzer.analyze(bars.build()).base();
+        assertEquals(PriceAction.Pattern.BASE, base.pattern(), why);
+        assertEquals(200.0, base.pivot(), 1e-9, "the pivot is the cup's high: " + why);
+    }
+
+    @Test
+    @DisplayName("the signal names the pattern, and a double bottom or a cup with handle says where its pivot comes from")
     void reasonsNameThePattern() {
         ScreenedStock grower = new ScreenedStock("GROW", "Grower", Map.of(
                 ScreenerRatios.QTR_PROFIT_GROWTH, 60.0, ScreenerRatios.QTR_SALES_GROWTH, 35.0,
@@ -132,5 +204,12 @@ class BasePatternTest {
                 analyzer.analyze(TestBars.from(100).trend(150, 70).range(138, 146, 38).add(144, 1000).build()),
                 90, uptrend, null);
         assertTrue(flat.reason().contains("-session flat base "), flat.reason());
+
+        CanSlimScore handle = evaluator.evaluate("GROW", CanSlimScore.Source.SCREENER, grower,
+                analyzer.analyze(cupWithHandle().build()), 90, uptrend, null);
+        assertEquals(CanSlimSignal.WATCH_SETUP, handle.signal(), handle.reason());
+        assertTrue(handle.reason().contains("cup with handle"), handle.reason());
+        assertTrue(handle.reason().contains("the pivot is the handle's high on " + day(110) + "; the cup's high is 200.00"),
+                handle.reason());
     }
 }

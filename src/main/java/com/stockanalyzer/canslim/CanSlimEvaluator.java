@@ -214,7 +214,7 @@ public final class CanSlimEvaluator {
                     : String.format(Locale.ROOT, "%.1f%% under the pivot %.2f", -base.pctFromPivot(), base.pivot());
             return new Decision(CanSlimSignal.WATCH_SETUP, String.format(Locale.ROOT,
                     "%s, in a %d-session %s %.1f%% deep%s%s; a close above %.2f on %.1fx volume is the breakout",
-                    position, base.sessions(), base.pattern().label(), base.depthPct(), middlePeak(base), volume,
+                    position, base.sessions(), base.pattern().label(), base.depthPct(), pivotSource(base), volume,
                     base.pivot(), criteria.breakoutVolumeRatio()));
         }
         if (base != null && base.pctFromPivot() < -criteria.watchWithinPct()) {
@@ -222,16 +222,21 @@ public final class CanSlimEvaluator {
                     "pulled back %.1f%% under the pivot %.2f, within a %d-session %s %.1f%% deep%s%s; "
                             + "within %.0f%% of the pivot it is a setup, and a close above it on %.1fx volume the breakout",
                     -base.pctFromPivot(), base.pivot(), base.sessions(), base.pattern().label(), base.depthPct(),
-                    middlePeak(base), volume,
+                    pivotSource(base), volume,
                     criteria.watchWithinPct(), criteria.breakoutVolumeRatio()));
         }
         return null;
     }
 
-    /** For a double bottom, where its pivot comes from: the middle peak, under the base's high. */
-    private static String middlePeak(PriceAction.Base base) {
-        return base.pattern() != PriceAction.Pattern.DOUBLE_BOTTOM ? "" : String.format(Locale.ROOT,
-                " (the pivot is the W's middle peak on %s, under the base's high %.2f)", base.pivotDate(), base.high());
+    /** For a double bottom or a cup with handle, where its pivot comes from: under the base's high. */
+    private static String pivotSource(PriceAction.Base base) {
+        return switch (base.pattern()) {
+            case DOUBLE_BOTTOM -> String.format(Locale.ROOT,
+                    " (the pivot is the W's middle peak on %s, under the base's high %.2f)", base.pivotDate(), base.high());
+            case CUP_WITH_HANDLE -> String.format(Locale.ROOT,
+                    " (the pivot is the handle's high on %s; the cup's high is %.2f)", base.pivotDate(), base.high());
+            default -> "";
+        };
     }
 
     private static Double sum(Double a, Double b) {

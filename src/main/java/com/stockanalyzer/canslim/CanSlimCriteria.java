@@ -38,6 +38,11 @@ package com.stockanalyzer.canslim;
  * @param doubleBottomMaxLowGapPct how far above the second low the first may sit: the second undercuts it, or nearly
  * @param doubleBottomMinRecoveryPct how much of the fall from the base's high to the first low the middle peak wins back
  * @param doubleBottomMinRightSessions how long the second low must have held: before that, the stock may still be falling
+ * @param cupMinSessions          the shortest cup read as a cup with handle, handle included (seven weeks)
+ * @param handleMinSessions       the shortest handle: the pullback after the cup's right side (a week)
+ * @param handleMaxSessions       the longest handle; a longer pullback is read as part of the base
+ * @param handleMaxDepthPct       how far the handle may pull back from its high (O'Neil: 8-12%)
+ * @param handleMaxBelowHighPct   how far under the cup's high the handle's high may sit: the right side must come back near it
  */
 public record CanSlimCriteria(
         double minQtrProfitGrowthPct,
@@ -69,7 +74,12 @@ public record CanSlimCriteria(
         int doubleBottomMinLegSessions,
         double doubleBottomMaxLowGapPct,
         double doubleBottomMinRecoveryPct,
-        int doubleBottomMinRightSessions) {
+        int doubleBottomMinRightSessions,
+        int cupMinSessions,
+        int handleMinSessions,
+        int handleMaxSessions,
+        double handleMaxDepthPct,
+        double handleMaxBelowHighPct) {
 
     /** Sessions over which a climax run is measured: roughly three weeks. */
     public static final int CLIMAX_WINDOW = 15;
@@ -81,6 +91,7 @@ public record CanSlimCriteria(
                 25, 325, 35, 20, 1.4, 5, 5, 5, 60,
                 8, 1.4, 25, 20, 25,
                 0.2, 4, 6,
-                15, 35, 10, 5, 40, 5);
+                15, 35, 10, 5, 40, 5,
+                35, 5, 25, 12, 10);
     }
 }
