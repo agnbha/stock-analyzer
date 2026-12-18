@@ -298,6 +298,130 @@ class MarketWatchDashboardTest {
     }
 
     @Test
+    @DisplayName("Last 3 months, 6 months and 1 year read the evening's stored counts; any other range works them out")
+    void storedWindowsAreRead() throws IOException {
+        List<LocalDate> days = sessions(LocalDate.of(2025, 6, 2), 300);
+        LocalDate last = days.getLast();
+        List<DailyBar> old = new ArrayList<>();
+        List<DailyBar> young = new ArrayList<>();
+        for (int i = 0; i < days.size(); i++) {
+            old.add(bar(days.get(i), i == 100 ? 120 : i == days.size() - 1 ? 110 : 101, 99));
+            if (i >= days.size() - 85) {
+                young.add(bar(days.get(i), 50 + i, 40 + i));
+            }
+        }
+        store("OLD", old);
+        store("YOUNG", young);
+        members.replace("NIFTY TEST", 0, List.of("OLD"), "NSE", "test", 1);
+        counted();
+        LocalDate from = last.minusDays(91);
+        Function<String, List<Integer>> chart = scope -> {
+            try {
+                Map<String, Object> row = rows(sql(3, "", from, scope, 91)).getLast();
+                return List.of(intOrNull(row.get("New highs")), intOrNull(row.get("New lows")),
+                        intOrNull(row.get("Stocks counted")));
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        };
+        List<Integer> worked = chart.apply("'Whole Market'");
+
+        assertTrue(members.rebuildHighsLows("CASH", 1_795_000_000L) > 0);
+        assertEquals(worked, chart.apply("'Whole Market'"), "the stored counts are the ones worked out");
+        assertEquals(List.of(2, 0, 2), worked);
+        assertEquals(List.of(1, 0, 1), chart.apply("'NIFTY TEST'"));
+
+        database.inTransaction(connection -> {
+            try (Statement statement = connection.createStatement()) {
+                statement.execute("UPDATE high_low_session SET new_highs = new_highs + 40 WHERE months = 3");
+            }
+        });
+        assertEquals(List.of(42, 0, 2), chart.apply("'Whole Market'"), "read from the stored rows");
+        assertEquals(List.of(42, 41), rows(sql(2, "", from, "'Whole Market'", 91)).stream()
+                .map(row -> intOrNull(row.get("New highs"))).toList(), "the table too, the index's as well");
+        Map<String, Object> month = rows(sql(3, "", last.minusDays(30), "'Whole Market'", 30)).getLast();
+        assertEquals(Arrays.asList(2, 0, 2), Arrays.asList(intOrNull(month.get("New highs")),
+                intOrNull(month.get("New lows")), intOrNull(month.get("Stocks counted"))),
+                "30 days is no stored window: worked out from the bars");
+
+        List<Map<String, Object>> list = rows(sql(4, "", from, "'Whole Market'", 91));
+        assertEquals(List.of(Arrays.asList("OLD", "High", 110.0, 101.0), Arrays.asList("YOUNG", "High",
+                        (double) (50 + days.size() - 1), (double) (50 + days.size() - 2))),
+                list.stream().map(row -> Arrays.asList(row.get("Symbol"), row.get("New"), row.get("Day's high"),
+                        row.get("Previous high"))).toList(), "the list from the stored stocks");
+        database.inTransaction(connection -> {
+            try (Statement statement = connection.createStatement()) {
+                statement.execute("DELETE FROM high_low_stock WHERE months = 3");
+            }
+        });
+        assertEquals(List.of(), rows(sql(4, "", from, "'Whole Market'", 91)), "read from the stored rows");
+
+        database.inTransaction(connection -> {
+            try (Statement statement = connection.createStatement()) {
+                statement.execute("DELETE FROM high_low_session");
+            }
+        });
+        assertEquals(List.of(2, 0, 2), chart.apply("'Whole Market'"), "nothing stored yet: worked out from the bars");
+    }
+
+    @Test
+    @DisplayName("the stored counts match a brute-force count over calendar months, for the whole market and an index")
+    void storedMatchABruteForceCount() {
+        Random random = new Random(5);
+        List<LocalDate> days = sessions(LocalDate.of(2024, 9, 2), 420);
+        Map<String, List<DailyBar>> stocks = new TreeMap<>();
+        for (int s = 0; s < 8; s++) {
+            int listedAt = s < 6 ? 0 : 120 * (s - 5);
+            double price = 100;
+            List<DailyBar> bars = new ArrayList<>();
+            for (int i = listedAt; i < days.size(); i++) {
+                price *= 1 + (random.nextDouble() - 0.5) * 0.06;
+                bars.add(bar(days.get(i), Math.round(price * 1.01 * 100) / 100.0, Math.round(price * 0.99 * 100) / 100.0));
+            }
+            stocks.put("R" + s, bars);
+            store("R" + s, bars);
+        }
+        members.replace("NIFTY TEST", 0, List.of("R1", "R3", "R6"), "NSE", "test", 1);
+
+        members.rebuildHighsLows("CASH", 1_795_000_000L);
+
+        for (int months : List.of(3, 6, 12)) {
+            for (String scope : List.of("Whole Market", "NIFTY TEST")) {
+                List<String> expected = new ArrayList<>();
+                for (LocalDate day : days) {
+                    int highs = 0;
+                    int lows = 0;
+                    int counted = 0;
+                    for (Map.Entry<String, List<DailyBar>> stock : stocks.entrySet()) {
+                        if (scope.equals("NIFTY TEST") && !List.of("R1", "R3", "R6").contains(stock.getKey())) {
+                            continue;
+                        }
+                        List<DailyBar> bars = stock.getValue();
+                        LocalDate start = day.minusMonths(months);
+                        DailyBar today = bars.stream().filter(b -> b.date().equals(day)).findFirst().orElse(null);
+                        if (today == null || bars.getFirst().date().isAfter(start)) {
+                            continue;
+                        }
+                        counted++;
+                        List<DailyBar> window = bars.stream()
+                                .filter(b -> !b.date().isBefore(start) && b.date().isBefore(day)).toList();
+                        highs += today.high() > window.stream().mapToDouble(DailyBar::high).max().orElseThrow() ? 1 : 0;
+                        lows += today.low() < window.stream().mapToDouble(DailyBar::low).min().orElseThrow() ? 1 : 0;
+                    }
+                    if (counted > 0) {
+                        expected.add(day + " " + highs + " " + lows + " " + counted);
+                    }
+                }
+                List<String> stored = rows("SELECT session_date || ' ' || new_highs || ' ' || new_lows || ' ' || counted "
+                        + "AS line FROM high_low_session WHERE scope = '" + scope + "' AND months = " + months
+                        + " ORDER BY session_date").stream().map(row -> row.get("line").toString()).toList();
+                assertEquals(expected, stored, scope + " over " + months + " months");
+                assertFalse(stored.isEmpty());
+            }
+        }
+    }
+
+    @Test
     @DisplayName("advances and declines: each session's stocks above and below their own previous close")
     void advancesAndDeclines() throws IOException {
         List<LocalDate> days = sessions(LocalDate.of(2026, 11, 2), 3);

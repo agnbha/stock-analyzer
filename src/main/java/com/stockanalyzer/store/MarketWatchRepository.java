@@ -54,6 +54,13 @@ public interface MarketWatchRepository {
     int rebuildSessions(String segment, long nowEpoch);
 
     /**
+     * Works out the new highs and lows again over each of the stored windows ({@code NewHighsLows.WINDOW_MONTHS}), for
+     * every session, for the whole market and each index's members (a stock in two indices counted in each), and the
+     * stocks that made one on the latest session. Returns the rows written for the sessions.
+     */
+    int rebuildHighsLows(String segment, long nowEpoch);
+
+    /**
      * Each stock's close on the market's last session before {@code session} (the latest day any stock has a daily bar
      * for, before it), by exchange and symbol joined by an underscore ({@code NSE_RELIANCE}). A stock with no bar that
      * day is left out.

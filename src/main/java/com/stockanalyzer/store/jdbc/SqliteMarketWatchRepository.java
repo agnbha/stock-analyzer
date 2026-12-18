@@ -1,5 +1,6 @@
 package com.stockanalyzer.store.jdbc;
 
+import com.stockanalyzer.marketwatch.NewHighsLows;
 import com.stockanalyzer.store.Database;
 import com.stockanalyzer.store.MarketWatchRepository;
 
@@ -8,13 +9,18 @@ import java.sql.ResultSet;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 
 public final class SqliteMarketWatchRepository implements MarketWatchRepository {
+
+    /** The scope the whole market's rows are stored under, as the page's Charts show box names it. */
+    static final String WHOLE_MARKET = "Whole Market";
 
     private final Database database;
 
@@ -443,6 +449,147 @@ public final class SqliteMarketWatchRepository implements MarketWatchRepository 
             }
         });
         return written[0];
+    }
+
+    @Override
+    public int rebuildHighsLows(String segment, long nowEpoch) {
+        Map<Long, List<String>> indices = database.read(connection -> {
+            Map<Long, List<String>> found = new HashMap<>();
+            try (PreparedStatement statement = connection.prepareStatement("""
+                    SELECT DISTINCT i.id, m.index_name
+                    FROM index_member m
+                    JOIN instrument i ON i.symbol = m.symbol AND i.exchange = m.exchange AND i.segment = ?""")) {
+                statement.setString(1, segment);
+                try (ResultSet rs = statement.executeQuery()) {
+                    while (rs.next()) {
+                        found.computeIfAbsent(rs.getLong(1), id -> new ArrayList<>()).add(rs.getString(2));
+                    }
+                }
+            }
+            return found;
+        });
+        // scope -> months -> session -> {highs, lows, counted}
+        Map<String, Map<Integer, Map<LocalDate, int[]>>> counts = new TreeMap<>();
+        Map<Integer, List<Object[]>> latestMarks = new TreeMap<>();
+        database.read(connection -> {
+            LocalDate last = null;
+            Map<Long, Map<Integer, NewHighsLows.Mark>> lastMarks = new HashMap<>();
+            try (PreparedStatement statement = connection.prepareStatement("""
+                    SELECT b.instrument_id, b.session_date, b.high, b.low
+                    FROM daily_bar b
+                    JOIN instrument i ON i.id = b.instrument_id AND i.segment = ?
+                    ORDER BY b.instrument_id, b.session_date""")) {
+                statement.setString(1, segment);
+                try (ResultSet rs = statement.executeQuery()) {
+                    long stock = -1;
+                    List<NewHighsLows.Bar> bars = new ArrayList<>();
+                    boolean more = rs.next();
+                    while (more) {
+                        long id = rs.getLong(1);
+                        if (id != stock && !bars.isEmpty()) {
+                            count(stock, bars, indices, counts, lastMarks);
+                            bars = new ArrayList<>();
+                        }
+                        stock = id;
+                        LocalDate day = LocalDate.parse(rs.getString(2));
+                        last = last == null || day.isAfter(last) ? day : last;
+                        bars.add(new NewHighsLows.Bar(day, rs.getObject(3, Double.class),
+                                rs.getObject(4, Double.class)));
+                        more = rs.next();
+                    }
+                    if (!bars.isEmpty()) {
+                        count(stock, bars, indices, counts, lastMarks);
+                    }
+                }
+            }
+            for (Map.Entry<Long, Map<Integer, NewHighsLows.Mark>> stock : lastMarks.entrySet()) {
+                for (Map.Entry<Integer, NewHighsLows.Mark> window : stock.getValue().entrySet()) {
+                    NewHighsLows.Mark mark = window.getValue();
+                    if (mark.date().equals(last) && (mark.newHigh() || mark.newLow())) {
+                        latestMarks.computeIfAbsent(window.getKey(), m -> new ArrayList<>())
+                                .add(new Object[]{stock.getKey(), mark});
+                    }
+                }
+            }
+            return last;
+        });
+        int[] written = {0};
+        database.inTransaction(connection -> {
+            for (String table : List.of("high_low_session", "high_low_stock")) {
+                try (PreparedStatement delete = connection.prepareStatement("DELETE FROM " + table)) {
+                    delete.executeUpdate();
+                }
+            }
+            try (PreparedStatement insert = connection.prepareStatement("""
+                    INSERT INTO high_low_session (scope, months, session_date, new_highs, new_lows, counted, computed_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)""")) {
+                for (var scope : counts.entrySet()) {
+                    for (var window : scope.getValue().entrySet()) {
+                        for (var day : window.getValue().entrySet()) {
+                            insert.setString(1, scope.getKey());
+                            insert.setInt(2, window.getKey());
+                            insert.setString(3, day.getKey().toString());
+                            insert.setInt(4, day.getValue()[0]);
+                            insert.setInt(5, day.getValue()[1]);
+                            insert.setInt(6, day.getValue()[2]);
+                            insert.setLong(7, nowEpoch);
+                            insert.addBatch();
+                            written[0]++;
+                        }
+                    }
+                }
+                insert.executeBatch();
+            }
+            try (PreparedStatement insert = connection.prepareStatement("""
+                    INSERT INTO high_low_stock (months, instrument_id, session_date, new_high, new_low, high, low,
+                                                window_high, window_low, computed_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")) {
+                for (var window : latestMarks.entrySet()) {
+                    for (Object[] row : window.getValue()) {
+                        NewHighsLows.Mark mark = (NewHighsLows.Mark) row[1];
+                        insert.setInt(1, window.getKey());
+                        insert.setLong(2, (Long) row[0]);
+                        insert.setString(3, mark.date().toString());
+                        insert.setInt(4, mark.newHigh() ? 1 : 0);
+                        insert.setInt(5, mark.newLow() ? 1 : 0);
+                        insert.setObject(6, mark.high());
+                        insert.setObject(7, mark.low());
+                        insert.setObject(8, mark.windowHigh());
+                        insert.setObject(9, mark.windowLow());
+                        insert.setLong(10, nowEpoch);
+                        insert.addBatch();
+                    }
+                }
+                insert.executeBatch();
+            }
+        });
+        return written[0];
+    }
+
+    /** Adds one stock's days to the whole market's counts and its indices', and keeps its last day's marks. */
+    private static void count(long stock, List<NewHighsLows.Bar> bars, Map<Long, List<String>> indices,
+                              Map<String, Map<Integer, Map<LocalDate, int[]>>> counts,
+                              Map<Long, Map<Integer, NewHighsLows.Mark>> lastMarks) {
+        List<String> scopes = new ArrayList<>();
+        scopes.add(WHOLE_MARKET);
+        scopes.addAll(indices.getOrDefault(stock, List.of()));
+        for (int months : NewHighsLows.WINDOW_MONTHS) {
+            List<NewHighsLows.Mark> marks = NewHighsLows.marks(bars, months);
+            if (marks.isEmpty()) {
+                continue;
+            }
+            for (String scope : scopes) {
+                Map<LocalDate, int[]> days = counts.computeIfAbsent(scope, s -> new TreeMap<>())
+                        .computeIfAbsent(months, m -> new TreeMap<>());
+                for (NewHighsLows.Mark mark : marks) {
+                    int[] day = days.computeIfAbsent(mark.date(), d -> new int[3]);
+                    day[0] += mark.newHigh() ? 1 : 0;
+                    day[1] += mark.newLow() ? 1 : 0;
+                    day[2]++;
+                }
+            }
+            lastMarks.computeIfAbsent(stock, s -> new HashMap<>()).put(months, marks.getLast());
+        }
     }
 
     @Override
