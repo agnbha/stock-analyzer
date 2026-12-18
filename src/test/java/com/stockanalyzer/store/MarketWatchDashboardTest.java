@@ -679,7 +679,7 @@ class MarketWatchDashboardTest {
         JsonNode root = dashboard("10-market-watch.json");
         Map<String, JsonNode> boxes = new LinkedHashMap<>();
         root.path("templating").path("list").forEach(v -> boxes.put(v.path("name").asText(), v));
-        assertEquals(List.of("index", "scope", "moves_range", "moves_filter", "moves_by", "moves_pick",
+        assertEquals(List.of("scope", "moves_range", "moves_filter", "moves_by", "moves_pick",
                         "range_look_1", "range_look_5", "range_look_20", "range_look_60", "range_look_0",
                         "move_look_up2", "move_look_down2", "move_look_up5", "move_look_down5", "move_look_up",
                         "move_look_down", "by_look_sector", "by_look_industry", "live_span", "live_shift"),
@@ -739,7 +739,7 @@ class MarketWatchDashboardTest {
 
                 assertTrue(button.find(), pair);
                 labels.add(button.group(3));
-                List<String> query = new ArrayList<>(List.of("${index:queryparam}"));
+                List<String> query = new ArrayList<>(List.of("${scope:queryparam}"));
                 for (String choice : options.keySet()) {
                     query.add(choice.equals(name) ? "var-" + name + "=" + value : "${" + choice + ":queryparam}");
                 }
@@ -748,7 +748,7 @@ class MarketWatchDashboardTest {
                 }
                 query.add("${__url_time_range}");
                 assertEquals("/d/" + root.path("uid").asText() + "/market-watch?" + String.join("&", query),
-                        button.group(1), pair + ": this page, its own choice, the others, the index and the time kept");
+                        button.group(1), pair + ": this page, its own choice, the others, the Charts show pick and the time kept");
                 assertTrue(button.group(2).endsWith("${" + look + "}"), pair + ": its look last: " + button.group(2));
                 for (String declaration : button.group(2).replaceAll("\\$\\{\\w+}", "").split(";")) {
                     if (!declaration.isBlank()) {
@@ -759,7 +759,7 @@ class MarketWatchDashboardTest {
             }
         }
         assertTrue(button.find(), "Show all");
-        assertEquals("/d/" + root.path("uid").asText() + "/market-watch?${index:queryparam}&${moves_range:queryparam}"
+        assertEquals("/d/" + root.path("uid").asText() + "/market-watch?${scope:queryparam}&${moves_range:queryparam}"
                 + "&${moves_filter:queryparam}&${moves_by:queryparam}&${__url_time_range}", button.group(1),
                 "Show all: the choices, the index and the time kept, the picked slices dropped");
         labels.add(button.group(3));
@@ -1045,16 +1045,19 @@ class MarketWatchDashboardTest {
     }
 
     @Test
-    @DisplayName("the index picker lists the indices in the settings' order; CAN SLIM and Stock Trend link here")
+    @DisplayName("no Index box: the Charts show box lists the whole market, then the indices in the settings' order; "
+            + "CAN SLIM and Stock Trend link here")
     void pickerAndLinks() throws IOException {
         members.replace("NIFTY SMALLCAP 250", 2, List.of("A"), "NSE", "test", 1);
         members.replace("NIFTY 50", 0, List.of("B"), "NSE", "test", 1);
         members.replace("SENSEX", 1, List.of("B"), "NSE", "settings", 1);
         JsonNode root = dashboard("10-market-watch.json");
         JsonNode variable = root.path("templating").path("list").get(0);
-        assertEquals("index", variable.path("name").asText());
-        assertEquals(List.of("NIFTY 50", "SENSEX", "NIFTY SMALLCAP 250"),
-                rows(variable.path("query").asText()).stream().map(row -> row.get("index_name")).toList());
+        assertEquals("scope", variable.path("name").asText());
+        assertEquals(List.of("Whole Market", "NIFTY 50", "SENSEX", "NIFTY SMALLCAP 250"),
+                rows(variable.path("query").asText()).stream().map(row -> row.get("name")).toList());
+        assertFalse(Files.readString(DASHBOARDS.resolve("10-market-watch.json")).contains("${index"),
+                "no link or query still reads the Index box");
         List<JsonNode> panels = StreamSupport.stream(root.path("panels").spliterator(), false).toList();
         assertTrue(panels.stream().noneMatch(p -> p.has("repeat")), "no row repeated for each index: no RSI charts");
         assertEquals(List.of(3, 10, 11, 13, 12, 14, 21, 4), panels.subList(panels.size() - 8, panels.size()).stream()
