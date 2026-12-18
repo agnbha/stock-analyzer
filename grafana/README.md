@@ -657,14 +657,15 @@ or one of each, with the share of stocks above each). Under it, side by side, th
 and the share above each average as lines. A session is drawn for an average once half the stocks with a bar that day
 have that many sessions behind them.
 
-*Then net new highs*: a session's new 52-week highs less its new 52-week lows. A new high is a day's high above every
-high of the 52 weeks (364 days) before it, a new low a low below every low of them; a stock counts only once a year of
-its daily bars lies behind the day, so a stock listed within the year is left out rather than making a new high every
-day. Net new highs above zero three sessions in a row is a **positive bias**, shaded green from the third of them for as
+*Then net new highs*: a session's new highs less its new lows. A new high is a day's high above every high of the
+**time range picked** at the top of the page before it, a new low a low below every low of it: *Last 3 months* compares
+each day with the 3 months before it, *Last 1 year* with the year before it (TradingView's 52-week highs), and a range
+typed in or zoomed to on the chart sets its own window (its length in days, rounded). A stock counts only once that much
+of its daily bars lies behind the day, so a stock listed since is left out rather than making a new high every day. Net new highs above zero three sessions in a row is a **positive bias**, shaded green from the third of them for as
 long as the run lasts; below zero three in a row a **negative bias**, shaded red. A day with as many highs as lows ends a
 run, and a day is marked as it is confirmed, so none changes colour later. The definitions are those of the *NSE Net
 New Highs* indicator on TradingView. A table gives the latest session for the **Whole Market** first (every stock whose
-daily bars are held, the same stocks as the breadth; about 2,300 of them have a year of bars) and then each index's
+daily bars are held, the same stocks as the breadth; about 2,300 of them have a year of bars, 2,700 three months) and then each index's
 members: the highs, lows, net new highs and their 10-day average, the bias, the run it is in and the index's RSI (the
 whole market is no index, so it has none). Beside it, the whole market's net new highs as a chart (green bars more highs,
 red more lows, the 10-day average as a line; hover a day for the counts and net new highs as a share of the stocks
@@ -674,9 +675,10 @@ moved 2% and 5% or more each way, a move of exactly 2% or 5% included, so a stoc
 stocks, so SME listings are left out). Each chart has a single bar series: with two, Grafana adds an empty point a session after
 the last, which hovers as today with the last session's figures. The daily charts draw a session from the start of its
 own day, so the last one ends before today, and the hover names the day. Both charts run to the last session whose bars
-are in: `CanSlimMain marketwatch` counts
-every session from the bars once, in the evening batch, into `market_session`, so the page reads a row a session
-instead of a year of every stock's bars (the whole market's row in the table comes from it too). Beside the advances and
+are in. The advances and declines are counted from the bars once, in the evening batch, by `CanSlimMain marketwatch`
+into `market_session`, so that chart reads a row a session. The new highs and lows are worked out from the bars as the
+page loads, since the window is the range picked: about 2 seconds for the whole market over a year, under 1 over three
+months (`market_session` still keeps the 52-week counts). Beside the advances and
 declines, **today a minute at a time**: while the session is on, the market-day daemon reads Groww's last price of every one of those
 stocks at the start of every minute, a reading a minute (`marketwatch.live.interval.seconds`, 60; about 57 calls of 50
 stocks, on a limiter of their own, `live.data.rate.limit.*`, since Groww meters live data apart from the candles the
@@ -708,13 +710,14 @@ click its name), or pick it in the **Charts show** box, and the market's state, 
 highs, advances and declines and today a minute at a time count that index's members instead, each title naming it;
 tick it again (or the Whole Market row) for the whole market. The pick is the `scope` variable in the page's link. The
 evening's `CanSlimMain marketwatch` counts each index as it counts the whole market, from its members' daily bars, into
-`index_breadth` and `index_session` (a stock in two indices counts in each), and the daemon counts each index's members
+`index_breadth` and `index_session` (a stock in two indices counts in each; net new highs, worked out as the page
+loads, take the index's members the same way), and the daemon counts each index's members
 priced each minute into `index_live_breadth`; the `v_scoped_breadth`, `v_scoped_session` and `v_scoped_live_breadth`
 views put them beside the whole market's rows under `scope`. The moves by sector and the new highs and lows list stay
 the whole market's.
 
 Last, every stock in the whole market that made a
-new 52-week high or low on the latest session (the same stocks as the Whole Market row, so its highs and lows add up to
+new high or low on the latest session, against the same range (the same stocks as the Whole Market row, so its highs and lows add up to
 that row's), with the indices each belongs to, each linking to CAN SLIM; the Index box narrows only the table. The table's RSI column is
 each index's own 14-day RSI (Wilder's, as TradingView's, from its daily closes at the broker,
 `marketwatch.index.symbol.<NAME>`).
