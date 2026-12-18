@@ -704,7 +704,7 @@ name that appears an even number of times is not picked (a link cannot test whet
 Ctrl or Cmd click from a click on a slice, so there is no modifier: a Ctrl or Cmd click opens the same link in a new tab.
 The three choices are buttons to the left of the chart rather than boxes at the top of the page, as they change only
 this chart (Grafana has no boxes of a panel's own): each opens the page again with its choice, keeping the others, the
-Index box and the time range, and the one picked is marked (hidden `*_look_*` variables colour it).
+Charts show box and the time range, and the one picked is marked (hidden `*_look_*` variables colour it).
 *An index instead of the whole market.* Tick an index in the latest session's table (the **Chart** column, ⬜/✅, or
 click its name), or pick it in the **Charts show** box, and the market's state, the averages table and chart, net new
 highs, advances and declines and today a minute at a time count that index's members instead, each title naming it;
@@ -718,7 +718,7 @@ the whole market's.
 
 Last, every stock in the whole market that made a
 new high or low on the latest session, against the same range (the same stocks as the Whole Market row, so its highs and lows add up to
-that row's), with the indices each belongs to, each linking to CAN SLIM; the Index box narrows only the table. The table's RSI column is
+that row's), with the indices each belongs to, each linking to CAN SLIM. The table's RSI column is
 each index's own 14-day RSI (Wilder's, as TradingView's, from its daily closes at the broker,
 `marketwatch.index.symbol.<NAME>`).
 The indices are `marketwatch.indices` (NIFTY 50, SENSEX, NIFTY 500, NIFTY MIDCAP 150 and NIFTY SMALLCAP 250).
