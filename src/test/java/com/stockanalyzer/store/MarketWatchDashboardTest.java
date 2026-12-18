@@ -113,14 +113,23 @@ class MarketWatchDashboardTest {
         return sql(panel, indices, from, "'Whole Market'");
     }
 
-    /** The panel's query with {@code scope} (quoted) as the index the market charts count. */
+    /** The panel's query with {@code scope} (quoted) as the index the market charts count, over a 364-day range. */
     private static String sql(int panel, String indices, LocalDate from, String scope) throws IOException {
+        return sql(panel, indices, from, scope, 364);
+    }
+
+    /**
+     * The panel's query over a time range of {@code rangeDays} from {@code from}: the window new highs and lows are
+     * measured over.
+     */
+    private static String sql(int panel, String indices, LocalDate from, String scope, int rangeDays) throws IOException {
         JsonNode found = StreamSupport.stream(dashboard("10-market-watch.json").path("panels").spliterator(), false)
                 .filter(p -> p.path("id").asInt() == panel).findFirst().orElseThrow();
         String text = found.path("targets").get(0).path("rawQueryText").asText()
                 .replace("${index:sqlstring}", indices)
                 .replace("${scope:sqlstring}", scope)
-                .replace("$__from/1000", String.valueOf(CLOCK.sessionOpenEpoch(from)));
+                .replace("$__from/1000", String.valueOf(CLOCK.sessionOpenEpoch(from)))
+                .replace("$__to/1000", String.valueOf(CLOCK.sessionOpenEpoch(from.plusDays(rangeDays))));
         assertTrue(!text.contains("$"), "an unfilled variable would make this prove nothing: " + text);
         return text;
     }
@@ -212,7 +221,7 @@ class MarketWatchDashboardTest {
         assertEquals(100.0, ((Number) last.getLast().get("Net new highs, % of stocks counted")).doubleValue());
         assertEquals(0.2, ((Number) last.getLast().get("10-day average")).doubleValue(),
                 "the last 10 sessions: 0, four up, 0, three down, one up");
-        assertTrue(rows.stream().allMatch(row -> ((Number) row.get("Stocks with a year of bars")).intValue() == 1),
+        assertTrue(rows.stream().allMatch(row -> ((Number) row.get("Stocks counted")).intValue() == 1),
                 "the stock listed within the year is not counted");
         LocalDate firstCounted = dayOf(rows.getFirst().get("time"));
         assertTrue(!firstCounted.isBefore(days.getFirst().plusDays(364)), "no day without a year behind it");
@@ -230,12 +239,62 @@ class MarketWatchDashboardTest {
         assertEquals(List.of(2, 2, 2, 2, 1, 0, 0, 0, 2), last.stream()
                 .map(row -> ((Number) row.get("Net new highs")).intValue()).toList(),
                 "OUTSIDE's new high every session on top of ONE's script");
-        assertEquals(2, ((Number) last.getLast().get("Stocks with a year of bars")).intValue(),
+        assertEquals(2, ((Number) last.getLast().get("Stocks counted")).intValue(),
                 "ONE and OUTSIDE; NEWLY has no year behind it");
         assertEquals(List.of("Positive bias 2", "Positive bias 2", "Positive bias 2", "Positive bias 2",
                         "Positive bias 1", "0", "0", "0", "2"),
                 last.stream().map(MarketWatchDashboardTest::drawn).toList(),
                 "OUTSIDE alone kept the market above zero for weeks; ONE's three new lows even it out, ending the run");
+    }
+
+    @Test
+    @DisplayName("the window is the time range picked: Last 3 months measures each day against the 3 months before it")
+    void windowIsTheRangePicked() throws IOException {
+        List<LocalDate> days = sessions(LocalDate.of(2025, 6, 2), 300);
+        LocalDate last = days.getLast();
+        // OLD peaked at 120 some nine months back and has drifted at 100 since; its last high, 110, beats the last three
+        // months but not the year. YOUNG was listed about four months ago and rises every day.
+        List<DailyBar> old = new ArrayList<>();
+        List<DailyBar> young = new ArrayList<>();
+        for (int i = 0; i < days.size(); i++) {
+            double high = i == 100 ? 120 : i == days.size() - 1 ? 110 : 101;
+            old.add(bar(days.get(i), high, 99));
+            if (i >= days.size() - 85) {
+                young.add(bar(days.get(i), 50 + i, 40 + i));
+            }
+        }
+        store("OLD", old);
+        store("YOUNG", young);
+        members.replace("NIFTY TEST", 0, List.of("OLD"), "NSE", "test", 1);
+        counted();
+
+        LocalDate quarterFrom = last.minusDays(91);
+        Map<String, Object> quarter = rows(sql(3, "", quarterFrom, "'Whole Market'", 91)).getLast();
+        assertEquals(Arrays.asList(2, 0, 2), Arrays.asList(intOrNull(quarter.get("New highs")),
+                intOrNull(quarter.get("New lows")), intOrNull(quarter.get("Stocks counted"))),
+                "OLD above its last three months; YOUNG has three months behind it, so it counts, and rises");
+        Map<String, Object> year = rows(sql(3, "", last.minusDays(364))).getLast();
+        assertEquals(Arrays.asList(0, 0, 1), Arrays.asList(intOrNull(year.get("New highs")),
+                intOrNull(year.get("New lows")), intOrNull(year.get("Stocks counted"))),
+                "OLD under its year's 120; YOUNG has no year behind it");
+
+        Map<String, Object> index = rows(sql(3, "", quarterFrom, "'NIFTY TEST'", 91)).getLast();
+        assertEquals(Arrays.asList(1, 1), Arrays.asList(intOrNull(index.get("New highs")),
+                intOrNull(index.get("Stocks counted"))), "the index ticked: OLD alone");
+
+        List<Map<String, Object>> table = rows(sql(2, "'NIFTY TEST'", quarterFrom, "'Whole Market'", 91));
+        assertEquals(List.of(Arrays.asList("Whole Market", 2, 2), Arrays.asList("NIFTY TEST", 1, 1)),
+                table.stream().map(row -> Arrays.asList(row.get("Index"), intOrNull(row.get("New highs")),
+                        intOrNull(row.get("Members counted")))).toList(), "the table measures over the same range");
+        assertEquals(List.of(0, 0), rows(sql(2, "'NIFTY TEST'", last.minusDays(364))).stream()
+                .map(row -> intOrNull(row.get("New highs"))).toList());
+
+        List<Map<String, Object>> list = rows(sql(4, "'NIFTY TEST'", quarterFrom, "'Whole Market'", 91));
+        assertEquals(List.of(Arrays.asList("OLD", 110.0, 101.0), Arrays.asList("YOUNG", (double) (50 + days.size() - 1),
+                        (double) (50 + days.size() - 2))),
+                list.stream().map(row -> Arrays.asList(row.get("Symbol"), row.get("Day's high"), row.get("Previous high")))
+                        .toList(), "the previous high is the three months' best");
+        assertEquals(List.of(), rows(sql(4, "'NIFTY TEST'", last.minusDays(364))), "against the year, neither");
     }
 
     @Test
@@ -863,8 +922,8 @@ class MarketWatchDashboardTest {
 
         List<String> got = rows(sql(3, "", from)).stream()
                 .map(row -> dayOf(row.get("time")) + " " + drawn(row)
-                        + " highs " + row.get("New 52-week highs") + " lows " + row.get("New 52-week lows")
-                        + " of " + row.get("Stocks with a year of bars") + " average " + row.get("10-day average"))
+                        + " highs " + row.get("New highs") + " lows " + row.get("New lows")
+                        + " of " + row.get("Stocks counted") + " average " + row.get("10-day average"))
                 .toList();
 
         LocalDate start = from.minusDays(36);
@@ -931,13 +990,13 @@ class MarketWatchDashboardTest {
         Map<String, Object> market = rows.get(0);
         assertEquals(Arrays.asList(format(days.get(288)), 2, 1.6, 2, 0, "None", "1 highs", 2, ""),
                 Arrays.asList(market.get("As of"), market.get("Net new highs"), market.get("10-day average"),
-                        market.get("New 52-week highs"), market.get("New 52-week lows"), market.get("Bias"),
+                        market.get("New highs"), market.get("New lows"), market.get("Bias"),
                         market.get("Sessions in a row"), market.get("Members counted"), market.get("Index RSI (14)")),
                 "the whole market is no index: no RSI");
         Map<String, Object> up = rows.get(1);
         assertEquals(Arrays.asList(format(days.get(283)), 1, 0.4, 1, 0, "Positive", "4 highs", 1),
-                Arrays.asList(up.get("As of"), up.get("Net new highs"), up.get("10-day average"), up.get("New 52-week highs"),
-                        up.get("New 52-week lows"), up.get("Bias"), up.get("Sessions in a row"), up.get("Members counted")));
+                Arrays.asList(up.get("As of"), up.get("Net new highs"), up.get("10-day average"), up.get("New highs"),
+                        up.get("New lows"), up.get("Bias"), up.get("Sessions in a row"), up.get("Members counted")));
         Map<String, Object> test = rows.get(2);
         assertEquals(Arrays.asList(format(days.get(288)), 1, 0.2, "None", "1 highs"),
                 Arrays.asList(test.get("As of"), test.get("Net new highs"), test.get("10-day average"), test.get("Bias"),
@@ -966,8 +1025,8 @@ class MarketWatchDashboardTest {
         assertEquals(List.of("ONE", "OUTSIDE", "SLIDE"), rows.stream().map(row -> row.get("Symbol")).toList(),
                 "highs first; OUTSIDE and SLIDE are in no index and listed all the same, whatever the indices picked; "
                         + "NEWLY has no year behind it");
-        List<List<Object>> shown = rows.stream().map(row -> Arrays.asList(row.get("New 52-week"), row.get("Day's high"),
-                row.get("Previous 52-week high"), row.get("Day's low"), row.get("Previous 52-week low"), row.get("In"),
+        List<List<Object>> shown = rows.stream().map(row -> Arrays.asList(row.get("New"), row.get("Day's high"),
+                row.get("Previous high"), row.get("Day's low"), row.get("Previous low"), row.get("In"),
                 row.get("Session"))).toList();
         String last = days.get(288).toString();
         assertEquals(List.of(
@@ -978,10 +1037,10 @@ class MarketWatchDashboardTest {
 
         Map<String, Object> market = rows(sql(2, "'NIFTY TEST'", days.getFirst())).getFirst();
         assertEquals("Whole Market", market.get("Index"));
-        assertEquals(List.of(((Number) market.get("New 52-week highs")).intValue(),
-                        ((Number) market.get("New 52-week lows")).intValue()),
-                List.of((int) rows.stream().filter(row -> row.get("New 52-week").toString().startsWith("High")).count(),
-                        (int) rows.stream().filter(row -> row.get("New 52-week").toString().endsWith("ow")).count()),
+        assertEquals(List.of(((Number) market.get("New highs")).intValue(),
+                        ((Number) market.get("New lows")).intValue()),
+                List.of((int) rows.stream().filter(row -> row.get("New").toString().startsWith("High")).count(),
+                        (int) rows.stream().filter(row -> row.get("New").toString().endsWith("ow")).count()),
                 "the list adds up to the Whole Market row above it");
     }
 
@@ -1041,7 +1100,7 @@ class MarketWatchDashboardTest {
         JsonNode chart = StreamSupport.stream(dashboard("10-market-watch.json").path("panels").spliterator(), false)
                 .filter(p -> p.path("id").asInt() == 3).findFirst().orElseThrow();
         JsonNode hover = StreamSupport.stream(chart.path("fieldConfig").path("overrides").spliterator(), false)
-                .filter(o -> "New 52-week highs".matches(o.path("matcher").path("options").asText())).findFirst()
+                .filter(o -> "New highs".matches(o.path("matcher").path("options").asText())).findFirst()
                 .orElseThrow();
         Map<String, String> set = new LinkedHashMap<>();
         hover.path("properties").forEach(x -> set.put(x.path("id").asText(), x.path("value").toString()));
