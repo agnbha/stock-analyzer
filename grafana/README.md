@@ -676,9 +676,14 @@ stocks, so SME listings are left out). Each chart has a single bar series: with 
 the last, which hovers as today with the last session's figures. The daily charts draw a session from the start of its
 own day, so the last one ends before today, and the hover names the day. Both charts run to the last session whose bars
 are in. The advances and declines are counted from the bars once, in the evening batch, by `CanSlimMain marketwatch`
-into `market_session`, so that chart reads a row a session. The new highs and lows are worked out from the bars as the
-page loads, since the window is the range picked: about 2 seconds for the whole market over a year, under 1 over three
-months (`market_session` still keeps the 52-week counts). Beside the advances and
+into `market_session`, so that chart reads a row a session. The new highs and lows over the page's own ranges, 3, 6 and
+12 calendar months (as Grafana counts them: 18 Dec less 3 months is 18 Sep), are counted the same evening by
+`CanSlimMain marketwatch` into `high_low_session` (a row a session, window and scope: the whole market and each index)
+and `high_low_stock` (the stocks that made one on the latest session, for the list), a couple of seconds' work, so the
+chart, the table and the list read them at once. A range of about that length (89 to 92 days, 181 to 184, 365 or 366)
+reads the stored rows; any other (typed in, or zoomed to) is worked out from the bars as the page loads, about 2
+seconds for the whole market over a year, and so is every range until the evening batch has stored them
+(`market_session` still keeps the 52-week counts). Beside the advances and
 declines, **today a minute at a time**: while the session is on, the market-day daemon reads Groww's last price of every one of those
 stocks at the start of every minute, a reading a minute (`marketwatch.live.interval.seconds`, 60; about 57 calls of 50
 stocks, on a limiter of their own, `live.data.rate.limit.*`, since Groww meters live data apart from the candles the

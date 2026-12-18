@@ -124,7 +124,41 @@ public final class SchemaMigrator {
         all.put(43, v43());
         all.put(44, v44());
         all.put(45, v45());
+        all.put(46, v46());
         return all;
+    }
+
+    /**
+     * v46: Market Watch's new highs and lows over the windows its time picker offers (3, 6 and 12 months), stored by the
+     * evening batch so the page reads them rather than working them out from every stock's bars on each load:
+     * {@code high_low_session}, a row a session for the whole market and each index; {@code high_low_stock}, the stocks
+     * that made a new high or low on the latest session, for the page's list. Filled by {@code CanSlimMain marketwatch}.
+     */
+    private List<String> v46() {
+        return List.of("""
+                CREATE TABLE high_low_session (
+                  scope TEXT NOT NULL,
+                  months INTEGER NOT NULL,
+                  session_date TEXT NOT NULL,
+                  new_highs INTEGER NOT NULL,
+                  new_lows INTEGER NOT NULL,
+                  counted INTEGER NOT NULL,
+                  computed_at INTEGER NOT NULL,
+                  PRIMARY KEY (scope, months, session_date)
+                ) WITHOUT ROWID""", """
+                CREATE TABLE high_low_stock (
+                  months INTEGER NOT NULL,
+                  instrument_id INTEGER NOT NULL,
+                  session_date TEXT NOT NULL,
+                  new_high INTEGER NOT NULL,
+                  new_low INTEGER NOT NULL,
+                  high REAL,
+                  low REAL,
+                  window_high REAL,
+                  window_low REAL,
+                  computed_at INTEGER NOT NULL,
+                  PRIMARY KEY (months, instrument_id)
+                ) WITHOUT ROWID""");
     }
 
     /**

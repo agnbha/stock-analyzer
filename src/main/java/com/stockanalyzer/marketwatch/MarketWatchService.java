@@ -154,8 +154,9 @@ public final class MarketWatchService {
         List<IndexBarsResult> indexBars = readBars ? readIndexBars(indices, now) : List.of();
         int breadth = repository.rebuildBreadth(segment, now);
         int sessions = repository.rebuildSessions(segment, now);
-        log.info("Market Watch: breadth for {} sessions, advances, declines and new highs and lows for {}", breadth,
-                sessions);
+        int highsLows = repository.rebuildHighsLows(segment, now);
+        log.info("Market Watch: breadth for {} sessions, advances, declines and new highs and lows for {}; new highs and "
+                + "lows over {} months: {} rows", breadth, sessions, NewHighsLows.WINDOW_MONTHS, highsLows);
         return new Report(results, dropped, stocks, indexBars, breadth);
     }
 
