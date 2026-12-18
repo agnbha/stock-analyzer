@@ -245,8 +245,50 @@ public final class SqliteMarketWatchRepository implements MarketWatchRepository 
                 delete.setInt(1, Math.max(keepSessions, 0));
                 dropped[0] = delete.executeUpdate();
             }
+            try (PreparedStatement delete = connection.prepareStatement("""
+                    DELETE FROM index_live_breadth WHERE session_date NOT IN (
+                      SELECT DISTINCT session_date FROM live_breadth ORDER BY session_date DESC LIMIT ?)""")) {
+                delete.setInt(1, Math.max(keepSessions, 0));
+                delete.executeUpdate();
+            }
         });
         return dropped[0];
+    }
+
+    /**
+     * Counts each index's members priced at the minute {@code tsEpoch} the way the whole market's reading counts them
+     * (in paise, a move of 2% or 5% from the previous close in whole hundredths), from the prices just kept in
+     * {@code live_price}, and stores a row an index. A member not priced this minute is not counted.
+     */
+    @Override
+    public void saveIndexLiveBreadth(LocalDate session, long tsEpoch, long nowEpoch) {
+        database.inTransaction(connection -> {
+            try (PreparedStatement upsert = connection.prepareStatement("""
+                    INSERT OR REPLACE INTO index_live_breadth
+                      (index_name, ts_epoch, session_date, above, below, unchanged, counted, asked, up_2pct, down_2pct,
+                       up_5pct, down_5pct, recorded_at)
+                    SELECT m.index_name, ?, ?,
+                           COALESCE(SUM(p.paise > p.before), 0), COALESCE(SUM(p.paise < p.before), 0),
+                           COALESCE(SUM(p.paise = p.before), 0), COUNT(p.paise),
+                           (SELECT COUNT(*) FROM index_member a WHERE a.index_name = m.index_name),
+                           COALESCE(SUM(p.before > 0 AND 100 * (p.paise - p.before) >= 2 * p.before), 0),
+                           COALESCE(SUM(p.before > 0 AND 100 * (p.paise - p.before) <= -2 * p.before), 0),
+                           COALESCE(SUM(p.before > 0 AND 100 * (p.paise - p.before) >= 5 * p.before), 0),
+                           COALESCE(SUM(p.before > 0 AND 100 * (p.paise - p.before) <= -5 * p.before), 0), ?
+                    FROM index_member m
+                    JOIN (SELECT exchange, symbol, CAST(ROUND(price * 100) AS INTEGER) AS paise,
+                                 CAST(ROUND(previous_close * 100) AS INTEGER) AS before
+                          FROM live_price WHERE session_date = ? AND ts_epoch = ?) p
+                      ON p.exchange = m.exchange AND p.symbol = m.symbol
+                    GROUP BY m.index_name""")) {
+                upsert.setLong(1, tsEpoch);
+                upsert.setString(2, session.toString());
+                upsert.setLong(3, nowEpoch);
+                upsert.setString(4, session.toString());
+                upsert.setLong(5, tsEpoch);
+                upsert.executeUpdate();
+            }
+        });
     }
 
     /**
@@ -259,61 +301,70 @@ public final class SqliteMarketWatchRepository implements MarketWatchRepository 
     public int rebuildBreadth(String segment, long nowEpoch) {
         int[] written = {0};
         database.inTransaction(connection -> {
-            try (PreparedStatement delete = connection.prepareStatement("DELETE FROM market_breadth")) {
-                delete.executeUpdate();
-            }
-            StringBuilder sql = new StringBuilder("""
-                    WITH averaged AS (
-                      SELECT b.session_date, b.ts_epoch, b.close""");
-            for (int days : BREADTH_AVERAGES) {
-                sql.append(",\n         AVG(b.close) OVER w").append(days).append(" AS sma").append(days)
-                        .append(", COUNT(*) OVER w").append(days).append(" AS n").append(days);
-            }
-            sql.append("""
-
-                      FROM daily_bar b
-                      JOIN instrument i ON i.id = b.instrument_id AND i.segment = ?
-                      WHERE b.close IS NOT NULL
-                      WINDOW\s""");
-            List<String> windows = new ArrayList<>();
-            for (int days : BREADTH_AVERAGES) {
-                windows.add("w" + days + " AS (PARTITION BY b.instrument_id ORDER BY b.session_date ROWS BETWEEN "
-                        + (days - 1) + " PRECEDING AND CURRENT ROW)");
-            }
-            sql.append(String.join(",\n             ", windows)).append("""
-
-                    ),
-                    days AS MATERIALIZED (
-                      SELECT session_date, MIN(ts_epoch) AS ts, COUNT(*) AS stocks""");
-            for (int days : BREADTH_AVERAGES) {
-                sql.append(",\n         SUM(n").append(days).append(" = ").append(days).append(" AND ROUND(close - sma").append(days).append(", 6) > 0")
-                        .append(") AS above").append(days)
-                        .append(", SUM(n").append(days).append(" = ").append(days).append(" AND ROUND(close - sma").append(days).append(", 6) < 0")
-                        .append(") AS below").append(days)
-                        .append(", SUM(n").append(days).append(" = ").append(days).append(") AS counted").append(days);
-            }
-            sql.append("""
-
-                      FROM averaged
-                      GROUP BY session_date
-                    )
-                    INSERT INTO market_breadth (session_date, sma_days, above, below, counted, stocks, ts_epoch, computed_at)
-                    """);
-            List<String> selects = new ArrayList<>();
-            for (int days : BREADTH_AVERAGES) {
-                selects.add("SELECT session_date, " + days + ", above" + days + ", below" + days + ", counted" + days
-                        + ", stocks, ts, ? FROM days WHERE counted" + days + " > 0");
-            }
-            sql.append(String.join("\nUNION ALL\n", selects));
-            try (PreparedStatement insert = connection.prepareStatement(sql.toString())) {
-                insert.setString(1, segment);
-                for (int i = 0; i < BREADTH_AVERAGES.size(); i++) {
-                    insert.setLong(2 + i, nowEpoch);
+            for (String table : List.of("market_breadth", "index_breadth")) {
+                try (PreparedStatement delete = connection.prepareStatement("DELETE FROM " + table)) {
+                    delete.executeUpdate();
                 }
-                written[0] = insert.executeUpdate();
+            }
+            for (boolean byIndex : new boolean[]{false, true}) {
+                try (PreparedStatement insert = connection.prepareStatement(breadthInsert(byIndex))) {
+                    insert.setString(1, segment);
+                    for (int i = 0; i < BREADTH_AVERAGES.size(); i++) {
+                        insert.setLong(2 + i, nowEpoch);
+                    }
+                    int rows = insert.executeUpdate();
+                    if (!byIndex) {
+                        written[0] = rows;
+                    }
+                }
             }
         });
         return written[0];
+    }
+
+    /**
+     * The breadth insert: over every stock into {@code market_breadth}, or with {@code byIndex} over each index's members
+     * (a stock in two indices counted in each) into {@code index_breadth}. Parameters: the segment, then the time to
+     * stamp each average's rows with.
+     */
+    static String breadthInsert(boolean byIndex) {
+        String scope = byIndex ? "m.index_name, " : "";
+        String key = byIndex ? "index_name, " : "";
+        StringBuilder sql = new StringBuilder("WITH averaged AS (\n  SELECT " + scope
+                + "b.session_date, b.ts_epoch, b.close");
+        for (int days : BREADTH_AVERAGES) {
+            sql.append(",\n         AVG(b.close) OVER w").append(days).append(" AS sma").append(days)
+                    .append(", COUNT(*) OVER w").append(days).append(" AS n").append(days);
+        }
+        sql.append("\n  FROM daily_bar b\n  JOIN instrument i ON i.id = b.instrument_id AND i.segment = ?\n");
+        if (byIndex) {
+            sql.append("  JOIN index_member m ON m.symbol = i.symbol AND m.exchange = i.exchange\n");
+        }
+        sql.append("  WHERE b.close IS NOT NULL\n  WINDOW ");
+        List<String> windows = new ArrayList<>();
+        for (int days : BREADTH_AVERAGES) {
+            windows.add("w" + days + " AS (PARTITION BY " + scope + "b.instrument_id ORDER BY b.session_date ROWS BETWEEN "
+                    + (days - 1) + " PRECEDING AND CURRENT ROW)");
+        }
+        sql.append(String.join(",\n         ", windows)).append("\n),\ndays AS MATERIALIZED (\n  SELECT ").append(key)
+                .append("session_date, MIN(ts_epoch) AS ts, COUNT(*) AS stocks");
+        for (int days : BREADTH_AVERAGES) {
+            sql.append(",\n         SUM(n").append(days).append(" = ").append(days).append(" AND ROUND(close - sma")
+                    .append(days).append(", 6) > 0) AS above").append(days)
+                    .append(", SUM(n").append(days).append(" = ").append(days).append(" AND ROUND(close - sma")
+                    .append(days).append(", 6) < 0) AS below").append(days)
+                    .append(", SUM(n").append(days).append(" = ").append(days).append(") AS counted").append(days);
+        }
+        sql.append("\n  FROM averaged\n  GROUP BY ").append(key).append("session_date\n)\nINSERT INTO ")
+                .append(byIndex ? "index_breadth (index_name, " : "market_breadth (")
+                .append("session_date, sma_days, above, below, counted, stocks, ts_epoch, computed_at)\n");
+        List<String> selects = new ArrayList<>();
+        for (int days : BREADTH_AVERAGES) {
+            selects.add("SELECT " + key + "session_date, " + days + ", above" + days + ", below" + days + ", counted"
+                    + days + ", stocks, ts, ? FROM days WHERE counted" + days + " > 0");
+        }
+        sql.append(String.join("\nUNION ALL\n", selects));
+        return sql.toString();
     }
 
     /**
@@ -328,21 +379,33 @@ public final class SqliteMarketWatchRepository implements MarketWatchRepository 
      * @param computedAt  the time to stamp each row with: a number, an expression, or {@code ?}
      */
     public static String sessionsInsert(String segment, String computedAt) {
+        return sessionsInsert(segment, computedAt, false);
+    }
+
+    /**
+     * The sessions insert: over every stock into {@code market_session}, or with {@code byIndex} over each index's
+     * members (a stock in two indices counted in each) into {@code index_session}.
+     */
+    static String sessionsInsert(String segment, String computedAt, boolean byIndex) {
+        String scope = byIndex ? "m.index_name, " : "";
+        String key = byIndex ? "index_name, " : "";
+        String members = byIndex ? "\n                  JOIN index_member m ON m.symbol = i.symbol AND m.exchange = i.exchange" : "";
+        String partition = byIndex ? "m.index_name, b.instrument_id" : "b.instrument_id";
         return """
-                INSERT INTO market_session (session_date, ts_epoch, advances, declines, unchanged, compared, up_2pct,
+                INSERT INTO %s (%ssession_date, ts_epoch, advances, declines, unchanged, compared, up_2pct,
                                             down_2pct, up_5pct, down_5pct, new_highs, new_lows, year_counted,
                                             computed_at)
                 WITH bars AS (
-                  SELECT b.session_date, b.ts_epoch, b.high, b.low, b.close, julianday(b.session_date) AS day,
-                         julianday(MIN(b.session_date) OVER (PARTITION BY b.instrument_id)) AS first_day,
-                         LAG(b.close) OVER (PARTITION BY b.instrument_id ORDER BY b.session_date) AS previous,
+                  SELECT %sb.session_date, b.ts_epoch, b.high, b.low, b.close, julianday(b.session_date) AS day,
+                         julianday(MIN(b.session_date) OVER (PARTITION BY %s)) AS first_day,
+                         LAG(b.close) OVER (PARTITION BY %s ORDER BY b.session_date) AS previous,
                          MAX(b.high) OVER last_year AS year_high, MIN(b.low) OVER last_year AS year_low
                   FROM daily_bar b
-                  JOIN instrument i ON i.id = b.instrument_id AND i.segment = %s
-                  WINDOW last_year AS (PARTITION BY b.instrument_id ORDER BY julianday(b.session_date)
+                  JOIN instrument i ON i.id = b.instrument_id AND i.segment = %s%s
+                  WINDOW last_year AS (PARTITION BY %s ORDER BY julianday(b.session_date)
                                        RANGE BETWEEN 364 PRECEDING AND 1 PRECEDING)
                 )
-                SELECT session_date, MIN(ts_epoch),
+                SELECT %ssession_date, MIN(ts_epoch),
                        COALESCE(SUM(previous IS NOT NULL AND close > previous), 0),
                        COALESCE(SUM(previous IS NOT NULL AND close < previous), 0),
                        COALESCE(SUM(previous IS NOT NULL AND close = previous), 0),
@@ -355,20 +418,28 @@ public final class SqliteMarketWatchRepository implements MarketWatchRepository 
                        COALESCE(SUM(day - first_day >= 364 AND low < year_low), 0),
                        COALESCE(SUM(day - first_day >= 364), 0), %s
                 FROM bars
-                GROUP BY session_date""".formatted(segment, computedAt);
+                GROUP BY %ssession_date""".formatted(byIndex ? "index_session" : "market_session", key, scope,
+                partition, partition, segment, members, partition, key, computedAt, key);
     }
 
     @Override
     public int rebuildSessions(String segment, long nowEpoch) {
         int[] written = {0};
         database.inTransaction(connection -> {
-            try (PreparedStatement delete = connection.prepareStatement("DELETE FROM market_session")) {
-                delete.executeUpdate();
+            for (String table : List.of("market_session", "index_session")) {
+                try (PreparedStatement delete = connection.prepareStatement("DELETE FROM " + table)) {
+                    delete.executeUpdate();
+                }
             }
-            try (PreparedStatement insert = connection.prepareStatement(sessionsInsert("?", "?"))) {
-                insert.setString(1, segment);
-                insert.setLong(2, nowEpoch);
-                written[0] = insert.executeUpdate();
+            for (boolean byIndex : new boolean[]{false, true}) {
+                try (PreparedStatement insert = connection.prepareStatement(sessionsInsert("?", "?", byIndex))) {
+                    insert.setString(1, segment);
+                    insert.setLong(2, nowEpoch);
+                    int rows = insert.executeUpdate();
+                    if (!byIndex) {
+                        written[0] = rows;
+                    }
+                }
             }
         });
         return written[0];

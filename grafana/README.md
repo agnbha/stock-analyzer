@@ -703,6 +703,16 @@ Ctrl or Cmd click from a click on a slice, so there is no modifier: a Ctrl or Cm
 The three choices are buttons to the left of the chart rather than boxes at the top of the page, as they change only
 this chart (Grafana has no boxes of a panel's own): each opens the page again with its choice, keeping the others, the
 Index box and the time range, and the one picked is marked (hidden `*_look_*` variables colour it).
+*An index instead of the whole market.* Tick an index in the latest session's table (the **Chart** column, ⬜/✅, or
+click its name), or pick it in the **Charts show** box, and the market's state, the averages table and chart, net new
+highs, advances and declines and today a minute at a time count that index's members instead, each title naming it;
+tick it again (or the Whole Market row) for the whole market. The pick is the `scope` variable in the page's link. The
+evening's `CanSlimMain marketwatch` counts each index as it counts the whole market, from its members' daily bars, into
+`index_breadth` and `index_session` (a stock in two indices counts in each), and the daemon counts each index's members
+priced each minute into `index_live_breadth`; the `v_scoped_breadth`, `v_scoped_session` and `v_scoped_live_breadth`
+views put them beside the whole market's rows under `scope`. The moves by sector and the new highs and lows list stay
+the whole market's.
+
 Last, every stock in the whole market that made a
 new 52-week high or low on the latest session (the same stocks as the Whole Market row, so its highs and lows add up to
 that row's), with the indices each belongs to, each linking to CAN SLIM; the Index box narrows only the table. The table's RSI column is

@@ -123,7 +123,87 @@ public final class SchemaMigrator {
         all.put(42, v42());
         all.put(43, v43());
         all.put(44, v44());
+        all.put(45, v45());
         return all;
+    }
+
+    /**
+     * v45: Market Watch's counts for each index in {@code index_member} beside the whole market's, so the page can chart an
+     * index picked instead: {@code index_breadth} like {@code market_breadth}, {@code index_session} like
+     * {@code market_session} (both rebuilt each evening from the members' daily bars), and {@code index_live_breadth}
+     * like {@code live_breadth} (a row an index a minute, from the minute's prices). The {@code v_scoped_*} views put the
+     * whole market's rows and the indices' together under {@code scope}: {@code 'Whole Market'} or the index's name.
+     */
+    private List<String> v45() {
+        return List.of("""
+                CREATE TABLE index_breadth (
+                  index_name TEXT NOT NULL,
+                  session_date TEXT NOT NULL,
+                  sma_days INTEGER NOT NULL,
+                  above INTEGER NOT NULL,
+                  below INTEGER NOT NULL,
+                  counted INTEGER NOT NULL,
+                  stocks INTEGER NOT NULL,
+                  ts_epoch INTEGER NOT NULL,
+                  computed_at INTEGER NOT NULL,
+                  PRIMARY KEY (index_name, session_date, sma_days)
+                ) WITHOUT ROWID""", """
+                CREATE TABLE index_session (
+                  index_name TEXT NOT NULL,
+                  session_date TEXT NOT NULL,
+                  ts_epoch INTEGER NOT NULL,
+                  advances INTEGER NOT NULL,
+                  declines INTEGER NOT NULL,
+                  unchanged INTEGER NOT NULL,
+                  compared INTEGER NOT NULL,
+                  up_2pct INTEGER NOT NULL,
+                  down_2pct INTEGER NOT NULL,
+                  up_5pct INTEGER NOT NULL,
+                  down_5pct INTEGER NOT NULL,
+                  new_highs INTEGER NOT NULL,
+                  new_lows INTEGER NOT NULL,
+                  year_counted INTEGER NOT NULL,
+                  computed_at INTEGER NOT NULL,
+                  PRIMARY KEY (index_name, session_date)
+                ) WITHOUT ROWID""", """
+                CREATE TABLE index_live_breadth (
+                  index_name TEXT NOT NULL,
+                  ts_epoch INTEGER NOT NULL,
+                  session_date TEXT NOT NULL,
+                  above INTEGER NOT NULL,
+                  below INTEGER NOT NULL,
+                  unchanged INTEGER NOT NULL,
+                  counted INTEGER NOT NULL,
+                  asked INTEGER NOT NULL,
+                  up_2pct INTEGER NOT NULL,
+                  down_2pct INTEGER NOT NULL,
+                  up_5pct INTEGER NOT NULL,
+                  down_5pct INTEGER NOT NULL,
+                  recorded_at INTEGER NOT NULL,
+                  PRIMARY KEY (index_name, ts_epoch)
+                ) WITHOUT ROWID""", """
+                CREATE VIEW v_scoped_breadth AS
+                SELECT 'Whole Market' AS scope, session_date, sma_days, above, below, counted, stocks, ts_epoch
+                FROM market_breadth
+                UNION ALL
+                SELECT index_name, session_date, sma_days, above, below, counted, stocks, ts_epoch
+                FROM index_breadth""", """
+                CREATE VIEW v_scoped_session AS
+                SELECT 'Whole Market' AS scope, session_date, ts_epoch, advances, declines, unchanged, compared, up_2pct,
+                       down_2pct, up_5pct, down_5pct, new_highs, new_lows, year_counted
+                FROM market_session
+                UNION ALL
+                SELECT index_name, session_date, ts_epoch, advances, declines, unchanged, compared, up_2pct, down_2pct,
+                       up_5pct, down_5pct, new_highs, new_lows, year_counted
+                FROM index_session""", """
+                CREATE VIEW v_scoped_live_breadth AS
+                SELECT 'Whole Market' AS scope, ts_epoch, session_date, above, below, unchanged, counted, up_2pct,
+                       down_2pct, up_5pct, down_5pct
+                FROM live_breadth
+                UNION ALL
+                SELECT index_name, ts_epoch, session_date, above, below, unchanged, counted, up_2pct, down_2pct, up_5pct,
+                       down_5pct
+                FROM index_live_breadth""");
     }
 
     /**

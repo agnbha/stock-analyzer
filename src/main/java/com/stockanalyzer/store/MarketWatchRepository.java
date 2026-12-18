@@ -69,6 +69,12 @@ public interface MarketWatchRepository {
      */
     void saveLivePrices(LocalDate session, long tsEpoch, List<LivePrice> prices);
 
+    /**
+     * Stores each index's reading at the minute {@code tsEpoch}: its members among the prices kept for that minute
+     * ({@link #saveLivePrices}), counted as the whole market's reading counts them.
+     */
+    void saveIndexLiveBreadth(LocalDate session, long tsEpoch, long nowEpoch);
+
     /** Drops the readings of all but the latest {@code keepSessions} sessions (zero: all). Returns how many were dropped. */
     int pruneLiveBreadth(int keepSessions);
 
