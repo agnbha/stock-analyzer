@@ -132,6 +132,6 @@ class SymbolPickerTest {
         Map<String, String> watched = new LinkedHashMap<>();
         watched.put("ACME · Acme Widgets", "ACME");
         watched.put("DUSK", "DUSK");
-        assertEquals(watched, pickers.get("05-watchlist.json"), "only the stocks on the watchlist, by symbol");
+        assertEquals(watched, pickers.get("05-watchlist.json"), "the stocks on the watchlist and the ones held (none here), by symbol");
     }
 }

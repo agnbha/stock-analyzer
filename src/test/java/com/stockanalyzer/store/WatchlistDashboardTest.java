@@ -48,7 +48,7 @@ class WatchlistDashboardTest {
     private static final ZoneId IST = ZoneId.of("Asia/Kolkata");
     /** Each page with a Watch column: its tables, and the page a click on one reloads. */
     private static final Map<String, List<Integer>> TABLES = new TreeMap<>(Map.of(
-            "05-watchlist.json", List.of(3),
+            "05-watchlist.json", List.of(6, 3),
             "06-canslim.json", List.of(10, 11, 12, 30),
             "13-wedge-pop.json", List.of(10, 11, 12),
             "14-setups.json", List.of(3, 4)));
@@ -214,7 +214,7 @@ class WatchlistDashboardTest {
                 checked++;
             }
         }
-        assertEquals(10, checked);
+        assertEquals(11, checked);
     }
 
     @Test
@@ -309,6 +309,70 @@ class WatchlistDashboardTest {
         assertEquals("ACME", rows.getFirst().get("Symbol"));
         assertEquals("drop", rows.getFirst().get("Watch"));
         assertTrue(acme > 0);
+    }
+
+    @Test
+    @DisplayName("the Watchlist page: what both accounts hold now, at the top right, above the watchlist")
+    void heldNow() throws Exception {
+        JsonNode held = panel("05-watchlist.json", 6);
+        JsonNode list = panel("05-watchlist.json", 3);
+        assertEquals("Held now, in both accounts", held.path("title").asText());
+        assertEquals(12, held.path("gridPos").path("x").asInt(), "the right half");
+        assertEquals(0, held.path("gridPos").path("y").asInt(), "at the top");
+        assertEquals(held.path("gridPos").path("h").asInt(), list.path("gridPos").path("y").asInt(), "the watchlist below");
+        assertEquals(26, list.path("gridPos").path("y").asInt() + list.path("gridPos").path("h").asInt(),
+                "both together as tall as the chart and the notes under it");
+        assertEquals(properties(list, "Symbol").get("links"), properties(held, "Symbol").get("links"),
+                "a symbol charts the stock on the left");
+
+        // Two accounts. The first holds ACME by its reading, and bought BOLT since; the second holds ACME too, and sold
+        // all its CRANE since its reading, so CRANE is held by nobody.
+        var instruments = new SqliteInstrumentRepository(database);
+        long acme = instruments.findOrCreate("ACME", "NSE", "CASH");
+        long bolt = instruments.findOrCreate("BOLT", "NSE", "CASH");
+        long crane = instruments.findOrCreate("CRANE", "NSE", "CASH");
+        database.inTransaction(connection -> {
+            try (Statement statement = connection.createStatement()) {
+                for (String profile : List.of("first", "second")) {
+                    statement.execute("INSERT INTO account_balance (profile, session_date, cash, source, recorded_at)"
+                            + " VALUES ('" + profile + "', '2026-03-04', 1000, 'broker', 0)");
+                }
+                statement.execute("INSERT INTO account_holding (profile, session_date, symbol, quantity, average_price,"
+                        + " market_value, recorded_at) VALUES ('first', '2026-03-04', 'ACME', 10, 100, 1000, 0),"
+                        + " ('second', '2026-03-04', 'ACME', 4, 90, 360, 0), ('second', '2026-03-04', 'CRANE', 5, 50, 250, 0)");
+                statement.execute("INSERT INTO trade (instrument_id, broker_trade_id, session_date, executed_ts, side,"
+                        + " quantity, price, product, charges_source, source, imported_at, profile) VALUES"
+                        + " (" + bolt + ", 't1', '2026-03-05', 0, 'BUY', 3, 200, 'CNC', 'none', 'test', 0, 'first'),"
+                        + " (" + crane + ", 't2', '2026-03-05', 0, 'SELL', 5, 55, 'CNC', 'none', 'test', 0, 'second')");
+                // ACME's last two bars; BOLT has a bar on 03-05 and a live price on 03-06, newer than it.
+                statement.execute("INSERT INTO daily_bar (instrument_id, session_date, ts_epoch, close) VALUES"
+                        + " (" + acme + ", '2026-03-04', 0, 100), (" + acme + ", '2026-03-05', 0, 110),"
+                        + " (" + bolt + ", '2026-03-05', 0, 190)");
+                statement.execute("INSERT INTO live_price (exchange, symbol, session_date, ts_epoch, price, previous_close)"
+                        + " VALUES ('NSE', 'BOLT', '2026-03-06', 0, 209, 190),"
+                        // a live price older than the last bar is not read
+                        + " ('NSE', 'ACME', '2026-03-04', 0, 1, 1)");
+            }
+        });
+        String sql = held.path("targets").get(0).path("rawQueryText").asText().replace("${watched:sqlstring}", "'BOLT','-'");
+        List<String> rows = new ArrayList<>();
+        for (Map<String, Object> row : select(sql)) {
+            rows.add(row.get("Watch") + " " + row.get("Account") + " " + row.get("Symbol") + " "
+                    + ((Number) row.get("Qty")).intValue() + " @" + row.get("Avg cost") + " " + row.get("Price")
+                    + " day " + row.get("Day %") + " gain " + row.get("Gain %"));
+        }
+        assertEquals(List.of(
+                "add first ACME 10 @100.0 110.0 day 10.0 gain 10.0",
+                "drop first BOLT 3 @200.0 209.0 day 10.0 gain 4.5",
+                "add second ACME 4 @90.0 110.0 day 10.0 gain 22.22"), rows);
+
+        // The Symbol box offers the stocks held as well as the ones on the watchlist.
+        String picker = variable("05-watchlist.json", "symbol").path("query").asText()
+                .replace("${watched:sqlstring}", "'DUSK','-'");
+        instruments.findOrCreate("DUSK", "NSE", "CASH");
+        List<String> offered = new ArrayList<>();
+        select(picker).forEach(row -> offered.add((String) row.get("__value")));
+        assertEquals(List.of("ACME", "BOLT", "DUSK"), offered);
     }
 
     // ---- Wedge Pop's pivots on the Setups chart
