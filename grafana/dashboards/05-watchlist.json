@@ -16,7 +16,7 @@
     "to": "now"
   },
   "refresh": "",
-  "description": "The stocks ticked in a Watch column on Setups, CAN SLIM or Wedge Pop: the chart of Setups on the left, the list on the right.",
+  "description": "The stocks ticked in a Watch column on Setups, CAN SLIM or Wedge Pop, and the ones held now: the chart of Setups on the left, the lists on the right.",
   "links": [
     {
       "title": "CAN SLIM",
@@ -146,8 +146,8 @@
           "type": "frser-sqlite-datasource",
           "uid": "stock-analyzer-sqlite"
         },
-        "query": "-- The stocks on the watchlist, by symbol.\nSELECT i.symbol || COALESCE(' · ' || COALESCE(NULLIF(i.name, ''), (SELECT n.name FROM nse_listed_company n WHERE n.symbol = i.symbol)), '') AS __text,\n       i.symbol AS __value\nFROM instrument i\nWHERE i.symbol IN (${watched:sqlstring}) AND i.segment = 'CASH'\n  AND i.id = (SELECT MIN(j.id) FROM instrument j WHERE j.symbol = i.symbol AND j.segment = 'CASH')\nORDER BY i.symbol",
-        "definition": "-- The stocks on the watchlist, by symbol.\nSELECT i.symbol || COALESCE(' · ' || COALESCE(NULLIF(i.name, ''), (SELECT n.name FROM nse_listed_company n WHERE n.symbol = i.symbol)), '') AS __text,\n       i.symbol AS __value\nFROM instrument i\nWHERE i.symbol IN (${watched:sqlstring}) AND i.segment = 'CASH'\n  AND i.id = (SELECT MIN(j.id) FROM instrument j WHERE j.symbol = i.symbol AND j.segment = 'CASH')\nORDER BY i.symbol",
+        "query": "-- The stocks on the watchlist and the ones held now, by symbol.\nSELECT i.symbol || COALESCE(' · ' || COALESCE(NULLIF(i.name, ''), (SELECT n.name FROM nse_listed_company n WHERE n.symbol = i.symbol)), '') AS __text,\n       i.symbol AS __value\nFROM instrument i\nWHERE (i.symbol IN (${watched:sqlstring}) OR i.symbol IN (SELECT h.symbol FROM v_held_now h)) AND i.segment = 'CASH'\n  AND i.id = (SELECT MIN(j.id) FROM instrument j WHERE j.symbol = i.symbol AND j.segment = 'CASH')\nORDER BY i.symbol",
+        "definition": "-- The stocks on the watchlist and the ones held now, by symbol.\nSELECT i.symbol || COALESCE(' · ' || COALESCE(NULLIF(i.name, ''), (SELECT n.name FROM nse_listed_company n WHERE n.symbol = i.symbol)), '') AS __text,\n       i.symbol AS __value\nFROM instrument i\nWHERE (i.symbol IN (${watched:sqlstring}) OR i.symbol IN (SELECT h.symbol FROM v_held_now h)) AND i.segment = 'CASH'\n  AND i.id = (SELECT MIN(j.id) FROM instrument j WHERE j.symbol = i.symbol AND j.segment = 'CASH')\nORDER BY i.symbol",
         "refresh": 1,
         "includeAll": false,
         "multi": false,
@@ -157,7 +157,7 @@
           "text": "",
           "value": ""
         },
-        "description": "The stocks on the watchlist; type a symbol or a company's name."
+        "description": "The stocks on the watchlist and the ones held now; type a symbol or a company's name."
       },
       {
         "name": "overlays",
@@ -2002,6 +2002,488 @@
       }
     },
     {
+      "id": 6,
+      "type": "table",
+      "title": "Held now, in both accounts",
+      "description": "The stocks each Groww account holds now, one row per account and stock: the account's latest holdings reading from Groww and the fills since, the same holdings as Candles and Calls. **Avg cost** is the reading's, with any delivery bought since averaged in. **Price** is the live price while the market is open and the last close otherwise; **Day %** is against the close before it and **Gain %** against the average cost. **CAN SLIM** and **Wedge Pop** are each scan's reading in its last run. Click a symbol to chart it on the left; tick ⬜ to put it on the watchlist below.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "queryType": "table",
+          "timeColumns": [],
+          "rawQueryText": "-- What each account holds now (v_held_now: its latest holdings reading from Groww and its fills since), one row\n-- per account and stock. The price is the daemon's live one when it is newer than the last daily bar, the bar's close\n-- otherwise; the day's change is against the close before it.\nWITH cs AS (\n  -- CAN SLIM's reading in its last scan, in a word, as on Setups.\n  SELECT instrument_id, pivot,\n         CASE\n           WHEN signal IN ('BUY_BREAKOUT', 'BUY_ZONE') THEN 'Buy range'\n           WHEN signal = 'WATCH_SETUP' THEN 'Near pivot'\n           WHEN signal = 'AVOID_MARKET' THEN 'Near pivot, market in correction'\n           WHEN signal = 'PULLBACK' THEN 'Pullback in the base'\n           WHEN signal = 'EXTENDED' THEN 'Extended'\n           WHEN signal LIKE 'SELL_%' THEN 'Sell'\n           WHEN signal = 'NONE' AND rs_rating >= 80 AND c_pass = 1\n                AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5) THEN 'Strong chart'\n         END AS state\n  FROM v_canslim_latest\n),\nwp AS (\n  -- Wedge Pop's reading in its last scan, in a word, as on Setups.\n  SELECT instrument_id, pivot,\n         CASE\n           WHEN signal = 'BUY_RANGE' THEN 'Buy range'\n           WHEN signal = 'NEAR_PIVOT' THEN 'Near pivot'\n           WHEN signal = 'PULLBACK' THEN 'Pullback in the wedge'\n           WHEN signal = 'IN_TREND' THEN 'Strong chart: in the trend after a pop'\n           WHEN signal LIKE 'SELL_%' THEN 'Sell'\n         END AS state\n  FROM v_wedge_pop_latest\n),\nheld AS (\n  SELECT h.profile, h.symbol, h.quantity, h.average_cost,\n         (SELECT MIN(j.id) FROM instrument j WHERE j.symbol = h.symbol AND j.segment = 'CASH') AS instrument_id\n  FROM v_held_now h\n),\npriced AS (\n  SELECT k.*, b.session_date AS bar_day, b.close AS bar_close,\n         (SELECT p.close FROM daily_bar p WHERE p.instrument_id = k.instrument_id AND p.session_date < b.session_date\n          ORDER BY p.session_date DESC LIMIT 1) AS bar_previous,\n         lp.session_date AS live_day, lp.price AS live_price, lp.previous_close AS live_previous\n  FROM held k\n  LEFT JOIN daily_bar b ON b.instrument_id = k.instrument_id\n   AND b.session_date = (SELECT MAX(d.session_date) FROM daily_bar d WHERE d.instrument_id = k.instrument_id)\n  LEFT JOIN live_price lp ON lp.symbol = k.symbol\n   AND lp.exchange = (SELECT x.exchange FROM live_price x WHERE x.symbol = k.symbol\n                      ORDER BY x.ts_epoch DESC, x.exchange DESC LIMIT 1)\n),\nnow AS (\n  SELECT p.*,\n         CASE WHEN p.live_day IS NOT NULL AND (p.bar_day IS NULL OR p.live_day > p.bar_day)\n              THEN p.live_price ELSE p.bar_close END AS price,\n         CASE WHEN p.live_day IS NOT NULL AND (p.bar_day IS NULL OR p.live_day > p.bar_day)\n              THEN p.live_previous ELSE p.bar_previous END AS previous\n  FROM priced p\n)\nSELECT CASE WHEN n.symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       n.profile                    AS \"Account\",\n       n.symbol                     AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = n.instrument_id) AS \"Sector\",\n       n.quantity                   AS \"Qty\",\n       ROUND(n.average_cost, 2)     AS \"Avg cost\",\n       n.price                      AS \"Price\",\n       ROUND((n.price / n.previous - 1) * 100, 2)     AS \"Day %\",\n       ROUND((n.price / n.average_cost - 1) * 100, 2) AS \"Gain %\",\n       cs.state                     AS \"CAN SLIM\",\n       wp.state                     AS \"Wedge Pop\"\nFROM now n\nLEFT JOIN cs ON cs.instrument_id = n.instrument_id\nLEFT JOIN wp ON wp.instrument_id = n.instrument_id\nORDER BY n.profile, n.symbol",
+          "queryText": "-- What each account holds now (v_held_now: its latest holdings reading from Groww and its fills since), one row\n-- per account and stock. The price is the daemon's live one when it is newer than the last daily bar, the bar's close\n-- otherwise; the day's change is against the close before it.\nWITH cs AS (\n  -- CAN SLIM's reading in its last scan, in a word, as on Setups.\n  SELECT instrument_id, pivot,\n         CASE\n           WHEN signal IN ('BUY_BREAKOUT', 'BUY_ZONE') THEN 'Buy range'\n           WHEN signal = 'WATCH_SETUP' THEN 'Near pivot'\n           WHEN signal = 'AVOID_MARKET' THEN 'Near pivot, market in correction'\n           WHEN signal = 'PULLBACK' THEN 'Pullback in the base'\n           WHEN signal = 'EXTENDED' THEN 'Extended'\n           WHEN signal LIKE 'SELL_%' THEN 'Sell'\n           WHEN signal = 'NONE' AND rs_rating >= 80 AND c_pass = 1\n                AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5) THEN 'Strong chart'\n         END AS state\n  FROM v_canslim_latest\n),\nwp AS (\n  -- Wedge Pop's reading in its last scan, in a word, as on Setups.\n  SELECT instrument_id, pivot,\n         CASE\n           WHEN signal = 'BUY_RANGE' THEN 'Buy range'\n           WHEN signal = 'NEAR_PIVOT' THEN 'Near pivot'\n           WHEN signal = 'PULLBACK' THEN 'Pullback in the wedge'\n           WHEN signal = 'IN_TREND' THEN 'Strong chart: in the trend after a pop'\n           WHEN signal LIKE 'SELL_%' THEN 'Sell'\n         END AS state\n  FROM v_wedge_pop_latest\n),\nheld AS (\n  SELECT h.profile, h.symbol, h.quantity, h.average_cost,\n         (SELECT MIN(j.id) FROM instrument j WHERE j.symbol = h.symbol AND j.segment = 'CASH') AS instrument_id\n  FROM v_held_now h\n),\npriced AS (\n  SELECT k.*, b.session_date AS bar_day, b.close AS bar_close,\n         (SELECT p.close FROM daily_bar p WHERE p.instrument_id = k.instrument_id AND p.session_date < b.session_date\n          ORDER BY p.session_date DESC LIMIT 1) AS bar_previous,\n         lp.session_date AS live_day, lp.price AS live_price, lp.previous_close AS live_previous\n  FROM held k\n  LEFT JOIN daily_bar b ON b.instrument_id = k.instrument_id\n   AND b.session_date = (SELECT MAX(d.session_date) FROM daily_bar d WHERE d.instrument_id = k.instrument_id)\n  LEFT JOIN live_price lp ON lp.symbol = k.symbol\n   AND lp.exchange = (SELECT x.exchange FROM live_price x WHERE x.symbol = k.symbol\n                      ORDER BY x.ts_epoch DESC, x.exchange DESC LIMIT 1)\n),\nnow AS (\n  SELECT p.*,\n         CASE WHEN p.live_day IS NOT NULL AND (p.bar_day IS NULL OR p.live_day > p.bar_day)\n              THEN p.live_price ELSE p.bar_close END AS price,\n         CASE WHEN p.live_day IS NOT NULL AND (p.bar_day IS NULL OR p.live_day > p.bar_day)\n              THEN p.live_previous ELSE p.bar_previous END AS previous\n  FROM priced p\n)\nSELECT CASE WHEN n.symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       n.profile                    AS \"Account\",\n       n.symbol                     AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = n.instrument_id) AS \"Sector\",\n       n.quantity                   AS \"Qty\",\n       ROUND(n.average_cost, 2)     AS \"Avg cost\",\n       n.price                      AS \"Price\",\n       ROUND((n.price / n.previous - 1) * 100, 2)     AS \"Day %\",\n       ROUND((n.price / n.average_cost - 1) * 100, 2) AS \"Gain %\",\n       cs.state                     AS \"CAN SLIM\",\n       wp.state                     AS \"Wedge Pop\"\nFROM now n\nLEFT JOIN cs ON cs.instrument_id = n.instrument_id\nLEFT JOIN wp ON wp.instrument_id = n.instrument_id\nORDER BY n.profile, n.symbol"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "countRows": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          },
+          "noValue": "Nothing held in either account."
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Watch"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Watch"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "add": {
+                        "text": "⬜",
+                        "index": 0
+                      },
+                      "drop": {
+                        "text": "✅",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.width",
+                "value": 64
+              },
+              {
+                "id": "description",
+                "value": "⬜ not on the Watchlist: click to add the stock. ✅ on it: click to take it off. It is saved at once, and shows on the Watchlist page."
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Add to the Watchlist, or take off it",
+                    "url": "/d/stockanalyzer-watchlist/watchlist?orgId=1&${symbol:queryparam}&${overlays:queryparam}&${frame:queryparam}&${__url_time_range}&var-change=${__value.raw}:${__data.fields.Symbol:percentencode}:${__to}",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Account"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Symbol"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Show ${__value.raw} on the chart",
+                    "url": "/d/stockanalyzer-watchlist/watchlist?orgId=1&var-symbol=${__value.raw:percentencode}&${overlays:queryparam}&${frame:queryparam}&${__url_time_range}",
+                    "targetBlank": false
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sector"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Qty"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 60
+              },
+              {
+                "id": "description",
+                "value": "Shares held now, the reading's and any bought or sold since."
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Avg cost"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "description",
+                "value": "The average price paid a share: the reading's, with any delivery bought since averaged in."
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Price"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "description",
+                "value": "The live price while the market is open (the daemon's last reading), the last close otherwise."
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Day %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "description",
+                "value": "The price against the close before it."
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Gain %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "description",
+                "value": "The price against the average cost."
+              },
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CAN SLIM"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Buy range": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "Near pivot": {
+                        "color": "blue",
+                        "index": 1
+                      },
+                      "Near pivot, market in correction": {
+                        "color": "purple",
+                        "index": 2
+                      },
+                      "Pullback in the base": {
+                        "color": "semi-dark-blue",
+                        "index": 3
+                      },
+                      "Pullback in the wedge": {
+                        "color": "semi-dark-blue",
+                        "index": 4
+                      },
+                      "Strong chart": {
+                        "color": "dark-green",
+                        "index": 5
+                      },
+                      "Strong chart: in the trend after a pop": {
+                        "color": "dark-green",
+                        "index": 6
+                      },
+                      "Extended": {
+                        "color": "yellow",
+                        "index": 7
+                      },
+                      "Sell": {
+                        "color": "red",
+                        "index": 8
+                      }
+                    }
+                  },
+                  {
+                    "type": "special",
+                    "options": {
+                      "match": "null+nan",
+                      "result": {
+                        "text": "",
+                        "color": "transparent",
+                        "index": 99
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "transparent"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Wedge Pop"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Buy range": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "Near pivot": {
+                        "color": "blue",
+                        "index": 1
+                      },
+                      "Near pivot, market in correction": {
+                        "color": "purple",
+                        "index": 2
+                      },
+                      "Pullback in the base": {
+                        "color": "semi-dark-blue",
+                        "index": 3
+                      },
+                      "Pullback in the wedge": {
+                        "color": "semi-dark-blue",
+                        "index": 4
+                      },
+                      "Strong chart": {
+                        "color": "dark-green",
+                        "index": 5
+                      },
+                      "Strong chart: in the trend after a pop": {
+                        "color": "dark-green",
+                        "index": 6
+                      },
+                      "Extended": {
+                        "color": "yellow",
+                        "index": 7
+                      },
+                      "Sell": {
+                        "color": "red",
+                        "index": 8
+                      }
+                    }
+                  },
+                  {
+                    "type": "special",
+                    "options": {
+                      "match": "null+nan",
+                      "result": {
+                        "text": "",
+                        "color": "transparent",
+                        "index": 99
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "transparent"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": 3,
       "type": "table",
       "title": "On the watchlist",
@@ -2012,9 +2494,9 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 0,
+        "y": 8,
         "w": 12,
-        "h": 26
+        "h": 18
       },
       "targets": [
         {
