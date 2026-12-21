@@ -842,7 +842,12 @@ Watchlist page at once; each of those pages links to it from its header, beside 
 - **The chart**, on the left, is the Setups chart: daily or weekly candles with the EMAs, CAN SLIM's bases, Wedge Pop's
   wedges and both scans' pivots, chosen in **Show on the chart**, and the volume colored as on CAN SLIM. The buttons under
   it open the stock on the other pages, Setups included.
-- **The list**, on the right, newest first: each stock's CAN SLIM and Wedge Pop reading in their last scans (as on Setups,
+- **Held now, in both accounts**, at the top right: what each Groww account holds now (its latest holdings reading and
+  the fills since, the same holdings as Candles and Calls), one row per account and stock, with the shares, the average
+  cost, the price (live while the market is open, the last close otherwise), the day's change and the gain against the
+  average cost, and each scan's reading. Click a symbol to chart it; tick ⬜ to put it on the watchlist. The **Symbol**
+  box offers these stocks as well as the watchlist's.
+- **The list**, under it, newest first: each stock's CAN SLIM and Wedge Pop reading in their last scans (as on Setups,
   plus **Sell** for a sell signal), its RS rating, the close against each scan's pivot and the 10-, 20- and 50-day EMAs,
   and the day it went on. Click a symbol to chart it; click its ✅ to take it off.
 - **Gap alerts.** The market-day daemon sends a Mac notification when a stock on the Watchlist opens with a gap: its
