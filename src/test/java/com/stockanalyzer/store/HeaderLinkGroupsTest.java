@@ -21,7 +21,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * The header of every page: four menus, Market, Setups, Analysis and Actions, in that order, each listing the pages
  * tagged for it. Grafana fills a menu from the dashboards carrying its tag, alphabetically, and leaves out the page it
- * is on. Links that open the symbol picked on another page are in a row of buttons in the page itself, not here.
+ * is on. A menu carries the page's choices along (Grafana's "include variables"), so the stock picked stays picked on
+ * the page opened; the time range does not go, as the pages' ranges differ in kind (a trading day on Candles and Calls,
+ * months on the scans).
  */
 class HeaderLinkGroupsTest {
 
@@ -52,12 +54,35 @@ class HeaderLinkGroupsTest {
                 assertTrue(link.path("asDropdown").asBoolean(), where + ": a menu");
                 assertEquals(List.of(GROUPS.get(title).getKey()), tags(link.path("tags")), where);
                 assertFalse(link.path("keepTime").asBoolean(), where + ": each page opens on its own range");
-                assertFalse(link.path("includeVars").asBoolean(),
-                        where + ": a page's boxes mean other things elsewhere, and the Watch click must not go along");
+                assertTrue(link.path("includeVars").asBoolean(),
+                        where + ": the page's choices (the symbol above all) go along to the page opened");
                 assertFalse(link.path("targetBlank").asBoolean(), where);
             }
             assertEquals(List.copyOf(GROUPS.keySet()), titles, page.getKey());
         }
+    }
+
+    /**
+     * The choices two pages share by name, each meaning the same on both, so carrying it along is right. {@code change}
+     * is the Watch column's last click: carried to another page it is written again, which changes nothing, as the
+     * watchlist takes a click only with a newer stamp than its last, or the same stamp turning it the other way.
+     */
+    private static final java.util.Set<String> SHARED = java.util.Set.of("symbol", "sector", "profile", "detector",
+            "overlays", "frame", "hidden_series", "change");
+
+    @Test
+    @DisplayName("a choice the menus carry to another page of the same name means the same there")
+    void sharedChoices() throws IOException {
+        Map<String, List<String>> pagesByName = new TreeMap<>();
+        for (Map.Entry<String, JsonNode> page : pages().entrySet()) {
+            for (JsonNode variable : page.getValue().path("templating").path("list")) {
+                if (!variable.path("skipUrlSync").asBoolean()) {
+                    pagesByName.computeIfAbsent(variable.path("name").asText(), k -> new ArrayList<>()).add(page.getKey());
+                }
+            }
+        }
+        pagesByName.forEach((name, on) -> assertTrue(on.size() == 1 || SHARED.contains(name),
+                name + " is on " + on + ": check it means the same on each before the menus carry it, then add it"));
     }
 
     @Test

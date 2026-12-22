@@ -176,10 +176,13 @@ The header of every page holds the same four menus, in this order:
 | **Actions** | Watchlist, Candles and Calls |
 
 Grafana fills each menu from the pages tagged for it (`nav-market`, `nav-setups`, `nav-analysis`, `nav-actions`), lists
-them alphabetically, and leaves out the page you are on. A page from a menu opens on its own default range, with
-nothing picked carried over. To open the stock you are looking at on another page, use the row of buttons in the page
-itself: under the chart on Candles and Calls, Stock Trend, CAN SLIM, Wedge Pop, Setups and the Watchlist; at the end of
-the Quarterly results section on Company Details; and between the chart and the list on Announcements. Account
+them alphabetically, and leaves out the page you are on. A menu carries the page's choices along: the stock picked stays
+picked on the page opened (where that page has a Symbol box), and so do the sector, the account and the chart's
+choices where the page has the same box. The time range does not go: each page opens on its own default range, since a
+trading day on Candles and Calls and months on the scans mean different things. The stock's own pages are also a row
+of buttons in each page: under the chart on Candles and Calls, Stock Trend, CAN SLIM, Wedge Pop, Setups and the
+Watchlist; at the end of the Quarterly results section on Company Details; and between the chart and the list on
+Announcements. Account
 Overview, Decision Reasons and Help are in no menu; Grafana's own dashboard list opens them.
 
 ## The three tabs
