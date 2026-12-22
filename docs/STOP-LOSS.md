@@ -70,6 +70,23 @@ The log also lists every support with its stop, and why any support was passed o
 The notifications are keyed by account, stock, next session and stop. Running the evening again sends nothing twice,
 and a stop that has changed is sent again. A holding with no daily bars gets a notification that says so.
 
+## The GTT to set
+
+The evening also keeps each stop, in `stop_suggestion`, with the GTT trigger and limit price to set for it. The
+Watchlist page sets them beside each account's own stop-loss GTT, read from Groww (`StopLossMain gtts`, every 15
+minutes through the day and in the evening run), and says what to change in the Groww app.
+
+- **The trigger** is the stop moved to a round price: the nearest multiple of ₹5 when that is within
+  `gtt.round.pct` (0.5%) of the stop, else the nearest whole rupee when that is, else the stop itself. A stop of 812.35
+  gives 810; 102.70 gives 103.
+- **The limit**, the sell order's price once the trigger fires, is `gtt.limit.pct` (0.5%) under the trigger, rounded
+  down: 805.95 for 810. A gap down that opens under the limit leaves the order unfilled.
+- Both are put on a price step NSE accepts: the coarser of its old rule (₹0.05 at every price) and its price-banded one
+  (₹0.10 from ₹1,000, ₹0.50 from ₹5,000, ₹1 from ₹10,000, ₹5 from ₹20,000).
+
+Nothing is set at Groww from here. Its API sets or changes a GTT only from a registered static IP; the reading
+needs none.
+
 ## Settings
 
 The settings are under `stoploss.*` in `application.properties`. The tick is `alerts.sell.tick.size`.
@@ -87,3 +104,5 @@ The settings are under `stoploss.*` in `application.properties`. The tick is `al
 | `max.risk.pct` | 8 | furthest a stop may be under the close, and the loss cap |
 | `lock.from.pct` | 5 | gain from which half of it is kept |
 | `lock.share.pct` | 50 | share of the gain kept |
+| `gtt.round.pct` | 0.5 | how far from the stop a round trigger may be |
+| `gtt.limit.pct` | 0.5 | how far under the trigger the GTT's limit is |

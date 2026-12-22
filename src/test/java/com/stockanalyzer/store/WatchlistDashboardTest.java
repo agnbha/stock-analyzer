@@ -380,6 +380,80 @@ class WatchlistDashboardTest {
         assertEquals(List.of("ACME", "BOLT", "DUSK"), offered);
     }
 
+    // ---- The stop-loss table: each held stock's stop beside the account's own stop-loss GTT
+
+    @Test
+    @DisplayName("each holding's stop and the GTT prices to set, beside the account's nearest stop-loss GTT, with what to change")
+    void stopsBesideGtts() throws Exception {
+        JsonNode panel = panel("05-watchlist.json", 7);
+        assertEquals(26, panel.path("gridPos").path("y").asInt(), "under the chart and the lists");
+        assertEquals(24, panel.path("gridPos").path("w").asInt(), "the page's whole width");
+        assertEquals(properties(panel("05-watchlist.json", 6), "Symbol").get("links"),
+                properties(panel, "Symbol").get("links"), "a symbol charts the stock above");
+
+        // The first account holds ACME 10 and BOLT 3, the second ACME 4.
+        var instruments = new SqliteInstrumentRepository(database);
+        instruments.findOrCreate("ACME", "NSE", "CASH");
+        instruments.findOrCreate("BOLT", "NSE", "CASH");
+        database.inTransaction(connection -> {
+            try (Statement statement = connection.createStatement()) {
+                for (String profile : List.of("first", "second")) {
+                    statement.execute("INSERT INTO account_balance (profile, session_date, cash, source, recorded_at)"
+                            + " VALUES ('" + profile + "', '2026-03-04', 1000, 'broker', 0)");
+                }
+                statement.execute("INSERT INTO account_holding (profile, session_date, symbol, quantity, average_price,"
+                        + " market_value, recorded_at) VALUES ('first', '2026-03-04', 'ACME', 10, 700, 7000, 0),"
+                        + " ('first', '2026-03-04', 'BOLT', 3, 400, 1200, 0), ('second', '2026-03-04', 'ACME', 4, 650, 2600, 0)");
+            }
+        });
+        var store = new com.stockanalyzer.store.jdbc.SqliteStopLossRepository(database);
+        LocalDate before = LocalDate.of(2026, 3, 4);
+        LocalDate session = LocalDate.of(2026, 3, 5);
+        LocalDate next = LocalDate.of(2026, 3, 6);
+        store.saveSuggestions(List.of(
+                // an older stop, replaced by the newer session's
+                new StopLossRepository.StoredStop("first", "ACME", before, session, 10, 830, 790, 790, 786.05, "swing low"),
+                new StopLossRepository.StoredStop("first", "ACME", session, next, 10, 850, 812.35, 810, 805.95, "EMA 20"),
+                new StopLossRepository.StoredStop("first", "BOLT", session, next, 3, 470, 444.40, 445, 442.75, "swing low"),
+                new StopLossRepository.StoredStop("second", "ACME", session, next, 4, 850, 812.35, 810, 805.95, "EMA 20")));
+        store.replaceGtts("first", List.of(
+                gtt("g1", "ACME", 10, "DOWN", "SELL", "810", "805.95"),
+                gtt("g2", "ACME", 10, "DOWN", "SELL", "700", "696"),
+                gtt("g3", "BOLT", 3, "UP", "BUY", "500", "501"),
+                gtt("g4", "CRANE", 5, "DOWN", "SELL", "90", "89.5")), 1_000);
+        // The second account's GTTs from an earlier reading, and a later one that failed.
+        store.replaceGtts("second", List.of(gtt("g5", "ACME", 3, "DOWN", "SELL", "812", "808")), 1_000);
+        store.gttReadFailed("second", "Groww said no", 2_000);
+        // A new reading replaces the account's GTTs: g9 has gone.
+        store.replaceGtts("first", List.of(gtt("g9", "ACME", 10, "DOWN", "SELL", "600", "590")), 500);
+        store.replaceGtts("first", List.of(
+                gtt("g1", "ACME", 10, "DOWN", "SELL", "810", "805.95"),
+                gtt("g2", "ACME", 10, "DOWN", "SELL", "700", "696"),
+                gtt("g3", "BOLT", 3, "UP", "BUY", "500", "501"),
+                gtt("g4", "CRANE", 5, "DOWN", "SELL", "90", "89.5")), 1_000);
+
+        List<String> rows = new ArrayList<>();
+        for (Map<String, Object> row : select(panel.path("targets").get(0).path("rawQueryText").asText())) {
+            rows.add(row.get("Account") + " " + row.get("Symbol") + " " + ((Number) row.get("Qty")).intValue()
+                    + " stop " + row.get("Stop") + " for " + row.get("For") + " set " + row.get("Set trigger") + "/"
+                    + row.get("Set limit") + " gtt " + row.get("GTT trigger") + "/" + row.get("GTT limit") + " x"
+                    + row.get("GTT qty") + " more " + row.get("More GTTs") + ": " + row.get("Check")
+                    + (String.valueOf(row.get("GTTs read")).endsWith("(last try failed)") ? " (failed)" : ""));
+        }
+        assertEquals(List.of(
+                "first ACME 10 stop 812.35 for 2026-03-06 set 810.0/805.95 gtt 810.0/805.95 x10 more 1: OK",
+                "first BOLT 3 stop 444.4 for 2026-03-06 set 445.0/442.75 gtt null/null xnull more null: Set one",
+                "first CRANE 0 stop null for null set null/null gtt 90.0/89.5 x5 more null: Not held: cancel it",
+                "second ACME 4 stop 812.35 for 2026-03-06 set 810.0/805.95 gtt 812.0/808.0 x3 more null:"
+                        + " Change trigger, limit, qty (failed)"), rows);
+    }
+
+    private static com.stockanalyzer.client.GttReader.Gtt gtt(String id, String symbol, int quantity, String direction,
+                                                               String side, String trigger, String limit) {
+        return new com.stockanalyzer.client.GttReader.Gtt(id, symbol, "NSE", quantity, new java.math.BigDecimal(trigger),
+                direction, side, "LIMIT", new java.math.BigDecimal(limit), null, null, null);
+    }
+
     // ---- Wedge Pop's pivots on the Setups chart
 
     @Test

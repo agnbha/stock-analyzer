@@ -3180,6 +3180,376 @@
           }
         ]
       }
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Stop-losses: the stop to set beside your GTT",
+      "description": "Each held stock's stop for the next session, from the evening's stop-loss step (the same stop as its notification), beside the account's own stop-loss GTT at Groww: its sell GTT that fires on a fall, the one nearest the trigger to set when there are more. **Set trigger** is the stop moved to the nearest multiple of 5 rupees within 0.5% of it, else to the nearest whole rupee; **Set limit** is 0.5% under the trigger. **Check** says what to do in the Groww app; nothing is set from here (Groww takes GTTs through its API only from a registered static IP). The GTTs are read every 15 minutes, 08:00 to 23:00, and in the evening run; **GTTs read** is when.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "queryType": "table",
+          "timeColumns": [],
+          "rawQueryText": "-- Each holding's stop for the next session (stop_suggestion, kept by the evening's stop-loss step with the GTT trigger\n-- and limit to set for it) beside the account's own stop-loss GTT for the stock: its active sell GTTs that fire on a\n-- fall, as Groww listed them in the last reading (gtt_reading), the one nearest the trigger to set. Sell GTTs on stocks\n-- the account no longer holds are listed too.\nWITH held AS (\n  SELECT h.profile, h.symbol, h.quantity FROM v_held_now h\n),\nstops AS (\n  SELECT s.* FROM stop_suggestion s\n  WHERE s.session_date = (SELECT MAX(t.session_date) FROM stop_suggestion t\n                          WHERE t.profile = s.profile AND t.symbol = s.symbol)\n),\ngtt AS (\n  SELECT g.* FROM gtt_reading g WHERE g.transaction_type = 'SELL' AND g.trigger_direction = 'DOWN'\n),\nbase AS (\n  SELECT h.profile, h.symbol, h.quantity, s.stop, s.basis, s.next_session, s.trigger_price AS set_trigger,\n         s.limit_price AS set_limit\n  FROM held h\n  LEFT JOIN stops s ON s.profile = h.profile AND s.symbol = h.symbol\n),\nnearest AS (\n  -- The account's stop-loss GTTs on each held stock, the one nearest the trigger to set first.\n  SELECT b.profile, b.symbol, g.smart_order_id,\n         ROW_NUMBER() OVER (PARTITION BY b.profile, b.symbol\n                            ORDER BY ABS(g.trigger_price - COALESCE(b.set_trigger, 0)), g.smart_order_id) AS rank,\n         COUNT(*) OVER (PARTITION BY b.profile, b.symbol) AS gtts\n  FROM base b\n  JOIN gtt g ON g.profile = b.profile AND g.symbol = b.symbol\n),\nlines AS (\n  SELECT b.*, n.smart_order_id AS gtt_id, COALESCE(n.gtts, 0) AS gtts\n  FROM base b\n  LEFT JOIN nearest n ON n.profile = b.profile AND n.symbol = b.symbol AND n.rank = 1\n  UNION ALL\n  SELECT g.profile, g.symbol, 0, NULL, NULL, NULL, NULL, NULL, MIN(g.smart_order_id), COUNT(*)\n  FROM gtt g\n  WHERE NOT EXISTS (SELECT 1 FROM held h WHERE h.profile = g.profile AND h.symbol = g.symbol)\n  GROUP BY g.profile, g.symbol\n),\njudged AS (\n  SELECT l.*, g.trigger_price AS gtt_trigger, g.limit_price AS gtt_limit, g.quantity AS gtt_quantity,\n         r.read_at, r.problem,\n         ABS(g.trigger_price - l.set_trigger) > 0.001 AS trigger_differs,\n         g.limit_price IS NULL OR ABS(g.limit_price - l.set_limit) > 0.001 AS limit_differs,\n         g.quantity <> l.quantity AS quantity_differs\n  FROM lines l\n  LEFT JOIN gtt g ON g.profile = l.profile AND g.smart_order_id = l.gtt_id\n  LEFT JOIN gtt_read r ON r.profile = l.profile\n)\nSELECT j.profile    AS \"Account\",\n       j.symbol     AS \"Symbol\",\n       j.quantity   AS \"Qty\",\n       j.stop       AS \"Stop\",\n       j.next_session AS \"For\",\n       j.basis      AS \"Basis\",\n       j.set_trigger AS \"Set trigger\",\n       j.set_limit  AS \"Set limit\",\n       j.gtt_trigger AS \"GTT trigger\",\n       j.gtt_limit  AS \"GTT limit\",\n       j.gtt_quantity AS \"GTT qty\",\n       CASE WHEN j.gtts > 1 THEN j.gtts - 1 END AS \"More GTTs\",\n       CASE\n         WHEN j.quantity = 0 THEN 'Not held: cancel it'\n         WHEN j.read_at IS NULL THEN 'GTTs not read'\n         WHEN j.stop IS NULL THEN 'No stop yet'\n         WHEN j.gtt_id IS NULL THEN 'Set one'\n         WHEN j.trigger_differs OR j.limit_differs OR j.quantity_differs\n           THEN 'Change ' || substr(CASE WHEN j.trigger_differs THEN ', trigger' ELSE '' END\n                                    || CASE WHEN j.limit_differs THEN ', limit' ELSE '' END\n                                    || CASE WHEN j.quantity_differs THEN ', qty' ELSE '' END, 3)\n         ELSE 'OK'\n       END AS \"Check\",\n       CASE WHEN j.read_at IS NULL THEN NULL\n            WHEN date(j.read_at, 'unixepoch', 'localtime') = date('now', 'localtime')\n              THEN strftime('%H:%M', j.read_at, 'unixepoch', 'localtime')\n            ELSE strftime('%Y-%m-%d %H:%M', j.read_at, 'unixepoch', 'localtime')\n       END || CASE WHEN j.problem IS NOT NULL THEN ' (last try failed)' ELSE '' END AS \"GTTs read\"\nFROM judged j\nORDER BY j.profile, j.symbol",
+          "queryText": "-- Each holding's stop for the next session (stop_suggestion, kept by the evening's stop-loss step with the GTT trigger\n-- and limit to set for it) beside the account's own stop-loss GTT for the stock: its active sell GTTs that fire on a\n-- fall, as Groww listed them in the last reading (gtt_reading), the one nearest the trigger to set. Sell GTTs on stocks\n-- the account no longer holds are listed too.\nWITH held AS (\n  SELECT h.profile, h.symbol, h.quantity FROM v_held_now h\n),\nstops AS (\n  SELECT s.* FROM stop_suggestion s\n  WHERE s.session_date = (SELECT MAX(t.session_date) FROM stop_suggestion t\n                          WHERE t.profile = s.profile AND t.symbol = s.symbol)\n),\ngtt AS (\n  SELECT g.* FROM gtt_reading g WHERE g.transaction_type = 'SELL' AND g.trigger_direction = 'DOWN'\n),\nbase AS (\n  SELECT h.profile, h.symbol, h.quantity, s.stop, s.basis, s.next_session, s.trigger_price AS set_trigger,\n         s.limit_price AS set_limit\n  FROM held h\n  LEFT JOIN stops s ON s.profile = h.profile AND s.symbol = h.symbol\n),\nnearest AS (\n  -- The account's stop-loss GTTs on each held stock, the one nearest the trigger to set first.\n  SELECT b.profile, b.symbol, g.smart_order_id,\n         ROW_NUMBER() OVER (PARTITION BY b.profile, b.symbol\n                            ORDER BY ABS(g.trigger_price - COALESCE(b.set_trigger, 0)), g.smart_order_id) AS rank,\n         COUNT(*) OVER (PARTITION BY b.profile, b.symbol) AS gtts\n  FROM base b\n  JOIN gtt g ON g.profile = b.profile AND g.symbol = b.symbol\n),\nlines AS (\n  SELECT b.*, n.smart_order_id AS gtt_id, COALESCE(n.gtts, 0) AS gtts\n  FROM base b\n  LEFT JOIN nearest n ON n.profile = b.profile AND n.symbol = b.symbol AND n.rank = 1\n  UNION ALL\n  SELECT g.profile, g.symbol, 0, NULL, NULL, NULL, NULL, NULL, MIN(g.smart_order_id), COUNT(*)\n  FROM gtt g\n  WHERE NOT EXISTS (SELECT 1 FROM held h WHERE h.profile = g.profile AND h.symbol = g.symbol)\n  GROUP BY g.profile, g.symbol\n),\njudged AS (\n  SELECT l.*, g.trigger_price AS gtt_trigger, g.limit_price AS gtt_limit, g.quantity AS gtt_quantity,\n         r.read_at, r.problem,\n         ABS(g.trigger_price - l.set_trigger) > 0.001 AS trigger_differs,\n         g.limit_price IS NULL OR ABS(g.limit_price - l.set_limit) > 0.001 AS limit_differs,\n         g.quantity <> l.quantity AS quantity_differs\n  FROM lines l\n  LEFT JOIN gtt g ON g.profile = l.profile AND g.smart_order_id = l.gtt_id\n  LEFT JOIN gtt_read r ON r.profile = l.profile\n)\nSELECT j.profile    AS \"Account\",\n       j.symbol     AS \"Symbol\",\n       j.quantity   AS \"Qty\",\n       j.stop       AS \"Stop\",\n       j.next_session AS \"For\",\n       j.basis      AS \"Basis\",\n       j.set_trigger AS \"Set trigger\",\n       j.set_limit  AS \"Set limit\",\n       j.gtt_trigger AS \"GTT trigger\",\n       j.gtt_limit  AS \"GTT limit\",\n       j.gtt_quantity AS \"GTT qty\",\n       CASE WHEN j.gtts > 1 THEN j.gtts - 1 END AS \"More GTTs\",\n       CASE\n         WHEN j.quantity = 0 THEN 'Not held: cancel it'\n         WHEN j.read_at IS NULL THEN 'GTTs not read'\n         WHEN j.stop IS NULL THEN 'No stop yet'\n         WHEN j.gtt_id IS NULL THEN 'Set one'\n         WHEN j.trigger_differs OR j.limit_differs OR j.quantity_differs\n           THEN 'Change ' || substr(CASE WHEN j.trigger_differs THEN ', trigger' ELSE '' END\n                                    || CASE WHEN j.limit_differs THEN ', limit' ELSE '' END\n                                    || CASE WHEN j.quantity_differs THEN ', qty' ELSE '' END, 3)\n         ELSE 'OK'\n       END AS \"Check\",\n       CASE WHEN j.read_at IS NULL THEN NULL\n            WHEN date(j.read_at, 'unixepoch', 'localtime') = date('now', 'localtime')\n              THEN strftime('%H:%M', j.read_at, 'unixepoch', 'localtime')\n            ELSE strftime('%Y-%m-%d %H:%M', j.read_at, 'unixepoch', 'localtime')\n       END || CASE WHEN j.problem IS NOT NULL THEN ' (last try failed)' ELSE '' END AS \"GTTs read\"\nFROM judged j\nORDER BY j.profile, j.symbol"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          },
+          "noValue": "Nothing held, and no sell GTTs."
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Account"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Symbol"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Show ${__value.raw} on the chart",
+                    "url": "/d/stockanalyzer-watchlist/watchlist?orgId=1&var-symbol=${__value.raw:percentencode}&${overlays:queryparam}&${frame:queryparam}&${__url_time_range}",
+                    "targetBlank": false
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Qty"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 60
+              },
+              {
+                "id": "description",
+                "value": "Shares held now, the same as in Held now."
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Stop"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "description",
+                "value": "The evening's stop for the next session, as its notification gave it."
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "For"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              },
+              {
+                "id": "description",
+                "value": "The session the stop is for. A date already past means the evening's stop-loss step has not run since."
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Basis"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 160
+              },
+              {
+                "id": "description",
+                "value": "What the stop rests on (docs/STOP-LOSS.md)."
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Set trigger"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "description",
+                "value": "The GTT's trigger to set: the stop moved to a round price within 0.5% of it."
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Set limit"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "description",
+                "value": "The GTT's limit price to set: 0.5% under the trigger, the lowest the sell may fill at. A gap down under it leaves the order unfilled."
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "GTT trigger"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "description",
+                "value": "Your GTT's trigger, as Groww listed it."
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "GTT limit"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "description",
+                "value": "Your GTT's limit price; blank for a market order."
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "GTT qty"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              },
+              {
+                "id": "description",
+                "value": "The shares your GTT sells."
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "More GTTs"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              },
+              {
+                "id": "description",
+                "value": "Other stop-loss sell GTTs on the same stock, left out of the comparison: the one shown is nearest the trigger to set."
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Check"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "OK": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "Set one": {
+                        "color": "red",
+                        "index": 1
+                      },
+                      "Not held: cancel it": {
+                        "color": "purple",
+                        "index": 2
+                      },
+                      "No stop yet": {
+                        "color": "transparent",
+                        "index": 3
+                      },
+                      "GTTs not read": {
+                        "color": "transparent",
+                        "index": 4
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^Change .*",
+                      "result": {
+                        "color": "orange",
+                        "index": 5
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "transparent"
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 170
+              },
+              {
+                "id": "description",
+                "value": "What to do in the Groww app. **OK**: your GTT has the trigger, limit and shares to set. **Set one**: no stop-loss GTT yet. **Change** names what differs (trigger, limit, qty): set it to the Set value or the shares held. **Not held: cancel it**: a sell GTT on a stock the account no longer holds."
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "GTTs read"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 150
+              },
+              {
+                "id": "description",
+                "value": "When the account's GTTs were last read from Groww. \"last try failed\": the latest reading did not work, and these are from the one before."
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false,
+          "reducer": [
+            "sum"
+          ],
+          "countRows": false
+        }
+      }
     }
   ],
   "timepicker": {
