@@ -43,7 +43,7 @@
       "asDropdown": true,
       "icon": "external link",
       "tooltip": "Market Watch, Institutional Investment, Bonds and Commodities, Announcements, Liquidity and Float",
-      "includeVars": false,
+      "includeVars": true,
       "keepTime": false,
       "targetBlank": false
     },
@@ -56,7 +56,7 @@
       "asDropdown": true,
       "icon": "external link",
       "tooltip": "Setups, CAN SLIM, Wedge Pop",
-      "includeVars": false,
+      "includeVars": true,
       "keepTime": false,
       "targetBlank": false
     },
@@ -69,7 +69,7 @@
       "asDropdown": true,
       "icon": "external link",
       "tooltip": "Stock Trend, Company Details",
-      "includeVars": false,
+      "includeVars": true,
       "keepTime": false,
       "targetBlank": false
     },
@@ -82,7 +82,7 @@
       "asDropdown": true,
       "icon": "external link",
       "tooltip": "Watchlist, Candles and Calls",
-      "includeVars": false,
+      "includeVars": true,
       "keepTime": false,
       "targetBlank": false
     }
