@@ -869,6 +869,15 @@ stock charted.
 - **The list**, under it, newest first: each stock's CAN SLIM and Wedge Pop reading in their last scans (as on Setups,
   plus **Sell** for a sell signal), its RS rating, the close against each scan's pivot and the 10-, 20- and 50-day EMAs,
   and the day it went on. Click a symbol to chart it; click its ✅ to take it off.
+- **Stop-losses: the stop to set beside your GTT**, across the bottom: each held stock's stop for the next session (the
+  evening's, the same as its notification; see [docs/STOP-LOSS.md](../docs/STOP-LOSS.md)), the GTT trigger and limit
+  to set for it, and the account's own stop-loss GTT at Groww (a sell GTT that fires on a fall; with more than one, the
+  one nearest the trigger to set). **Set trigger** is the stop moved to the nearest multiple of ₹5 within 0.5% of it,
+  else to the nearest whole rupee; **Set limit** is 0.5% under the trigger. **Check** says what to do in the Groww app:
+  **OK**, **Set one**, **Change** with what differs (trigger, limit, qty against the shares held), or **Not held: cancel
+  it** for a sell GTT on a stock no longer held. Nothing is set from the page: Groww takes GTTs through its API only from
+  a registered static IP. The GTTs are read every 15 minutes from 08:00 to 23:00 (`ops/bin/gtts.sh`) and in the evening
+  run just before the stops; **GTTs read** is when, and says when the latest try failed.
 - **Gap alerts.** The market-day daemon sends a Mac notification when a stock on the Watchlist opens with a gap: its
   opening price (the pre-open auction's) above the previous session's high, *gapped up*, or below its low, *gapped
   down*, with how far it opened from the previous close and beyond that high or low. An open inside the previous day's

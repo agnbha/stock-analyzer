@@ -125,7 +125,58 @@ public final class SchemaMigrator {
         all.put(44, v44());
         all.put(45, v45());
         all.put(46, v46());
+        all.put(47, v47());
         return all;
+    }
+
+    /**
+     * v47: the stops the evening works out for the held shares, beside the sell GTTs each account has set at Groww, so the
+     * Watchlist page can show which stops still need setting or changing in the Groww app. {@code stop_suggestion} keeps
+     * each evening's stop for every held stock ({@code StopLossMain suggest}, which before only printed and notified
+     * them), with the trigger and limit price to set for it; {@code gtt_reading} is each account's active GTTs as Groww
+     * listed them in the last good reading ({@code StopLossMain gtts}), and {@code gtt_read} when each account was last
+     * read and whether that worked.
+     */
+    private List<String> v47() {
+        return List.of("""
+                CREATE TABLE stop_suggestion (
+                  profile TEXT NOT NULL,
+                  symbol TEXT NOT NULL,
+                  session_date TEXT NOT NULL,
+                  next_session TEXT NOT NULL,
+                  quantity REAL NOT NULL,
+                  close REAL NOT NULL,
+                  stop REAL NOT NULL,
+                  trigger_price REAL NOT NULL,
+                  limit_price REAL NOT NULL,
+                  basis TEXT NOT NULL,
+                  computed_at INTEGER NOT NULL,
+                  PRIMARY KEY (profile, symbol, session_date)
+                ) WITHOUT ROWID""", """
+                CREATE TABLE gtt_reading (
+                  profile TEXT NOT NULL,
+                  smart_order_id TEXT NOT NULL,
+                  symbol TEXT NOT NULL,
+                  exchange TEXT,
+                  quantity INTEGER NOT NULL,
+                  trigger_price REAL NOT NULL,
+                  trigger_direction TEXT NOT NULL,
+                  transaction_type TEXT NOT NULL,
+                  order_type TEXT,
+                  limit_price REAL,
+                  created_at TEXT,
+                  updated_at TEXT,
+                  expire_at TEXT,
+                  read_at INTEGER NOT NULL,
+                  PRIMARY KEY (profile, smart_order_id)
+                ) WITHOUT ROWID""", """
+                CREATE TABLE gtt_read (
+                  profile TEXT PRIMARY KEY,
+                  attempted_at INTEGER NOT NULL,
+                  read_at INTEGER,
+                  gtts INTEGER,
+                  problem TEXT
+                ) WITHOUT ROWID""");
     }
 
     /**

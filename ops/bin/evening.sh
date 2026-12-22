@@ -97,10 +97,13 @@ run_step "Market Watch: members, bars, breadth" com.stockanalyzer.CanSlimMain ma
 # Wedge Pop: Oliver Kell's pattern, read from the daily bars the two steps above have just stored, for every stock that
 # trades enough. Only the database: no broker, no website, a minute or so.
 run_step "Wedge Pop scan" com.stockanalyzer.WedgePopMain scan
+# Every account's active GTTs at Groww, read just before the stops below so the Watchlist page sets each new stop beside
+# the GTT as it stands tonight. Reads only; ops/bin/gtts.sh reads them again every 15 minutes through the day.
+run_step "read every account's GTTs" com.stockanalyzer.StopLossMain gtts
 # The stops to sell the held shares at in the next session, every account's, each with what it rests on (an EMA, a trend
 # line, a candle's low, the swing low, the cost of the shares): printed here, so this log keeps them, and sent as
-# notifications. Only the database, from the bars the CAN SLIM scan stored for today; a second run tells only a stop
-# that has changed.
+# notifications, and kept for the Watchlist page with the GTT trigger and limit to set for each. Only the database, from
+# the bars the CAN SLIM scan stored for today; a second run tells only a stop that has changed.
 run_step "stop losses for the next session" com.stockanalyzer.StopLossMain suggest --date "$SESSION_DATE"
 
 finish

@@ -1,13 +1,18 @@
 package com.stockanalyzer;
 
 import com.stockanalyzer.alert.AlertEngine;
+import com.stockanalyzer.client.GttReader;
 import com.stockanalyzer.config.AppConfig;
+import com.stockanalyzer.stoploss.GttPrices;
 import com.stockanalyzer.stoploss.StopLossPlanner;
 import com.stockanalyzer.stoploss.StopLossService;
+import com.stockanalyzer.store.StopLossRepository;
 import com.stockanalyzer.util.Args;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
@@ -17,8 +22,11 @@ import java.util.stream.Collectors;
  * the day's bars.
  *
  * <pre>
- *   suggest [--date YYYY-MM-DD]   the stops after that session (default today)
- *   ... --no-notify               print them only
+ *   suggest [--date YYYY-MM-DD]   the stops after that session (default today), kept for the Watchlist page with the
+ *                                 GTT trigger and limit to set for each
+ *   ... --no-notify               print and keep them only
+ *   gtts                          read every account's active GTTs from Groww, for the Watchlist page to set beside the
+ *                                 stops (reads only: nothing is set, changed or cancelled at Groww)
  * </pre>
  */
 public final class StopLossMain {
@@ -26,10 +34,13 @@ public final class StopLossMain {
     public static void main(String[] args) {
         Args parsed = Args.parse(args);
         String command = parsed.command("suggest");
-        if (!command.equals("suggest")) {
+        if (!command.equals("suggest") && !command.equals("gtts")) {
             System.err.println("Unknown command: " + command);
-            System.err.println("Try: suggest [--date YYYY-MM-DD] [--no-notify]");
+            System.err.println("Try: suggest [--date YYYY-MM-DD] [--no-notify] | gtts");
             System.exit(2);
+        }
+        if (command.equals("gtts")) {
+            System.exit(readGtts());
         }
         try (AppContext context = new AppContext(AppConfig.load())) {
             LocalDate date = parsed.date("date", LocalDate.now(ZoneId.of("Asia/Kolkata")));
@@ -65,6 +76,20 @@ public final class StopLossMain {
                 }
             }
 
+            GttPrices prices = context.gttPrices();
+            List<StopLossRepository.StoredStop> kept = new ArrayList<>();
+            for (StopLossService.Suggestion s : report.suggestions()) {
+                StopLossPlanner.Plan plan = s.plan();
+                if (plan != null) {
+                    GttPrices.Prices gtt = prices.forStop(plan.stop());
+                    kept.add(new StopLossRepository.StoredStop(s.account(), s.symbol(), report.sessionDate(),
+                            report.nextSession(), s.quantity(), plan.close(), plan.stop(), gtt.trigger().doubleValue(),
+                            gtt.limit().doubleValue(), plan.basis().label()));
+                }
+            }
+            context.stopLossRepository().saveSuggestions(kept);
+            System.out.printf("Kept %d stops for the Watchlist page.%n", kept.size());
+
             if (parsed.flag("no-notify")) {
                 System.out.println("Not notified (--no-notify).");
                 return;
@@ -79,6 +104,33 @@ public final class StopLossMain {
             }
             System.out.printf("Notified %d; %d already sent with the same stop.%n", sent,
                     report.suggestions().size() - sent);
+        }
+    }
+
+    /**
+     * Reads every account's active GTTs and keeps them. An account whose reading fails keeps its last good one, marked
+     * with the failure; the exit status is 1 when any account failed.
+     */
+    private static int readGtts() {
+        try (AppContext context = new AppContext(AppConfig.load())) {
+            int failed = 0;
+            for (ProfileContext profile : context.profiles()) {
+                long now = System.currentTimeMillis() / 1000;
+                try {
+                    List<GttReader.Gtt> gtts = context.gttReader(profile).activeGtts();
+                    context.stopLossRepository().replaceGtts(profile.name(), gtts, now);
+                    long stopLosses = gtts.stream().filter(g -> "SELL".equals(g.transactionType())
+                            && "DOWN".equals(g.triggerDirection())).count();
+                    System.out.printf("%s: %d active GTTs, %d of them stop-loss sells.%n", profile.name(), gtts.size(),
+                            stopLosses);
+                } catch (RuntimeException e) {
+                    failed++;
+                    String problem = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                    context.stopLossRepository().gttReadFailed(profile.name(), problem, now);
+                    System.out.printf("%s: GTTs not read: %s%n", profile.name(), problem);
+                }
+            }
+            return failed == 0 ? 0 : 1;
         }
     }
 

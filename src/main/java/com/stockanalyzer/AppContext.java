@@ -866,6 +866,23 @@ public final class AppContext implements AutoCloseable {
                 config.segment());
     }
 
+    /** The stops kept for the Watchlist page and the GTTs read from Groww beside them. */
+    public com.stockanalyzer.store.StopLossRepository stopLossRepository() {
+        return new com.stockanalyzer.store.jdbc.SqliteStopLossRepository(database);
+    }
+
+    /** The trigger and limit price to set in a GTT for a stop, under the {@code stoploss.gtt.*} settings. */
+    public com.stockanalyzer.stoploss.GttPrices gttPrices() {
+        return new com.stockanalyzer.stoploss.GttPrices(config.stopLoss("gtt.round.pct", 0.5),
+                config.stopLoss("gtt.limit.pct", 0.5));
+    }
+
+    /** Reads the account's GTTs from Groww, logging it in when first used. Reads only. */
+    public com.stockanalyzer.client.GttReader gttReader(ProfileContext profile) {
+        return new com.stockanalyzer.client.GrowwGttReader(httpClient, profile.authenticator(), config.growwBaseUrl(),
+                rateLimiter, () -> java.time.LocalDateTime.now(clock.zone()));
+    }
+
     /** The listings of the sectors asked to be listed in full, as the company pages read so far name them. */
     private java.util.Set<String> canSlimListingsInFull() {
         SqliteCompanyProfileRepository profiles = new SqliteCompanyProfileRepository(database);
