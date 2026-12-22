@@ -4,7 +4,8 @@
   "description": "Day-to-day price action with the indicators that describe it, and how much of the market is moving the same way.",
   "tags": [
     "stock-analyzer",
-    "trend"
+    "trend",
+    "nav-analysis"
   ],
   "timezone": "Asia/Kolkata",
   "editable": true,
@@ -42,16 +43,56 @@
   },
   "links": [
     {
-      "title": "Market Watch",
-      "type": "link",
-      "icon": "dashboard",
-      "url": "/d/stockanalyzer-marketwatch/market-watch",
+      "title": "Market",
+      "type": "dashboards",
+      "tags": [
+        "nav-market"
+      ],
+      "asDropdown": true,
+      "icon": "external link",
+      "tooltip": "Market Watch, Institutional Investment, Bonds and Commodities, Announcements, Liquidity and Float",
       "includeVars": false,
-      "keepTime": true,
-      "targetBlank": false,
-      "asDropdown": false,
-      "tags": [],
-      "tooltip": "Net new 52-week highs for the main indices, and their positive and negative bias"
+      "keepTime": false,
+      "targetBlank": false
+    },
+    {
+      "title": "Setups",
+      "type": "dashboards",
+      "tags": [
+        "nav-setups"
+      ],
+      "asDropdown": true,
+      "icon": "external link",
+      "tooltip": "Setups, CAN SLIM, Wedge Pop",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false
+    },
+    {
+      "title": "Analysis",
+      "type": "dashboards",
+      "tags": [
+        "nav-analysis"
+      ],
+      "asDropdown": true,
+      "icon": "external link",
+      "tooltip": "Stock Trend, Company Details",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false
+    },
+    {
+      "title": "Actions",
+      "type": "dashboards",
+      "tags": [
+        "nav-actions"
+      ],
+      "asDropdown": true,
+      "icon": "external link",
+      "tooltip": "Watchlist, Candles and Calls",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false
     }
   ],
   "annotations": {

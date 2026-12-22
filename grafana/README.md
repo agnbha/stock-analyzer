@@ -164,6 +164,24 @@ candles (`daily_bar`, the whole market's, kept by the nightly ingest) for the se
 the tracked list has minute history for only about three months, and one outside the list has none, but both still
 show six months of weeks. A day held both ways is counted once, as the session, and the two agree to a few paise.
 
+## Moving between pages
+
+The header of every page holds the same four menus, in this order:
+
+| Menu | Pages |
+|---|---|
+| **Market** | Market Watch, Institutional Investment, Bonds and Commodities, Announcements, Liquidity and Float |
+| **Setups** | Setups, CAN SLIM, Wedge Pop |
+| **Analysis** | Stock Trend, Company Details |
+| **Actions** | Watchlist, Candles and Calls |
+
+Grafana fills each menu from the pages tagged for it (`nav-market`, `nav-setups`, `nav-analysis`, `nav-actions`), lists
+them alphabetically, and leaves out the page you are on. A page from a menu opens on its own default range, with
+nothing picked carried over. To open the stock you are looking at on another page, use the row of buttons in the page
+itself: under the chart on Candles and Calls, Stock Trend, CAN SLIM, Wedge Pop, Setups and the Watchlist; at the end of
+the Quarterly results section on Company Details; and between the chart and the list on Announcements. Account
+Overview, Decision Reasons and Help are in no menu; Grafana's own dashboard list opens them.
+
 ## The three tabs
 
 **Account** (top of Account Overview, Candles and Calls and Decision Reasons) — whose buys, sells, P&L, balance and
@@ -234,7 +252,7 @@ now) and **This week (Monday 9:15 → now)**. The week starts on Monday whatever
 open (before 9:15 on the day) the start is still ahead of now: Grafana flags the picker with a warning triangle but
 the page still draws.
 
-**Yesterday's trading hours** is a button at the top of the page, not a picker entry: a picker entry is a fixed
+**Yesterday's trading hours** is the first button in the row under the chart, not a picker entry: a picker entry is a fixed
 expression such as "yesterday 9:15 to 15:30", which cannot skip a Sunday or a holiday. The button looks up the last
 session with minutes stored before today (so weekends and holidays are skipped), and opens the page on that session,
 9:15 to 15:30 IST, with the symbol, detector and candle count you had. On a Monday it is Friday's. It leaves the
@@ -546,7 +564,7 @@ the dots, and hovering a day names its bar. The candlestick panel colors its own
 the volume is drawn again as one bar series per color on the volume's scale, and the panel's own bars are made
 transparent.
 
-**Bonds and Commodities** — opened from CAN SLIM's header (on the same range), for what outside the market moves it
+**Bonds and Commodities** — in the **Market** menu, for what outside the market moves it
 most: US yields, which FII money answers to; crude, which India imports; and gold and silver, where money goes when it
 leaves shares. Buttons across the top open today's prices: the US 10- and 2-year yields, Brent and WTI on CNBC, and
 MCX crude, gold and silver on Groww. Under them, each series' latest daily reading and date, and its move over a month,
@@ -559,7 +577,7 @@ candles of their futures, the close of whichever contract traded most that day, 
 are shown per troy ounce (MCX quotes gold per 10 grams and silver per kilogram). Groww has candles only for contracts
 still trading, so the MCX history starts when the oldest of them was listed, a few months back, and grows each evening.
 
-**Institutional Investment** — also opened from CAN SLIM's header (on the same range), for what the big institutions
+**Institutional Investment** — in the **Market** menu, for what the big institutions
 are doing with Indian shares: foreign portfolio investors (FPIs; NSE calls them FIIs) and domestic institutions (DIIs:
 mutual funds, insurers, banks, pension funds). Buttons across the top open NSE's FII/DII page and NSDL's latest and
 archived FPI reports. Under them, each FPI flow's net buying in rupees crore on its latest day, and summed over the last
@@ -590,8 +608,8 @@ by market value), how many points it moved over the quarter, and the change time
 roughly what changed hands at today's prices. Only companies whose page has been read count, and their own FII category
 (FPIs and others) will not match NSDL's figures.
 
-**Announcements** — opened from CAN SLIM's header, from the **Company Announcements** button under CAN SLIM's chart (on
-the stock charted) and from Company Details' header (on the company picked), for what companies have told the exchange:
+**Announcements** — in the **Market** menu, and opened on a stock from the **Company Announcements** button under the
+charts of CAN SLIM, Wedge Pop and Setups and on Company Details, for what companies have told the exchange:
 the announcements of listed companies on NSE and BSE (main boards and SME), each filing once, newest first, with the
 exchange's line on it, a link to the document, and a green or red mark. It opens on the last 3 months; the ranges offered run from 7 days to a year.
 Boxes at the top narrow it by **sector** (the 22, as on CAN SLIM), **symbol** (every stock the database holds, and any
@@ -601,8 +619,8 @@ CAN SLIM's buy-signal, strong-chart and ended-rally lists after its last scan, a
 every stock on Wedge Pop's three lists (buy range, near the pivot and pulled back; popped in the last 10 sessions; sell
 signals of the last 5); any symbol picked beside either is added), **subject** (NSE's, such as *Bagging/Receiving of orders/contracts*; a BSE filing takes the one its headline
 names) and **impact**. Above the list, the counts for the range picked and a bar a day, stacked green, red
-and grey. The header also opens **Bonds and Commodities**, **Institutional Investment** and **Market Watch**, each on
-its own range.
+and grey. Between the chart and the list, buttons open the stock picked on **CAN SLIM**, **Wedge Pop** and
+**Company Details**.
 
 - **Summary**: NSE's line on the filing, which for most says in a sentence or two what the document is about, or for a
   filing from BSE's feed, the company's headline. No model runs here, and nothing is paid for.
@@ -640,9 +658,8 @@ again. What stays is what NSE's feed lacks: the filings of companies only BSE li
 out, and a filing NSE's feed did not carry. Each read of either feed is logged in `announcement_read`, with the oldest and
 newest item the feed held, which shows whether reads come often enough.
 
-**Market Watch** — opened from CAN SLIM's and Stock Trend's headers (on the same range), for the state of the market
-as a whole and which way its leadership is turning. Its own header links to CAN SLIM, Wedge Pop, Liquidity and Float,
-Bonds and Commodities, Institutional Investment and Announcements.
+**Market Watch** — in the **Market** menu, for the state of the market as a whole and which way its leadership is
+turning.
 
 *The whole market's breadth* comes first: of every listed NSE and BSE equity the nightly scan prices (each company once,
 the main boards; about 2,800), the share that closed above its own 10-, 20-, 50- and 200-day average and the share below
@@ -741,7 +758,7 @@ Market Watch, Bonds and Commodities and Institutional Investment are about the m
 of the stock-specific markers the other pages do: no notes written on the charts, no noted buys or sells, and their
 built-in notes layer is switched off (so they do not offer *Add annotation* either).
 
-**Liquidity and Float** — opened from Market Watch's header, two lists of the whole market, and first the stocks on
+**Liquidity and Float** — in the **Market** menu, two lists of the whole market, and first the stocks on
 both: low float yet liquid enough to get in and out, fewest free shares first, then the most traded. *High liquidity*: every
 stock trading on the latest session whose average daily value traded over the last three months (its average volume
 times its average close, to the latest session) is above the amount picked (₹8 crore by default; 5 to 100 offered),
@@ -755,7 +772,7 @@ traded. The shareholding comes from screener.in's company pages, read by a daily
 says how many companies it covers. Each symbol opens
 Stock Trend.
 
-**Wedge Pop** — opened from CAN SLIM's header (on the same range): Oliver Kell's Wedge Pop, the bottom that starts a
+**Wedge Pop** — in the **Setups** menu: Oliver Kell's Wedge Pop, the bottom that starts a
 new uptrend, read each evening from the daily bars of every stock that trades enough (`WedgePopMain scan`, after the
 CAN SLIM scan has stored them; the rules are in [docs/WEDGEPOP.md](../docs/WEDGEPOP.md)). A stock drops away from its
 10- and 20-day EMAs, snaps back, and consolidates under them while they tighten and its volume dries up (the sessions
@@ -774,8 +791,6 @@ average volume or more, closing in the upper half of the day.
     - the pop failed: a close under the pop day's low, the **stop**;
     - wedge drop: a close under both EMAs;
     - reached the expected top.
-- **The header** links to CAN SLIM, Bonds and Commodities, Institutional Investment, Market Watch, Announcements and
-  Setups; CAN SLIM and Setups open on the symbol picked.
 - **The chart** draws the stock's candles with each day's volume along the bottom (colored as on CAN SLIM: heaviest and
   lightest of 20 sessions, bull snorts, the highest and lowest of 3 and 12 months, the magenta glow), both EMAs, each wedge as a yellow
   box up to its pop, the pop, the stop, and the **expected top**. The expected top is the high the decline began from (the highest of the 60 sessions before the
@@ -795,7 +810,7 @@ average volume or more, closing in the upper half of the day.
 The description of the pattern gives no numbers; the 5%, 1.4x and the rest are this project's (`wedgepop.*` in
 `application.properties`).
 
-**Setups** — opened from CAN SLIM's and Wedge Pop's headers (on the same range): the two scans' setups side by side,
+**Setups** — in the **Setups** menu: the two scans' setups side by side,
 and one chart to look at a stock with both. It opens on the last 6 months, and its time picker offers CAN SLIM's
 ranges, 7 days to 2 years (the Watchlist's the same).
 
@@ -837,7 +852,8 @@ ranges, 7 days to 2 years (the Watchlist's the same).
 
 **Watchlist** — the stocks you are following, with the chart of Setups. Tick a stock in the **Watch** column of any list
 on Setups, CAN SLIM or Wedge Pop (⬜: not on it, click to add it; ✅: on it, click to take it off) and it is on the
-Watchlist page at once; each of those pages links to it from its header, beside Setups.
+Watchlist page at once; it is in the **Actions** menu, and the row under each of those pages' charts opens it on the
+stock charted.
 
 - **The chart**, on the left, is the Setups chart: daily or weekly candles with the EMAs, CAN SLIM's bases, Wedge Pop's
   wedges and both scans' pivots, chosen in **Show on the chart**, and the volume colored as on CAN SLIM. The buttons under

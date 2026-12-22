@@ -46,10 +46,13 @@ class StockLinksTest {
             new Row("02-candles-and-calls.json", 20, List.of("CAN SLIM", "Wedge Pop", "Stock Trend", "Company Details")),
             new Row("04-stock-trend.json", 10, List.of("Candles and Calls", "CAN SLIM", "Wedge Pop", "Company Details")),
             new Row("06-canslim.json", 20, List.of("Candles and Calls", "Stock Trend", "Company Details",
-                    "Company Announcements", "Wedge Pop")),
+                    "Company Announcements", "Wedge Pop", "Setups", "Watchlist")),
             // Wedge Pop's chart has its results-and-announcements chart (23) straight under it, on the same dates.
             new Row("13-wedge-pop.json", 23, List.of("Stock Trend", "Company Details", "Company Announcements",
-                    "CAN SLIM")));
+                    "CAN SLIM", "Setups", "Watchlist")),
+            // Company Details: under the quarterly results' table (7), the last of that section.
+            new Row("07-company-details.json", 7, List.of("Candles and Calls", "Stock Trend", "CAN SLIM", "Wedge Pop",
+                    "Company Announcements")));
 
     /** A button named for what it shows of the stock rather than for its page: the page it opens. */
     private static final Map<String, String> PAGE_OF = Map.of("Company Announcements", "Announcements");
@@ -120,32 +123,28 @@ class StockLinksTest {
     }
 
     @Test
-    @DisplayName("Company Details moved from the top of Candles and Calls into the row; Yesterday's trading hours stays")
+    @DisplayName("Candles and Calls' header is the menus; Yesterday's trading hours leads the row under the chart it sets")
     void companyDetailsMovedIntoTheRow() throws IOException {
+        JsonNode dashboard = dashboard("02-candles-and-calls.json");
         List<String> top = new ArrayList<>();
-        dashboard("02-candles-and-calls.json").path("links").forEach(link -> top.add(link.path("title").asText()));
-        assertEquals(List.of("Yesterday's trading hours"), top);
+        dashboard.path("links").forEach(link -> top.add(link.path("title").asText()));
+        assertEquals(List.copyOf(HeaderLinkGroupsTest.GROUPS.keySet()), top);
+        Matcher button = BUTTON.matcher(buttonRows(dashboard).getFirst().path("options").path("content").asText());
+        assertTrue(button.find());
+        assertTrue(button.group(2).endsWith("Yesterday's trading hours"), button.group(2));
     }
 
     @Test
-    @DisplayName("Company Details links to the other stock pages at its top, each taking the symbol and not the time")
+    @DisplayName("Company Details opens the other stock pages from a row at the end of its Quarterly results section")
     void companyDetailsLinksBack() throws IOException {
         JsonNode dashboard = dashboard("07-company-details.json");
-        assertEquals(Set.of("symbol"), variableNames(dashboard),
-                "carrying the page's variables carries the symbol alone");
-        Map<String, String> pages = Map.of("Candles and Calls", "stockanalyzer-candles",
-                "Stock Trend", "stockanalyzer-trend", "CAN SLIM", "stockanalyzer-canslim",
-                "Wedge Pop", "stockanalyzer-wedgepop", "Announcements", "stockanalyzer-announcements");
-        List<String> titles = new ArrayList<>();
-        for (JsonNode link : dashboard.path("links")) {
-            String title = link.path("title").asText();
-            titles.add(title);
-            assertTrue(link.path("url").asText().startsWith("/d/" + pages.get(title) + "/"), title);
-            assertEquals("link", link.path("type").asText(), title);
-            assertTrue(link.path("includeVars").asBoolean(), title + " takes the symbol along");
-            assertFalse(link.path("keepTime").asBoolean(), title + " opens on its own range");
-        }
-        assertEquals(List.of("Candles and Calls", "Stock Trend", "CAN SLIM", "Wedge Pop", "Announcements"), titles);
+        JsonNode row = buttonRows(dashboard).getFirst();
+        int y = row.path("gridPos").path("y").asInt();
+        int quarterly = panel(dashboard, 100).path("gridPos").path("y").asInt();
+        int shareholding = panel(dashboard, 101).path("gridPos").path("y").asInt();
+        assertEquals("Quarterly results", panel(dashboard, 100).path("title").asText());
+        assertTrue(quarterly < y && y + row.path("gridPos").path("h").asInt() == shareholding,
+                "the last thing in Quarterly results, straight above Shareholding: " + y);
     }
 
     @Test

@@ -68,21 +68,20 @@ class CanSlimWedgePopLinksTest {
     }
 
     @Test
-    @DisplayName("Wedge Pop sits right after CAN SLIM at the top of every page that links to CAN SLIM there")
+    @DisplayName("CAN SLIM and Wedge Pop share the Setups menu, so every page's header reaches both")
     void wedgePopBesideCanSlim() throws IOException {
+        JsonNode canSlim = HeaderLinkGroupsTest.page("06-canslim.json");
+        JsonNode wedgePop = HeaderLinkGroupsTest.page("13-wedge-pop.json");
         int pages = 0;
         for (Map.Entry<String, JsonNode> page : dashboards().entrySet()) {
-            List<String> titles = new ArrayList<>();
-            page.getValue().path("links").forEach(link -> titles.add(link.path("title").asText()));
-            int canSlim = titles.indexOf("CAN SLIM");
-            if (canSlim < 0 || page.getValue().path("uid").asText().equals("stockanalyzer-wedgepop")) {
-                continue;
-            }
             pages++;
-            assertEquals("Wedge Pop", canSlim + 1 < titles.size() ? titles.get(canSlim + 1) : null,
-                    page.getKey() + ": " + titles);
+            JsonNode from = page.getValue();
+            assertTrue(from.path("uid").asText().equals(canSlim.path("uid").asText())
+                    || HeaderLinkGroupsTest.reaches(from, canSlim), page.getKey());
+            assertTrue(from.path("uid").asText().equals(wedgePop.path("uid").asText())
+                    || HeaderLinkGroupsTest.reaches(from, wedgePop), page.getKey());
         }
-        assertTrue(pages >= 7, "the pages that link to CAN SLIM at the top: " + pages);
+        assertTrue(pages >= 7, "pages: " + pages);
     }
 
     @Test

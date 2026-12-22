@@ -5,7 +5,8 @@
   "tags": [
     "stock-analyzer",
     "screening",
-    "announcements"
+    "announcements",
+    "nav-market"
   ],
   "timezone": "Asia/Kolkata",
   "editable": true,
@@ -34,76 +35,56 @@
   },
   "links": [
     {
-      "title": "CAN SLIM",
-      "type": "link",
-      "icon": "dashboard",
-      "url": "/d/stockanalyzer-canslim/can-slim?${symbol:queryparam}",
+      "title": "Market",
+      "type": "dashboards",
+      "tags": [
+        "nav-market"
+      ],
+      "asDropdown": true,
+      "icon": "external link",
+      "tooltip": "Market Watch, Institutional Investment, Bonds and Commodities, Announcements, Liquidity and Float",
       "includeVars": false,
       "keepTime": false,
-      "targetBlank": false,
-      "asDropdown": false,
-      "tags": [],
-      "tooltip": "The CAN SLIM screen"
+      "targetBlank": false
     },
     {
-      "title": "Wedge Pop",
-      "type": "link",
-      "icon": "dashboard",
-      "url": "/d/stockanalyzer-wedgepop/wedge-pop?${symbol:queryparam}",
+      "title": "Setups",
+      "type": "dashboards",
+      "tags": [
+        "nav-setups"
+      ],
+      "asDropdown": true,
+      "icon": "external link",
+      "tooltip": "Setups, CAN SLIM, Wedge Pop",
       "includeVars": false,
       "keepTime": false,
-      "targetBlank": false,
-      "asDropdown": false,
-      "tags": [],
-      "tooltip": "Oliver Kell's Wedge Pop: a bottom popping through its pivot on volume, with its expected top"
+      "targetBlank": false
     },
     {
-      "title": "Company Details",
-      "type": "link",
-      "icon": "dashboard",
-      "url": "/d/stockanalyzer-company/company-details",
+      "title": "Analysis",
+      "type": "dashboards",
+      "tags": [
+        "nav-analysis"
+      ],
+      "asDropdown": true,
+      "icon": "external link",
+      "tooltip": "Stock Trend, Company Details",
       "includeVars": false,
       "keepTime": false,
-      "targetBlank": false,
-      "asDropdown": false,
-      "tags": [],
-      "tooltip": "One company's profile, results, holdings and filings"
+      "targetBlank": false
     },
     {
-      "title": "Bonds and Commodities",
-      "type": "link",
-      "icon": "dashboard",
-      "url": "/d/stockanalyzer-markets/bonds-and-commodities",
+      "title": "Actions",
+      "type": "dashboards",
+      "tags": [
+        "nav-actions"
+      ],
+      "asDropdown": true,
+      "icon": "external link",
+      "tooltip": "Watchlist, Candles and Calls",
       "includeVars": false,
       "keepTime": false,
-      "targetBlank": false,
-      "asDropdown": false,
-      "tags": [],
-      "tooltip": "US Treasury yields, crude oil, gold and silver"
-    },
-    {
-      "title": "Institutional Investment",
-      "type": "link",
-      "icon": "dashboard",
-      "url": "/d/stockanalyzer-institutional/institutional-investment",
-      "includeVars": false,
-      "keepTime": false,
-      "targetBlank": false,
-      "asDropdown": false,
-      "tags": [],
-      "tooltip": "FPI, FII and DII flows, and their index-futures positions"
-    },
-    {
-      "title": "Market Watch",
-      "type": "link",
-      "icon": "dashboard",
-      "url": "/d/stockanalyzer-marketwatch/market-watch",
-      "includeVars": false,
-      "keepTime": false,
-      "targetBlank": false,
-      "asDropdown": false,
-      "tags": [],
-      "tooltip": "Net new 52-week highs for the main indices, and their positive and negative bias"
+      "targetBlank": false
     }
   ],
   "templating": {
@@ -530,12 +511,33 @@
       ]
     },
     {
+      "id": 5,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 10
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"display: flex; flex-wrap: wrap; gap: 8px; align-items: center;\">\n<a href=\"/d/stockanalyzer-canslim/can-slim?${symbol:queryparam}\" title=\"The stock picked in Symbol on CAN SLIM: its letters, signal, pivot and bases\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">CAN SLIM</a>\n<a href=\"/d/stockanalyzer-wedgepop/wedge-pop?${symbol:queryparam}\" title=\"The stock picked in Symbol on Wedge Pop: its wedges, pops, stop and expected top\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Wedge Pop</a>\n<a href=\"/d/stockanalyzer-company/company-details?${symbol:queryparam}\" title=\"The stock picked in Symbol on Company Details: everything read from screener.in\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Company Details</a>\n</div>",
+        "code": {
+          "language": "plaintext",
+          "showLineNumbers": false,
+          "showMiniMap": false
+        }
+      }
+    },
+    {
       "id": 4,
       "type": "table",
       "title": "Announcements, newest first",
       "gridPos": {
         "x": 0,
-        "y": 10,
+        "y": 12,
         "w": 24,
         "h": 22
       },

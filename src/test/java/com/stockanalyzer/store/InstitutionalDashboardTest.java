@@ -190,24 +190,15 @@ class InstitutionalDashboardTest {
     }
 
     @Test
-    @DisplayName("CAN SLIM's header opens this page on the same range, and this page's header leads back")
+    @DisplayName("every page's Market menu opens this page, and this page's menus lead back")
     void linkedFromCanSlim() throws IOException {
         JsonNode canslim = dashboard("06-canslim.json");
         JsonNode page = dashboard(PAGE);
         assertEquals("Institutional Investment", page.path("title").asText());
-        JsonNode there = canslim.path("links").get(1);
-        assertEquals("Bonds and Commodities", canslim.path("links").get(0).path("title").asText(), "still first");
-        assertEquals(page.path("title").asText(), there.path("title").asText());
-        assertTrue(there.path("url").asText().startsWith("/d/" + page.path("uid").asText() + "/"));
-        assertTrue(there.path("keepTime").asBoolean());
-        assertFalse(there.path("includeVars").asBoolean(), "the symbol picked means nothing here");
-
-        assertTrue(page.path("links").get(0).path("url").asText()
-                .startsWith("/d/" + canslim.path("uid").asText() + "/"));
-        assertTrue(page.path("links").get(1).path("url").asText().startsWith("/d/stockanalyzer-wedgepop/"),
-                "Wedge Pop beside CAN SLIM");
-        assertTrue(page.path("links").get(2).path("url").asText()
-                .startsWith("/d/" + dashboard("08-markets.json").path("uid").asText() + "/"));
+        assertTrue(HeaderLinkGroupsTest.reaches(canslim, page));
+        assertTrue(HeaderLinkGroupsTest.reaches(page, canslim));
+        assertTrue(HeaderLinkGroupsTest.reaches(page, dashboard("13-wedge-pop.json")));
+        assertTrue(HeaderLinkGroupsTest.reaches(page, dashboard("08-markets.json")));
         assertEquals(0, page.path("templating").path("list").size(), "no symbol and no account to pick");
     }
 
