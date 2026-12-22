@@ -1039,5 +1039,59 @@
       ],
       "transparent": true
     }
+  ],
+  "links": [
+    {
+      "title": "Market",
+      "type": "dashboards",
+      "tags": [
+        "nav-market"
+      ],
+      "asDropdown": true,
+      "icon": "external link",
+      "tooltip": "Market Watch, Institutional Investment, Bonds and Commodities, Announcements, Liquidity and Float",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false
+    },
+    {
+      "title": "Setups",
+      "type": "dashboards",
+      "tags": [
+        "nav-setups"
+      ],
+      "asDropdown": true,
+      "icon": "external link",
+      "tooltip": "Setups, CAN SLIM, Wedge Pop",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false
+    },
+    {
+      "title": "Analysis",
+      "type": "dashboards",
+      "tags": [
+        "nav-analysis"
+      ],
+      "asDropdown": true,
+      "icon": "external link",
+      "tooltip": "Stock Trend, Company Details",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false
+    },
+    {
+      "title": "Actions",
+      "type": "dashboards",
+      "tags": [
+        "nav-actions"
+      ],
+      "asDropdown": true,
+      "icon": "external link",
+      "tooltip": "Watchlist, Candles and Calls",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false
+    }
   ]
 }

@@ -218,16 +218,21 @@ class WatchlistDashboardTest {
     }
 
     @Test
-    @DisplayName("Setups, CAN SLIM and Wedge Pop link to the Watchlist beside Setups, with the symbol")
+    @DisplayName("Setups, CAN SLIM and Wedge Pop open the Watchlist on the symbol from the row under their chart")
     void headerLinks() throws IOException {
-        for (String page : List.of("06-canslim.json", "13-wedge-pop.json", "14-setups.json")) {
-            List<String> titles = new ArrayList<>();
-            JsonNode links = dashboard(page).path("links");
-            links.forEach(l -> titles.add(l.path("title").asText()));
-            int at = titles.indexOf("Watchlist");
-            assertEquals(titles.indexOf("Setups") + 1, at, page);
-            assertEquals("/d/stockanalyzer-watchlist/watchlist?${symbol:queryparam}", links.get(at).path("url").asText());
-        }
+        Map<String, Integer> rows = Map.of("06-canslim.json", 22, "13-wedge-pop.json", 24, "14-setups.json", 2);
+        rows.forEach((page, id) -> {
+            try {
+                String buttons = panel(page, id).path("options").path("content").asText();
+                assertTrue(buttons.contains("<a href=\"/d/stockanalyzer-watchlist/watchlist?${symbol:queryparam}"),
+                        page + ": " + buttons);
+                assertTrue(buttons.indexOf(">Watchlist</a>") > buttons.indexOf(">CAN SLIM</a>")
+                        || page.equals("06-canslim.json"), page);
+                assertTrue(HeaderLinkGroupsTest.reaches(dashboard(page), dashboard("05-watchlist.json")), page);
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        });
     }
 
     // ---- the datasources

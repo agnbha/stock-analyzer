@@ -6,7 +6,8 @@
     "stock-analyzer",
     "screening",
     "markets",
-    "institutions"
+    "institutions",
+    "nav-market"
   ],
   "timezone": "Asia/Kolkata",
   "editable": true,
@@ -63,40 +64,56 @@
   },
   "links": [
     {
-      "title": "CAN SLIM",
-      "type": "link",
-      "icon": "dashboard",
-      "url": "/d/stockanalyzer-canslim/can-slim",
+      "title": "Market",
+      "type": "dashboards",
+      "tags": [
+        "nav-market"
+      ],
+      "asDropdown": true,
+      "icon": "external link",
+      "tooltip": "Market Watch, Institutional Investment, Bonds and Commodities, Announcements, Liquidity and Float",
       "includeVars": false,
-      "keepTime": true,
-      "targetBlank": false,
-      "asDropdown": false,
-      "tags": [],
-      "tooltip": "Back to the CAN SLIM screen"
+      "keepTime": false,
+      "targetBlank": false
     },
     {
-      "title": "Wedge Pop",
-      "type": "link",
-      "icon": "dashboard",
-      "url": "/d/stockanalyzer-wedgepop/wedge-pop",
+      "title": "Setups",
+      "type": "dashboards",
+      "tags": [
+        "nav-setups"
+      ],
+      "asDropdown": true,
+      "icon": "external link",
+      "tooltip": "Setups, CAN SLIM, Wedge Pop",
       "includeVars": false,
-      "keepTime": true,
-      "targetBlank": false,
-      "asDropdown": false,
-      "tags": [],
-      "tooltip": "Oliver Kell's Wedge Pop: a bottom popping through its pivot on volume, with its expected top"
+      "keepTime": false,
+      "targetBlank": false
     },
     {
-      "title": "Bonds and Commodities",
-      "type": "link",
-      "icon": "dashboard",
-      "url": "/d/stockanalyzer-markets/bonds-and-commodities",
+      "title": "Analysis",
+      "type": "dashboards",
+      "tags": [
+        "nav-analysis"
+      ],
+      "asDropdown": true,
+      "icon": "external link",
+      "tooltip": "Stock Trend, Company Details",
       "includeVars": false,
-      "keepTime": true,
-      "targetBlank": false,
-      "asDropdown": false,
-      "tags": [],
-      "tooltip": "US Treasury yields, crude oil, gold and silver"
+      "keepTime": false,
+      "targetBlank": false
+    },
+    {
+      "title": "Actions",
+      "type": "dashboards",
+      "tags": [
+        "nav-actions"
+      ],
+      "asDropdown": true,
+      "icon": "external link",
+      "tooltip": "Watchlist, Candles and Calls",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false
     }
   ],
   "panels": [

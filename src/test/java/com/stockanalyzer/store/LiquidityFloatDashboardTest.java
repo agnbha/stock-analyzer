@@ -257,12 +257,10 @@ class LiquidityFloatDashboardTest {
     }
 
     @Test
-    @DisplayName("Market Watch links here, and this page back to it")
+    @DisplayName("Market Watch's Market menu opens this page, and this page's menu leads back")
     void links() throws IOException {
-        assertTrue(StreamSupport.stream(dashboard("10-market-watch.json").path("links").spliterator(), false)
-                .anyMatch(l -> l.path("url").asText().equals("/d/stockanalyzer-liquidity/liquidity-and-float")));
-        assertTrue(StreamSupport.stream(dashboard("11-liquidity-float.json").path("links").spliterator(), false)
-                .anyMatch(l -> l.path("url").asText().equals("/d/stockanalyzer-marketwatch/market-watch")));
+        assertTrue(HeaderLinkGroupsTest.reaches(dashboard("10-market-watch.json"), dashboard("11-liquidity-float.json")));
+        assertTrue(HeaderLinkGroupsTest.reaches(dashboard("11-liquidity-float.json"), dashboard("10-market-watch.json")));
         JsonNode variables = dashboard("11-liquidity-float.json").path("templating").path("list");
         assertEquals("8", variables.get(0).path("current").path("value").asText(), "over 8 crore a day, as asked");
     }

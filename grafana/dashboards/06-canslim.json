@@ -5,7 +5,8 @@
   "tags": [
     "stock-analyzer",
     "screening",
-    "canslim"
+    "canslim",
+    "nav-setups"
   ],
   "timezone": "Asia/Kolkata",
   "editable": true,
@@ -19,88 +20,56 @@
   },
   "links": [
     {
-      "title": "Bonds and Commodities",
-      "type": "link",
-      "icon": "dashboard",
-      "url": "/d/stockanalyzer-markets/bonds-and-commodities",
-      "includeVars": false,
-      "keepTime": true,
-      "targetBlank": false,
-      "asDropdown": false,
-      "tags": [],
-      "tooltip": "US Treasury yields, crude oil, gold and silver"
-    },
-    {
-      "title": "Institutional Investment",
-      "type": "link",
-      "icon": "dashboard",
-      "url": "/d/stockanalyzer-institutional/institutional-investment",
-      "includeVars": false,
-      "keepTime": true,
-      "targetBlank": false,
-      "asDropdown": false,
-      "tags": [],
-      "tooltip": "FPI, FII and DII flows, and their index-futures positions"
-    },
-    {
-      "title": "Market Watch",
-      "type": "link",
-      "icon": "dashboard",
-      "url": "/d/stockanalyzer-marketwatch/market-watch",
-      "includeVars": false,
-      "keepTime": true,
-      "targetBlank": false,
-      "asDropdown": false,
-      "tags": [],
-      "tooltip": "Net new 52-week highs for the main indices, and their positive and negative bias"
-    },
-    {
-      "title": "Announcements",
-      "type": "link",
-      "icon": "dashboard",
-      "url": "/d/stockanalyzer-announcements/announcements",
+      "title": "Market",
+      "type": "dashboards",
+      "tags": [
+        "nav-market"
+      ],
+      "asDropdown": true,
+      "icon": "external link",
+      "tooltip": "Market Watch, Institutional Investment, Bonds and Commodities, Announcements, Liquidity and Float",
       "includeVars": false,
       "keepTime": false,
-      "targetBlank": false,
-      "asDropdown": false,
-      "tags": [],
-      "tooltip": "NSE's corporate announcements, with summaries and a green or red mark"
-    },
-    {
-      "title": "Wedge Pop",
-      "type": "link",
-      "icon": "dashboard",
-      "url": "/d/stockanalyzer-wedgepop/wedge-pop?${symbol:queryparam}&${sector:queryparam}",
-      "includeVars": false,
-      "keepTime": true,
-      "targetBlank": false,
-      "asDropdown": false,
-      "tags": [],
-      "tooltip": "Oliver Kell's Wedge Pop: a bottom popping through its pivot on volume, with its expected top"
+      "targetBlank": false
     },
     {
       "title": "Setups",
-      "type": "link",
-      "icon": "dashboard",
-      "url": "/d/stockanalyzer-setups/setups?${symbol:queryparam}",
+      "type": "dashboards",
+      "tags": [
+        "nav-setups"
+      ],
+      "asDropdown": true,
+      "icon": "external link",
+      "tooltip": "Setups, CAN SLIM, Wedge Pop",
       "includeVars": false,
-      "keepTime": true,
-      "targetBlank": false,
-      "asDropdown": false,
-      "tags": [],
-      "tooltip": "CAN SLIM's and Wedge Pop's setups over their EMAs, every stock by RS, and a chart with both"
+      "keepTime": false,
+      "targetBlank": false
     },
     {
-      "title": "Watchlist",
-      "type": "link",
-      "icon": "dashboard",
-      "url": "/d/stockanalyzer-watchlist/watchlist?${symbol:queryparam}",
+      "title": "Analysis",
+      "type": "dashboards",
+      "tags": [
+        "nav-analysis"
+      ],
+      "asDropdown": true,
+      "icon": "external link",
+      "tooltip": "Stock Trend, Company Details",
       "includeVars": false,
-      "keepTime": true,
-      "targetBlank": false,
-      "asDropdown": false,
-      "tags": [],
-      "tooltip": "The stocks ticked in a Watch column, with the chart of Setups"
+      "keepTime": false,
+      "targetBlank": false
+    },
+    {
+      "title": "Actions",
+      "type": "dashboards",
+      "tags": [
+        "nav-actions"
+      ],
+      "asDropdown": true,
+      "icon": "external link",
+      "tooltip": "Watchlist, Candles and Calls",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false
     }
   ],
   "annotations": {
@@ -3357,7 +3326,7 @@
       },
       "options": {
         "mode": "html",
-        "content": "<div style=\"display: flex; flex-wrap: wrap; gap: 8px; align-items: center;\">\n<a href=\"/d/stockanalyzer-canslim/can-slim?${symbol:queryparam}&${sector:queryparam}&var-frame=daily&${__url_time_range}\" title=\"A candle a day on the chart above\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${daily_look}\">Daily</a>\n<a href=\"/d/stockanalyzer-canslim/can-slim?${symbol:queryparam}&${sector:queryparam}&var-frame=weekly&${__url_time_range}\" title=\"A candle a week on the chart above, Monday to Friday\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${weekly_look}\">Weekly</a>\n<span style=\"color: rgba(128, 128, 128, 0.6); padding: 0px 6px;\">|</span>\n<a href=\"/d/stockanalyzer-candles/candles-and-calls?${symbol:queryparam}\" title=\"$symbol on Candles and Calls: minute and weekly candles, with the calls you took\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Candles and Calls</a>\n<a href=\"/d/stockanalyzer-trend/stock-trend?${symbol:queryparam}\" title=\"$symbol on Stock Trend: daily candles and moving averages, RSI, supports and resistances\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Stock Trend</a>\n<a href=\"/d/stockanalyzer-company/company-details?${symbol:queryparam}\" title=\"$symbol on Company Details: everything read from screener.in, results, shareholding, peers\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Company Details</a>\n<a href=\"/d/stockanalyzer-announcements/announcements?${symbol:queryparam}\" title=\"$symbol on Announcements: what the company has told the exchange over the last 3 months, newest first, with a green or red mark\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Company Announcements</a>\n<a href=\"/d/stockanalyzer-wedgepop/wedge-pop?${symbol:queryparam}\" title=\"$symbol on Wedge Pop: its wedges, pops, stop and expected top\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Wedge Pop</a>\n</div>",
+        "content": "<div style=\"display: flex; flex-wrap: wrap; gap: 8px; align-items: center;\">\n<a href=\"/d/stockanalyzer-canslim/can-slim?${symbol:queryparam}&${sector:queryparam}&var-frame=daily&${__url_time_range}\" title=\"A candle a day on the chart above\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${daily_look}\">Daily</a>\n<a href=\"/d/stockanalyzer-canslim/can-slim?${symbol:queryparam}&${sector:queryparam}&var-frame=weekly&${__url_time_range}\" title=\"A candle a week on the chart above, Monday to Friday\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500; ${weekly_look}\">Weekly</a>\n<span style=\"color: rgba(128, 128, 128, 0.6); padding: 0px 6px;\">|</span>\n<a href=\"/d/stockanalyzer-candles/candles-and-calls?${symbol:queryparam}\" title=\"$symbol on Candles and Calls: minute and weekly candles, with the calls you took\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Candles and Calls</a>\n<a href=\"/d/stockanalyzer-trend/stock-trend?${symbol:queryparam}\" title=\"$symbol on Stock Trend: daily candles and moving averages, RSI, supports and resistances\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Stock Trend</a>\n<a href=\"/d/stockanalyzer-company/company-details?${symbol:queryparam}\" title=\"$symbol on Company Details: everything read from screener.in, results, shareholding, peers\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Company Details</a>\n<a href=\"/d/stockanalyzer-announcements/announcements?${symbol:queryparam}\" title=\"$symbol on Announcements: what the company has told the exchange over the last 3 months, newest first, with a green or red mark\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Company Announcements</a>\n<a href=\"/d/stockanalyzer-wedgepop/wedge-pop?${symbol:queryparam}\" title=\"$symbol on Wedge Pop: its wedges, pops, stop and expected top\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Wedge Pop</a>\n<span style=\"color: rgba(128, 128, 128, 0.6); padding: 0px 6px;\">|</span>\n<a href=\"/d/stockanalyzer-setups/setups?${symbol:queryparam}\" title=\"$symbol on Setups: the chart with the EMAs, both scans' bases, wedges and pivots, and every stock by RS\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Setups</a>\n<a href=\"/d/stockanalyzer-watchlist/watchlist?${symbol:queryparam}\" title=\"$symbol on the Watchlist: the stocks you follow and the ones held now, with the chart of Setups\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Watchlist</a>\n</div>",
         "code": {
           "language": "plaintext",
           "showLineNumbers": false,

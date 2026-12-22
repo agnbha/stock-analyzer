@@ -155,19 +155,19 @@ class TradingRangesTest {
     @DisplayName("the button carries the symbol, detector and candle count, sets the range, and leaves Session on All")
     void theButton() throws Exception {
         JsonNode dashboard = dashboard();
-        JsonNode button = null;
-        for (JsonNode link : dashboard.path("links")) {
-            if (link.path("title").asText().equals("Yesterday's trading hours")) {
-                button = link;
+        // The first button in the row under the chart; it carries the page's boxes itself, never the current
+        // var-session (the page would read two sessions) and never the current range (the range is the point).
+        String row = null;
+        for (JsonNode panel : dashboard.path("panels")) {
+            if (panel.path("id").asInt() == 23) {
+                row = panel.path("options").path("content").asText();
             }
         }
-        assertTrue(button != null, "Yesterday's trading hours");
-        assertEquals("link", button.path("type").asText());
-        assertFalse(button.path("includeVars").asBoolean(),
-                "it would add the current var-session beside ours, and the page would read two sessions");
-        assertFalse(button.path("keepTime").asBoolean(), "the range is the point");
+        java.util.regex.Matcher button = java.util.regex.Pattern
+                .compile("<a href=\"([^\"]+)\"[^>]*>([^<]+)</a>").matcher(row);
+        assertTrue(button.find() && button.group(2).endsWith("Yesterday's trading hours"), row);
 
-        String url = button.path("url").asText();
+        String url = button.group(1);
         assertTrue(url.startsWith("/d/stockanalyzer-candles/candles-and-calls?"), url);
         List<String> parameters = List.of(url.substring(url.indexOf('?') + 1).split("&"));
         assertEquals(1, parameters.stream().filter(p -> p.startsWith("var-session=")).count(), "one session: " + url);

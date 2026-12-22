@@ -1191,18 +1191,12 @@ class MarketWatchDashboardTest {
                         + "its own for the list");
 
         for (String page : new String[]{"06-canslim.json", "04-stock-trend.json"}) {
-            assertTrue(StreamSupport.stream(dashboard(page).path("links").spliterator(), false)
-                            .anyMatch(link -> link.path("url").asText().equals("/d/stockanalyzer-marketwatch/market-watch")),
-                    page + " links to Market Watch from its header");
+            assertTrue(HeaderLinkGroupsTest.reaches(dashboard(page), root), page + " opens Market Watch from its header");
         }
-        List<String> back = StreamSupport.stream(root.path("links").spliterator(), false)
-                .map(link -> link.path("url").asText()).toList();
-        // No Stock Trend: nothing on this page picks a stock for it to open.
-        assertEquals(List.of("/d/stockanalyzer-canslim/can-slim", "/d/stockanalyzer-wedgepop/wedge-pop",
-                "/d/stockanalyzer-liquidity/liquidity-and-float",
-                "/d/stockanalyzer-markets/bonds-and-commodities",
-                "/d/stockanalyzer-institutional/institutional-investment",
-                "/d/stockanalyzer-announcements/announcements"), back);
+        for (String page : new String[]{"06-canslim.json", "13-wedge-pop.json", "11-liquidity-float.json",
+                "08-markets.json", "09-institutional.json", "12-announcements.json"}) {
+            assertTrue(HeaderLinkGroupsTest.reaches(root, dashboard(page)), "Market Watch's header opens " + page);
+        }
     }
 
     @Test

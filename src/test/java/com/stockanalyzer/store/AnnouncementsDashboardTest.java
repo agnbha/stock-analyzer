@@ -363,12 +363,13 @@ class AnnouncementsDashboardTest {
     }
 
     @Test
-    @DisplayName("CAN SLIM's header opens the page; Company Details and the button under CAN SLIM's chart open it on the company")
+    @DisplayName("CAN SLIM's Market menu opens the page; the buttons on Company Details and under CAN SLIM's chart open it on the company")
     void links() throws IOException {
-        JsonNode canSlim = link(dashboard("06-canslim.json"), "Announcements");
-        assertEquals("/d/stockanalyzer-announcements/announcements", canSlim.path("url").asText());
-        assertTrue(!canSlim.path("keepTime").asBoolean(), "the page's own 3 months, not CAN SLIM's year");
-        assertTrue(link(dashboard("07-company-details.json"), "Announcements").path("includeVars").asBoolean(),
+        JsonNode page = dashboard("12-announcements.json");
+        assertTrue(HeaderLinkGroupsTest.reaches(dashboard("06-canslim.json"), page));
+        String company = StreamSupport.stream(dashboard("07-company-details.json").path("panels").spliterator(), false)
+                .filter(p -> p.path("id").asInt() == 93).findFirst().orElseThrow().path("options").path("content").asText();
+        assertTrue(company.contains("<a href=\"/d/stockanalyzer-announcements/announcements?${symbol:queryparam}\""),
                 "carries the symbol picked");
 
         String buttons = StreamSupport.stream(dashboard("06-canslim.json").path("panels").spliterator(), false)
@@ -376,6 +377,17 @@ class AnnouncementsDashboardTest {
         assertTrue(buttons.contains("<a href=\"/d/stockanalyzer-announcements/announcements?${symbol:queryparam}\""),
                 "the symbol on the chart, and no time range: the page's own 3 months");
         assertTrue(buttons.indexOf(">Company Details</a>") < buttons.indexOf(">Company Announcements</a>"), buttons);
+
+        // Its own row, between the chart and the list: the stock picked on CAN SLIM, Wedge Pop and Company Details.
+        JsonNode row = StreamSupport.stream(page.path("panels").spliterator(), false)
+                .filter(p -> p.path("id").asInt() == 5).findFirst().orElseThrow();
+        assertEquals(10, row.path("gridPos").path("y").asInt(), "under the counts and the chart");
+        String own = row.path("options").path("content").asText();
+        for (String target : List.of("/d/stockanalyzer-canslim/can-slim?${symbol:queryparam}\"",
+                "/d/stockanalyzer-wedgepop/wedge-pop?${symbol:queryparam}\"",
+                "/d/stockanalyzer-company/company-details?${symbol:queryparam}\"")) {
+            assertTrue(own.contains("<a href=\"" + target), target);
+        }
     }
 
     @Test
@@ -411,17 +423,12 @@ class AnnouncementsDashboardTest {
     }
 
     @Test
-    @DisplayName("the header opens the market pages, each on its own range")
+    @DisplayName("the header's Market menu opens the market pages, each on its own range")
     void marketLinks() throws IOException {
         JsonNode page = dashboard("12-announcements.json");
-        Map<String, String> pages = Map.of("Bonds and Commodities", "/d/stockanalyzer-markets/bonds-and-commodities",
-                "Institutional Investment", "/d/stockanalyzer-institutional/institutional-investment",
-                "Market Watch", "/d/stockanalyzer-marketwatch/market-watch");
-        pages.forEach((title, url) -> {
-            JsonNode link = link(page, title);
-            assertEquals(url, link.path("url").asText());
-            assertTrue(!link.path("keepTime").asBoolean(), title + ": its ranges start at 3 months, so not this page's week");
-        });
+        for (String other : List.of("08-markets.json", "09-institutional.json", "10-market-watch.json")) {
+            assertTrue(HeaderLinkGroupsTest.reaches(page, dashboard(other)), other);
+        }
     }
 
     @Test
@@ -443,11 +450,6 @@ class AnnouncementsDashboardTest {
             offered.add(range.path("display").asText());
         }
         return offered;
-    }
-
-    private static JsonNode link(JsonNode dashboard, String title) {
-        return StreamSupport.stream(dashboard.path("links").spliterator(), false)
-                .filter(l -> l.path("title").asText().equals(title)).findFirst().orElseThrow();
     }
 
     private static JsonNode dashboard(String file) throws IOException {

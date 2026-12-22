@@ -163,19 +163,13 @@ class MarketsDashboardTest {
     }
 
     @Test
-    @DisplayName("CAN SLIM's header opens this page on the same range, and this page's header leads back")
+    @DisplayName("every page's Market menu opens this page, and this page's menus lead back")
     void linkedBothWays() throws IOException {
         JsonNode canslim = dashboard("06-canslim.json");
         JsonNode markets = dashboard("08-markets.json");
-        JsonNode there = canslim.path("links").get(0);
         assertEquals("Bonds and Commodities", markets.path("title").asText());
-        assertEquals(markets.path("title").asText(), there.path("title").asText());
-        assertTrue(there.path("url").asText().startsWith("/d/" + markets.path("uid").asText() + "/"));
-        assertTrue(there.path("keepTime").asBoolean(), "the same months either side");
-        assertFalse(there.path("includeVars").asBoolean(), "the symbol picked means nothing here");
-
-        JsonNode back = markets.path("links").get(0);
-        assertTrue(back.path("url").asText().startsWith("/d/" + canslim.path("uid").asText() + "/"));
+        assertTrue(HeaderLinkGroupsTest.reaches(canslim, markets));
+        assertTrue(HeaderLinkGroupsTest.reaches(markets, canslim));
         assertEquals(0, markets.path("templating").path("list").size(), "no symbol and no account to pick");
     }
 

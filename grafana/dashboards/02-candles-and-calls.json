@@ -4,7 +4,8 @@
   "description": "Minute candles with the day's top 3 gain windows marked, plus the daily and weekly view and the calls you actually took.",
   "tags": [
     "stock-analyzer",
-    "trades"
+    "trades",
+    "nav-actions"
   ],
   "timezone": "Asia/Kolkata",
   "editable": true,
@@ -253,16 +254,56 @@
   },
   "links": [
     {
-      "title": "Yesterday's trading hours",
-      "type": "link",
-      "icon": "clock-nine",
-      "url": "/d/stockanalyzer-candles/candles-and-calls?${symbol:queryparam}&${detector:queryparam}&${candle_size:queryparam}&${levels:queryparam}&${profile:queryparam}&var-session=%24__all&from=${prev_from}&to=${prev_to}",
+      "title": "Market",
+      "type": "dashboards",
+      "tags": [
+        "nav-market"
+      ],
+      "asDropdown": true,
+      "icon": "external link",
+      "tooltip": "Market Watch, Institutional Investment, Bonds and Commodities, Announcements, Liquidity and Float",
       "includeVars": false,
       "keepTime": false,
-      "targetBlank": false,
-      "asDropdown": false,
-      "tags": [],
-      "tooltip": "The previous trading session, 9:15 to 15:30. Weekends and holidays are skipped: it is the last session with minutes stored before today. Session is left on All, so widening the range afterwards shows every session in it."
+      "targetBlank": false
+    },
+    {
+      "title": "Setups",
+      "type": "dashboards",
+      "tags": [
+        "nav-setups"
+      ],
+      "asDropdown": true,
+      "icon": "external link",
+      "tooltip": "Setups, CAN SLIM, Wedge Pop",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false
+    },
+    {
+      "title": "Analysis",
+      "type": "dashboards",
+      "tags": [
+        "nav-analysis"
+      ],
+      "asDropdown": true,
+      "icon": "external link",
+      "tooltip": "Stock Trend, Company Details",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false
+    },
+    {
+      "title": "Actions",
+      "type": "dashboards",
+      "tags": [
+        "nav-actions"
+      ],
+      "asDropdown": true,
+      "icon": "external link",
+      "tooltip": "Watchlist, Candles and Calls",
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false
     }
   ],
   "templating": {
@@ -1682,7 +1723,7 @@
       },
       "options": {
         "mode": "html",
-        "content": "<div style=\"display: flex; flex-wrap: wrap; gap: 8px; align-items: center;\">\n<a href=\"/d/stockanalyzer-canslim/can-slim?${symbol:queryparam}\" title=\"$symbol on CAN SLIM: its daily chart with the 50- and 200-day averages, the pivot and every scan's reading\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">CAN SLIM</a>\n<a href=\"/d/stockanalyzer-wedgepop/wedge-pop?${symbol:queryparam}\" title=\"$symbol on Wedge Pop: its wedges, pops, stop and expected top\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Wedge Pop</a>\n<a href=\"/d/stockanalyzer-trend/stock-trend?${symbol:queryparam}&${detector:queryparam}\" title=\"$symbol on Stock Trend: daily candles and moving averages, RSI, supports and resistances\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Stock Trend</a>\n<a href=\"/d/stockanalyzer-company/company-details?${symbol:queryparam}\" title=\"$symbol on Company Details: everything read from screener.in, results, shareholding, peers\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Company Details</a>\n</div>",
+        "content": "<div style=\"display: flex; flex-wrap: wrap; gap: 8px; align-items: center;\">\n<a href=\"/d/stockanalyzer-candles/candles-and-calls?${symbol:queryparam}&${detector:queryparam}&${candle_size:queryparam}&${levels:queryparam}&${profile:queryparam}&var-session=%24__all&from=${prev_from}&to=${prev_to}\" title=\"The previous trading session, 9:15 to 15:30. Weekends and holidays are skipped: it is the last session with minutes stored before today. Session is left on All, so widening the range afterwards shows every session in it.\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">&#128344; Yesterday's trading hours</a>\n<span style=\"color: rgba(128, 128, 128, 0.6); padding: 0px 6px;\">|</span>\n<a href=\"/d/stockanalyzer-canslim/can-slim?${symbol:queryparam}\" title=\"$symbol on CAN SLIM: its daily chart with the 50- and 200-day averages, the pivot and every scan's reading\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">CAN SLIM</a>\n<a href=\"/d/stockanalyzer-wedgepop/wedge-pop?${symbol:queryparam}\" title=\"$symbol on Wedge Pop: its wedges, pops, stop and expected top\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Wedge Pop</a>\n<a href=\"/d/stockanalyzer-trend/stock-trend?${symbol:queryparam}&${detector:queryparam}\" title=\"$symbol on Stock Trend: daily candles and moving averages, RSI, supports and resistances\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Stock Trend</a>\n<a href=\"/d/stockanalyzer-company/company-details?${symbol:queryparam}\" title=\"$symbol on Company Details: everything read from screener.in, results, shareholding, peers\" style=\"display: inline-block; padding: 4px 14px; border: 1px solid rgba(128, 128, 128, 0.45); border-radius: 4px; background-color: rgba(128, 128, 128, 0.12); color: inherit; text-decoration: none; font-weight: 500;\">Company Details</a>\n</div>",
         "code": {
           "language": "plaintext",
           "showLineNumbers": false,
