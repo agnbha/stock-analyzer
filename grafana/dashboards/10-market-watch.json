@@ -2713,7 +2713,7 @@
         "uid": "stock-analyzer-sqlite"
       },
       "gridPos": {
-        "h": 12,
+        "h": 10,
         "w": 9,
         "x": 5,
         "y": 33
@@ -2791,6 +2791,56 @@
           "sort": "none"
         }
       }
+    },
+    {
+      "id": 91,
+      "type": "stat",
+      "title": "",
+      "description": "How many companies moved as the **Move** buttons pick, over the sessions the **Date range** buttons pick: every slice of the chart above added up, whatever slices are picked. Over more than one session a company that moved on several sessions counts once, and the moves (what the slices add up to) follow.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "h": 2,
+        "w": 9,
+        "x": 5,
+        "y": 43
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^Total$/",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "text": {
+          "valueSize": 16
+        }
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "WITH held AS (\n  SELECT session_date, 0 AS live FROM market_session\n  UNION\n  SELECT session_date, 1 FROM live_price\n  WHERE session_date NOT IN (SELECT session_date FROM market_session)\n),\npicked AS (\n  SELECT session_date, live FROM held\n  WHERE ${moves_range} = 0\n    AND session_date BETWEEN date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes')\n                         AND date($__to/1000, 'unixepoch', '+5 hours', '+30 minutes')\n  UNION ALL\n  SELECT session_date, live FROM (SELECT session_date, live FROM held ORDER BY session_date DESC LIMIT ${moves_range})\n),\nbars AS (\n  SELECT b.instrument_id, b.session_date, b.close,\n         LAG(b.close) OVER (PARTITION BY b.instrument_id ORDER BY b.session_date) AS previous\n  FROM daily_bar b\n  JOIN instrument i ON i.id = b.instrument_id AND i.segment = 'CASH'\n  WHERE b.session_date >= date((SELECT MIN(session_date) FROM picked), '-14 days')\n    AND b.session_date <= (SELECT MAX(session_date) FROM picked WHERE live = 0)\n),\nmoves AS (\n  SELECT instrument_id, ROUND(100.0 * (close - previous) / previous, 6) AS change\n  FROM bars\n  WHERE session_date IN (SELECT session_date FROM picked WHERE live = 0) AND previous > 0\n  UNION ALL\n  SELECT i.id, ROUND(100.0 * (l.price - l.previous_close) / l.previous_close, 6)\n  FROM live_price l\n  JOIN instrument i ON i.symbol = l.symbol AND i.exchange = l.exchange AND i.segment = 'CASH'\n  WHERE l.session_date IN (SELECT session_date FROM picked WHERE live = 1) AND l.previous_close > 0\n),\ncounted AS (\n  SELECT m.instrument_id\n  FROM moves m\n  WHERE CASE '${moves_filter}'\n          WHEN 'up2' THEN m.change >= 2\n          WHEN 'down2' THEN m.change <= -2\n          WHEN 'up5' THEN m.change >= 5\n          WHEN 'down5' THEN m.change <= -5\n          WHEN 'up' THEN m.change > 0\n          WHEN 'down' THEN m.change < 0\n        END\n),\ntotal AS (SELECT COUNT(DISTINCT instrument_id) AS companies, COUNT(*) AS moves FROM counted)\nSELECT 'Total: ' || companies || CASE companies WHEN 1 THEN ' company' ELSE ' companies' END\n       || CASE WHEN moves > companies THEN ', ' || moves || ' moves' ELSE '' END AS \"Total\"\nFROM total",
+          "queryText": "WITH held AS (\n  SELECT session_date, 0 AS live FROM market_session\n  UNION\n  SELECT session_date, 1 FROM live_price\n  WHERE session_date NOT IN (SELECT session_date FROM market_session)\n),\npicked AS (\n  SELECT session_date, live FROM held\n  WHERE ${moves_range} = 0\n    AND session_date BETWEEN date($__from/1000, 'unixepoch', '+5 hours', '+30 minutes')\n                         AND date($__to/1000, 'unixepoch', '+5 hours', '+30 minutes')\n  UNION ALL\n  SELECT session_date, live FROM (SELECT session_date, live FROM held ORDER BY session_date DESC LIMIT ${moves_range})\n),\nbars AS (\n  SELECT b.instrument_id, b.session_date, b.close,\n         LAG(b.close) OVER (PARTITION BY b.instrument_id ORDER BY b.session_date) AS previous\n  FROM daily_bar b\n  JOIN instrument i ON i.id = b.instrument_id AND i.segment = 'CASH'\n  WHERE b.session_date >= date((SELECT MIN(session_date) FROM picked), '-14 days')\n    AND b.session_date <= (SELECT MAX(session_date) FROM picked WHERE live = 0)\n),\nmoves AS (\n  SELECT instrument_id, ROUND(100.0 * (close - previous) / previous, 6) AS change\n  FROM bars\n  WHERE session_date IN (SELECT session_date FROM picked WHERE live = 0) AND previous > 0\n  UNION ALL\n  SELECT i.id, ROUND(100.0 * (l.price - l.previous_close) / l.previous_close, 6)\n  FROM live_price l\n  JOIN instrument i ON i.symbol = l.symbol AND i.exchange = l.exchange AND i.segment = 'CASH'\n  WHERE l.session_date IN (SELECT session_date FROM picked WHERE live = 1) AND l.previous_close > 0\n),\ncounted AS (\n  SELECT m.instrument_id\n  FROM moves m\n  WHERE CASE '${moves_filter}'\n          WHEN 'up2' THEN m.change >= 2\n          WHEN 'down2' THEN m.change <= -2\n          WHEN 'up5' THEN m.change >= 5\n          WHEN 'down5' THEN m.change <= -5\n          WHEN 'up' THEN m.change > 0\n          WHEN 'down' THEN m.change < 0\n        END\n),\ntotal AS (SELECT COUNT(DISTINCT instrument_id) AS companies, COUNT(*) AS moves FROM counted)\nSELECT 'Total: ' || companies || CASE companies WHEN 1 THEN ' company' ELSE ' companies' END\n       || CASE WHEN moves > companies THEN ', ' || moves || ' moves' ELSE '' END AS \"Total\"\nFROM total"
+        }
+      ],
+      "transparent": true
     },
     {
       "id": 14,
