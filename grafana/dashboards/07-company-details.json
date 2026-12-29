@@ -2225,7 +2225,7 @@
       "id": 14,
       "type": "table",
       "title": "$symbol - the latest announcements, from NSE and BSE, and screener.in's earlier ones",
-      "description": "The company's filings, newest first. **NSE** and **BSE** rows come from the exchanges' announcement feeds every 15 minutes, with the **Impact** mark the Announcements page gives them (green good news, red bad); **screener.in** rows are the latest filings on the company's screener.in page when it was last read. Click a subject to open the filing itself.\n\n[The whole explanation, on the Help page](/d/stockanalyzer-help/help?viewPanel=panel-714)",
+      "description": "The company's filings, newest first. **NSE** and **BSE** rows come from the exchanges' announcement feeds every 15 minutes, with the **Impact** mark the Announcements page gives them (green good news, red bad); **screener.in** rows are the latest filings on the company's screener.in page when it was last read. Click a subject, or **PDF** (**File** when it is not a PDF, such as an NSE XBRL page) in the Filing column, to open the filing itself.\n\n[The whole explanation, on the Help page](/d/stockanalyzer-help/help?viewPanel=panel-714)",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
@@ -2244,8 +2244,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "WITH mine AS (\n  SELECT a.announced_at AS ts,\n         CASE WHEN a.exchange = 'NSE' AND EXISTS (SELECT 1 FROM announcement b WHERE b.same_as = a.id)\n              THEN 'NSE, BSE' ELSE a.exchange END AS source,\n         a.marker AS impact,\n         a.category AS subject,\n         COALESCE(a.text, '') AS says,\n         COALESCE(a.file_url, '') AS url\n  FROM announcement a\n  WHERE a.symbol = '$symbol' AND a.same_as IS NULL\n  ORDER BY a.announced_at DESC\n  LIMIT 30\n),\nscreener AS (\n  SELECT a.announced_at AS ts, 'screener.in' AS source, 0 AS impact, a.title AS subject,\n         COALESCE(a.summary, '') AS says, COALESCE(a.url, '') AS url\n  FROM company_announcement a\n  JOIN instrument i ON i.id = a.instrument_id\n  WHERE i.symbol = '$symbol'\n    AND NOT EXISTS (SELECT 1 FROM announcement b\n                    WHERE b.symbol = '$symbol' AND b.same_as IS NULL AND a.announced_at IS NOT NULL\n                      AND ABS(b.announced_at - a.announced_at) <= 7200)\n),\nevery AS (\n  SELECT * FROM mine\n  UNION ALL\n  SELECT * FROM screener\n)\nSELECT COALESCE(CAST(strftime('%d', ts, 'unixepoch', '+5 hours', '+30 minutes') AS INTEGER) || ' '\n         || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', ts, 'unixepoch', '+5 hours', '+30 minutes') AS INTEGER) - 1) * 3 + 1, 3)\n         || ' ' || strftime('%Y, %H:%M', ts, 'unixepoch', '+5 hours', '+30 minutes'), '') AS \"Filed\",\n       source AS \"Source\",\n       impact AS \"Impact\",\n       subject AS \"Announcement\",\n       says AS \"What it says\",\n       url AS \"url\"\nFROM every\nORDER BY COALESCE(ts, 0) DESC, source\nLIMIT 30",
-          "queryText": "WITH mine AS (\n  SELECT a.announced_at AS ts,\n         CASE WHEN a.exchange = 'NSE' AND EXISTS (SELECT 1 FROM announcement b WHERE b.same_as = a.id)\n              THEN 'NSE, BSE' ELSE a.exchange END AS source,\n         a.marker AS impact,\n         a.category AS subject,\n         COALESCE(a.text, '') AS says,\n         COALESCE(a.file_url, '') AS url\n  FROM announcement a\n  WHERE a.symbol = '$symbol' AND a.same_as IS NULL\n  ORDER BY a.announced_at DESC\n  LIMIT 30\n),\nscreener AS (\n  SELECT a.announced_at AS ts, 'screener.in' AS source, 0 AS impact, a.title AS subject,\n         COALESCE(a.summary, '') AS says, COALESCE(a.url, '') AS url\n  FROM company_announcement a\n  JOIN instrument i ON i.id = a.instrument_id\n  WHERE i.symbol = '$symbol'\n    AND NOT EXISTS (SELECT 1 FROM announcement b\n                    WHERE b.symbol = '$symbol' AND b.same_as IS NULL AND a.announced_at IS NOT NULL\n                      AND ABS(b.announced_at - a.announced_at) <= 7200)\n),\nevery AS (\n  SELECT * FROM mine\n  UNION ALL\n  SELECT * FROM screener\n)\nSELECT COALESCE(CAST(strftime('%d', ts, 'unixepoch', '+5 hours', '+30 minutes') AS INTEGER) || ' '\n         || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', ts, 'unixepoch', '+5 hours', '+30 minutes') AS INTEGER) - 1) * 3 + 1, 3)\n         || ' ' || strftime('%Y, %H:%M', ts, 'unixepoch', '+5 hours', '+30 minutes'), '') AS \"Filed\",\n       source AS \"Source\",\n       impact AS \"Impact\",\n       subject AS \"Announcement\",\n       says AS \"What it says\",\n       url AS \"url\"\nFROM every\nORDER BY COALESCE(ts, 0) DESC, source\nLIMIT 30"
+          "rawQueryText": "WITH mine AS (\n  SELECT a.announced_at AS ts,\n         CASE WHEN a.exchange = 'NSE' AND EXISTS (SELECT 1 FROM announcement b WHERE b.same_as = a.id)\n              THEN 'NSE, BSE' ELSE a.exchange END AS source,\n         a.marker AS impact,\n         a.category AS subject,\n         COALESCE(a.text, '') AS says,\n         COALESCE(a.file_url, '') AS url\n  FROM announcement a\n  WHERE a.symbol = '$symbol' AND a.same_as IS NULL\n  ORDER BY a.announced_at DESC\n  LIMIT 30\n),\nscreener AS (\n  SELECT a.announced_at AS ts, 'screener.in' AS source, 0 AS impact, a.title AS subject,\n         COALESCE(a.summary, '') AS says,\n         CASE WHEN a.url LIKE '/%' THEN 'https://www.screener.in' || a.url ELSE COALESCE(a.url, '') END AS url\n  FROM company_announcement a\n  JOIN instrument i ON i.id = a.instrument_id\n  WHERE i.symbol = '$symbol'\n    AND NOT EXISTS (SELECT 1 FROM announcement b\n                    WHERE b.symbol = '$symbol' AND b.same_as IS NULL AND a.announced_at IS NOT NULL\n                      AND ABS(b.announced_at - a.announced_at) <= 7200)\n),\nevery AS (\n  SELECT * FROM mine\n  UNION ALL\n  SELECT * FROM screener\n)\nSELECT COALESCE(CAST(strftime('%d', ts, 'unixepoch', '+5 hours', '+30 minutes') AS INTEGER) || ' '\n         || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', ts, 'unixepoch', '+5 hours', '+30 minutes') AS INTEGER) - 1) * 3 + 1, 3)\n         || ' ' || strftime('%Y, %H:%M', ts, 'unixepoch', '+5 hours', '+30 minutes'), '') AS \"Filed\",\n       source AS \"Source\",\n       impact AS \"Impact\",\n       subject AS \"Announcement\",\n       says AS \"What it says\",\n       CASE WHEN url = '' THEN '' WHEN lower(url) LIKE '%.pdf' THEN 'PDF' ELSE 'File' END AS \"Filing\",\n       url AS \"url\"\nFROM every\nORDER BY COALESCE(ts, 0) DESC, source\nLIMIT 30",
+          "queryText": "WITH mine AS (\n  SELECT a.announced_at AS ts,\n         CASE WHEN a.exchange = 'NSE' AND EXISTS (SELECT 1 FROM announcement b WHERE b.same_as = a.id)\n              THEN 'NSE, BSE' ELSE a.exchange END AS source,\n         a.marker AS impact,\n         a.category AS subject,\n         COALESCE(a.text, '') AS says,\n         COALESCE(a.file_url, '') AS url\n  FROM announcement a\n  WHERE a.symbol = '$symbol' AND a.same_as IS NULL\n  ORDER BY a.announced_at DESC\n  LIMIT 30\n),\nscreener AS (\n  SELECT a.announced_at AS ts, 'screener.in' AS source, 0 AS impact, a.title AS subject,\n         COALESCE(a.summary, '') AS says,\n         CASE WHEN a.url LIKE '/%' THEN 'https://www.screener.in' || a.url ELSE COALESCE(a.url, '') END AS url\n  FROM company_announcement a\n  JOIN instrument i ON i.id = a.instrument_id\n  WHERE i.symbol = '$symbol'\n    AND NOT EXISTS (SELECT 1 FROM announcement b\n                    WHERE b.symbol = '$symbol' AND b.same_as IS NULL AND a.announced_at IS NOT NULL\n                      AND ABS(b.announced_at - a.announced_at) <= 7200)\n),\nevery AS (\n  SELECT * FROM mine\n  UNION ALL\n  SELECT * FROM screener\n)\nSELECT COALESCE(CAST(strftime('%d', ts, 'unixepoch', '+5 hours', '+30 minutes') AS INTEGER) || ' '\n         || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', ts, 'unixepoch', '+5 hours', '+30 minutes') AS INTEGER) - 1) * 3 + 1, 3)\n         || ' ' || strftime('%Y, %H:%M', ts, 'unixepoch', '+5 hours', '+30 minutes'), '') AS \"Filed\",\n       source AS \"Source\",\n       impact AS \"Impact\",\n       subject AS \"Announcement\",\n       says AS \"What it says\",\n       CASE WHEN url = '' THEN '' WHEN lower(url) LIKE '%.pdf' THEN 'PDF' ELSE 'File' END AS \"Filing\",\n       url AS \"url\"\nFROM every\nORDER BY COALESCE(ts, 0) DESC, source\nLIMIT 30"
         }
       ],
       "options": {
@@ -2358,6 +2358,28 @@
                 "value": [
                   {
                     "title": "Open the filing",
+                    "url": "${__data.fields.url}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Filing"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 65
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open the document filed",
                     "url": "${__data.fields.url}",
                     "targetBlank": true
                   }

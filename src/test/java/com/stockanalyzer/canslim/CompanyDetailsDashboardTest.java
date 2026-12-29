@@ -296,6 +296,24 @@ class CompanyDetailsDashboardTest {
         assertEquals("", filings.get(1).get("What it says"), "a routine filing: empty, not null");
         assertEquals("4 Nov 2026, 12:21", filings.get(1).get("Filed"), "no leading zero on the day");
         assertEquals("27 Oct 2026, 18:24", filings.getLast().get("Filed"));
+        assertEquals("PDF", first.get("Filing"), "the document filed, in a column of its own");
+    }
+
+    @Test
+    @DisplayName("a filing screener.in links on its own site opens there, not on Grafana")
+    void screenersOwnLinks() throws IOException {
+        java.time.Instant at = java.time.Instant.ofEpochSecond(NOW - 86_400);
+        profiles.save(id("EXAMPLE"), new CompanyProfile("A company.", null, 100.0, 10.0, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, List.of(), List.of(), List.of(
+                        new CompanyProfile.Announcement(at, "Shareholding pattern", null, "/company/id/1/"),
+                        new CompanyProfile.Announcement(at.minusSeconds(60), "Press release", null, null)),
+                List.of()), NOW);
+
+        List<Map<String, Object>> rows = panel(14, "EXAMPLE");
+        assertEquals("https://www.screener.in/company/id/1/", rows.getFirst().get("url"));
+        assertEquals("File", rows.getFirst().get("Filing"));
+        assertEquals("", rows.getLast().get("url"));
+        assertEquals("", rows.getLast().get("Filing"), "no link, nothing to click");
     }
 
     @Test
@@ -315,7 +333,7 @@ class CompanyDetailsDashboardTest {
                         "https://archives.example/x1.pdf"}),
                 // the same filing as screener.in's newest (13 Nov, 15:16 IST), a few minutes apart
                 filing.apply(java.time.LocalDateTime.of(2026, 11, 13, 15, 20), new String[] {"x2", "NSE",
-                        "Change in Management", "Chief Financial Officer resigns.", "https://archives.example/x2.pdf"}),
+                        "Change in Management", "Chief Financial Officer resigns.", "https://archives.example/x2.xml"}),
                 // BSE's own
                 filing.apply(java.time.LocalDateTime.of(2026, 11, 12, 9, 10), new String[] {"x3", "BSE", "Press Release",
                         "Example Ltd issued a press release.", null}))) {
@@ -330,6 +348,8 @@ class CompanyDetailsDashboardTest {
         assertEquals("Bagging/Receiving of orders/contracts", rows.getFirst().get("Announcement"));
         assertEquals("Example Ltd won an order worth Rs 120 crore.", rows.getFirst().get("What it says"));
         assertEquals("https://archives.example/x1.pdf", rows.getFirst().get("url"));
+        assertEquals(List.of("PDF", "File", "", "PDF"), rows.subList(0, 4).stream().map(r -> r.get("Filing")).toList(),
+                "as on the Announcements page: a PDF, another kind of file (an XBRL page), and none to open");
         assertEquals(1L, ((Number) rows.getFirst().get("Impact")).longValue(), "marked as on the Announcements page");
         assertEquals("13 Nov 2026, 15:20", rows.get(1).get("Filed"));
         assertEquals("", rows.get(2).get("url"), "text columns are never null");
@@ -409,7 +429,8 @@ class CompanyDetailsDashboardTest {
                 assertTrue(!column.endsWith("url") || hidden.contains(column), id + ": " + column + " is not hidden");
             }
         }
-        assertEquals(4, links, "the filing, and a call's presentation, transcript and recording");
+        assertEquals(5, links, "the filing from its subject and its Filing column, and a call's presentation, transcript "
+                + "and recording");
     }
 
     @Test

@@ -396,8 +396,9 @@ rows are the exchanges' own feeds (the same filings as the Announcements page, r
 is listed once. Beneath them, screener.in's five latest filings from its page, with the line it writes on each (a merger, an
 order won, a change of CFO; routine filings have none), fill in what the feeds do not hold: the feeds were kept from early
 December 2026 on and give no history before, so an older filing, or a quiet company's, comes from screener.in. A screener.in
-filing within two hours of an exchange one is the same filing and is left out. Click a subject to open the filing on the
-exchange's site. Beside
+filing within two hours of an exchange one is the same filing and is left out. Click a subject, or the **Filing** column
+beside it (**PDF**, or **File** for another kind such as an NSE XBRL page, as on the Announcements page), to open the
+filing on the exchange's site (a link screener.in gives to its own site opens there). Beside
 them are its latest earnings calls, with links to their transcripts and presentations when screener.in has them, and
 recordings.
 
