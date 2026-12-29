@@ -50,8 +50,9 @@ class StockLinksTest {
             // Wedge Pop's chart has its results-and-announcements chart (23) straight under it, on the same dates.
             new Row("13-wedge-pop.json", 23, List.of("Stock Trend", "Company Details", "Company Announcements",
                     "CAN SLIM", "Setups", "Watchlist")),
-            // Company Details: under the quarterly results' table (7), the last of that section.
-            new Row("07-company-details.json", 7, List.of("Candles and Calls", "Stock Trend", "CAN SLIM", "Wedge Pop",
+            // Company Details: under the cash flows' table (18), level with their chart, the last of the quarterly
+            // results section.
+            new Row("07-company-details.json", 18, List.of("Candles and Calls", "Stock Trend", "CAN SLIM", "Wedge Pop",
                     "Company Announcements")));
 
     /** A button named for what it shows of the stock rather than for its page: the page it opens. */

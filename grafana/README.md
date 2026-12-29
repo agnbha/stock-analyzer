@@ -440,6 +440,13 @@ SLIM* at the top of this page open the same symbol on those pages.
   the seasons) and the quarter before (QoQ). Quarters are paired by date, so a quarter missing from the page leaves a
   blank instead of comparing with the wrong one; the oldest four have no year-earlier quarter among the eight. A
   change against a loss or a zero is blank too, because a percentage of it means nothing.
+  At the end of the section, the *cash flows*, a financial year at a time (companies publish them with the yearly
+  accounts, not each quarter), from screener.in's Cash Flows table, the latest ten years: a chart of cash from
+  operating, investing and financing activity and free cash flow, and a table of them, newest year first, with the
+  year's net cash flow and CFO/EBITDA (operating cash as a share of operating profit: how much of the profit came in
+  as cash; green from 80%, red below zero). Operating and free cash flow are green above zero and red below. A company
+  shows them once its page has been read since they were first kept (`company_cash_flow`, v48): by the daily sweep, or
+  the Fetch button.
 - *Shareholding*: who holds the shares quarter by quarter (with government and other holders, so a bar adds up to
   100%), the number of shareholders, and the change over the last quarter and the last year in percentage points
   (promoters 63.8% from 66.4% is −2.6). Green and red show only which way it moved. Each change is against the

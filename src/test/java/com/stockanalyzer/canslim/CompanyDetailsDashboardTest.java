@@ -526,6 +526,54 @@ class CompanyDetailsDashboardTest {
         }
     }
 
+    @Test
+    @DisplayName("the cash flows a financial year at a time: the chart oldest first, the table newest first; a page read "
+            + "again without them leaves none behind")
+    void cashFlows() throws IOException {
+        String page;
+        try (InputStream company = getClass().getResourceAsStream("/screener/company-welspunliv.html");
+             InputStream cash = getClass().getResourceAsStream("/screener/company-cash-flow.html")) {
+            page = new String(company.readAllBytes(), StandardCharsets.UTF_8)
+                    + new String(cash.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        profiles.save(id("WELSPUNLIV"), ScreenerCompanyParser.profile(page), NOW);
+
+        List<Map<String, Object>> table = panel(18, "WELSPUNLIV");
+        assertEquals(10, table.size());
+        assertEquals(List.of("Year", "Operating (₹ Cr)", "Investing (₹ Cr)", "Financing (₹ Cr)", "Net cash flow (₹ Cr)",
+                "Free cash flow (₹ Cr)", "CFO/EBITDA"), List.copyOf(table.getFirst().keySet()));
+        Map<String, Object> latest = table.getFirst();
+        assertEquals("Mar 2026", latest.get("Year"));
+        assertEquals(320.0, number(latest, "Operating (₹ Cr)"), 1e-9);
+        assertEquals(-210.0, number(latest, "Investing (₹ Cr)"), 1e-9);
+        assertEquals(-95.0, number(latest, "Financing (₹ Cr)"), 1e-9);
+        assertEquals(130.0, number(latest, "Free cash flow (₹ Cr)"), 1e-9);
+        assertEquals(104.0, number(latest, "CFO/EBITDA"), 1e-9);
+        assertEquals("Mar 2017", table.getLast().get("Year"));
+
+        List<Map<String, Object>> bars = panel(17, "WELSPUNLIV");
+        assertEquals("Mar 2017", bars.getFirst().get("Year"), "the chart runs oldest to newest");
+        assertEquals(List.of("Year", "Operating", "Investing", "Financing", "Free cash flow"),
+                List.copyOf(bars.getFirst().keySet()));
+
+        profiles.save(id("WELSPUNLIV"), welspun, NOW + 60);
+        assertTrue(panel(18, "WELSPUNLIV").isEmpty(), "the page read again carried no cash flows");
+    }
+
+    @Test
+    @DisplayName("the cash flows close the quarterly results section, side by side, above the links to the other pages")
+    void cashFlowsInTheQuarterlySection() throws IOException {
+        Map<Integer, JsonNode> at = new java.util.HashMap<>();
+        dashboard().path("panels").forEach(p -> at.put(p.path("id").asInt(), p.path("gridPos")));
+        int below = at.get(7).path("y").asInt() + at.get(7).path("h").asInt();
+        assertEquals(List.of(0, below, 12, 12, below, 12), List.of(at.get(17).path("x").asInt(),
+                at.get(17).path("y").asInt(), at.get(17).path("w").asInt(), at.get(18).path("x").asInt(),
+                at.get(18).path("y").asInt(), at.get(18).path("w").asInt()), "right under the quarterly table");
+        assertEquals(at.get(17).path("h").asInt(), at.get(18).path("h").asInt());
+        assertEquals(below + at.get(17).path("h").asInt(), at.get(93).path("y").asInt(), "the links follow");
+        assertTrue(at.get(93).path("y").asInt() < at.get(101).path("y").asInt(), "all before Shareholding");
+    }
+
     // ---- helpers -------------------------------------------------------------------------------------------------
 
     /** WELSPUNLIV's page with the invented Documents section in place of its own. */

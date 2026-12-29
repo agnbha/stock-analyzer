@@ -6,7 +6,8 @@ import java.util.List;
 
 /**
  * What a screener.in company page says about the business, for showing next to its chart: the headline
- * ratios, growth, the last quarters' revenue and profit, who holds the shares, and what the company does.
+ * ratios, growth, the last quarters' revenue and profit, the last years' cash flows, who holds the shares, and what
+ * the company does.
  * Every figure is nullable: a page carries only what the company reports (an ETF has almost none, a bank
  * has no "Sales").
  *
@@ -26,6 +27,8 @@ import java.util.List;
  * @param holdings       the latest quarters of the shareholding pattern, oldest first
  * @param announcements  the filings the page lists under Announcements, newest first
  * @param concalls       the latest earnings calls the page lists, newest first
+ * @param cashFlows      the latest financial years' cash flows, oldest first: screener.in publishes them a year at a
+ *                       time, not a quarter
  */
 public record CompanyProfile(String about,
                              String classification,
@@ -50,7 +53,8 @@ public record CompanyProfile(String about,
                              List<Quarter> quarters,
                              List<Holding> holdings,
                              List<Announcement> announcements,
-                             List<Concall> concalls) {
+                             List<Concall> concalls,
+                             List<CashFlow> cashFlows) {
 
     /** One reported quarter, in crore rupees except per-share earnings. */
     public record Quarter(YearMonth period, Double sales, Double netProfit, Double eps) {
@@ -86,11 +90,41 @@ public record CompanyProfile(String about,
                           String summaryUrl) {
     }
 
+    /**
+     * A financial year's cash flows, in crore rupees, as the page's Cash Flows table prints them.
+     *
+     * @param period     the month the year ended (March for most companies)
+     * @param operating  cash from operating activity: what the business itself brought in
+     * @param investing  cash from investing activity: spent on plant and investments (negative) or raised by selling them
+     * @param financing  cash from financing activity: borrowed or raised from shareholders (positive), or repaid and
+     *                   paid out as dividends (negative)
+     * @param net        the year's change in cash, the three together
+     * @param free       free cash flow as screener.in works it out: operating cash less what was spent on fixed assets
+     * @param cfoEbitda  operating cash (before tax) as a percentage of operating profit: how much of the profit came in
+     *                   as cash
+     */
+    public record CashFlow(YearMonth period, Double operating, Double investing, Double financing, Double net,
+                           Double free, Double cfoEbitda) {
+    }
+
+    /** A profile read before the page's cash flows were kept, or of a page without them. */
+    public CompanyProfile(String about, String classification, Double marketCapCr, Double price, Double high52w,
+                          Double low52w, Double pe, Double bookValue, Double dividendYield, Double roce, Double roe,
+                          Double faceValue, Double epsTtm, Double debtToEquity, Double salesGrowthTtm,
+                          Double salesGrowth3y, Double profitGrowthTtm, Double profitGrowth3y, YearMonth resultsQuarter,
+                          YearMonth holdingQuarter, List<Quarter> quarters, List<Holding> holdings,
+                          List<Announcement> announcements, List<Concall> concalls) {
+        this(about, classification, marketCapCr, price, high52w, low52w, pe, bookValue, dividendYield, roce, roe,
+                faceValue, epsTtm, debtToEquity, salesGrowthTtm, salesGrowth3y, profitGrowthTtm, profitGrowth3y,
+                resultsQuarter, holdingQuarter, quarters, holdings, announcements, concalls, List.of());
+    }
+
     public CompanyProfile {
         quarters = List.copyOf(quarters);
         holdings = List.copyOf(holdings);
         announcements = List.copyOf(announcements);
         concalls = List.copyOf(concalls);
+        cashFlows = List.copyOf(cashFlows);
     }
 
     /**

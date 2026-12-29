@@ -74,6 +74,8 @@ public final class ScreenerCompanyParser {
     private static final int ANNOUNCEMENTS = 10;
     /** How many of the latest quarters a profile keeps, of revenue, profit and shareholding alike. */
     private static final int PROFILE_QUARTERS = 8;
+    /** How many of the latest financial years of cash flows a profile keeps. */
+    private static final int CASH_FLOW_YEARS = 10;
     private static final int ABOUT_LIMIT = 1200;
 
     private ScreenerCompanyParser() {
@@ -86,9 +88,9 @@ public final class ScreenerCompanyParser {
     }
 
     /**
-     * What a profile shows, read from the same page: the headline ratios, growth, the latest quarters'
-     * revenue and profit, the shareholding pattern and what the company does. A figure the page lacks is
-     * null, so a bank (no "Sales", no trailing column) or an ETF still yields what it has.
+     * What a profile shows, read from the same page: the headline ratios, growth, the latest quarters' revenue and
+     * profit, the latest years' cash flows, the shareholding pattern and what the company does. A figure the page lacks
+     * is null, so a bank (no "Sales", no trailing column) or an ETF still yields what it has.
      */
     public static CompanyProfile profile(String html) {
         Map<String, List<Double>> top = topRatioNumbers(section(html, "top-ratios"));
@@ -107,7 +109,8 @@ public final class ScreenerCompanyParser {
                 compounded(html, "Compounded Profit Growth", "TTM:"),
                 compounded(html, "Compounded Profit Growth", "3 Years:"),
                 lastQuarter(quarters), lastQuarter(holding),
-                quarterRows(quarters), holdingRows(holding), announcements(html), concalls(html));
+                quarterRows(quarters), holdingRows(holding), announcements(html), concalls(html),
+                cashFlowRows(section(html, "cash-flow")));
     }
 
     /**
@@ -303,6 +306,29 @@ public final class ScreenerCompanyParser {
         return rows;
     }
 
+    /**
+     * The Cash Flows table, a financial year a column. The CFO/EBITDA row's label carries a tooltip after its name, so
+     * it is found by the name it starts with.
+     */
+    static List<CompanyProfile.CashFlow> cashFlowRows(String cashFlow) {
+        List<YearMonth> periods = periods(cashFlow);
+        List<Double> operating = rowValues(cashFlow, "Cash from Operating Activity");
+        List<Double> investing = rowValues(cashFlow, "Cash from Investing Activity");
+        List<Double> financing = rowValues(cashFlow, "Cash from Financing Activity");
+        List<Double> net = rowValues(cashFlow, "Net Cash Flow");
+        List<Double> free = rowValues(cashFlow, "Free Cash Flow");
+        List<Double> cfoEbitda = rowValues(cashFlow, label -> label.startsWith("CFO/EBITDA")
+                || label.startsWith("CFO/OP"));
+        List<CompanyProfile.CashFlow> rows = new ArrayList<>();
+        for (int i = Math.max(0, periods.size() - CASH_FLOW_YEARS); i < periods.size(); i++) {
+            if (periods.get(i) != null && (at(operating, i) != null || at(net, i) != null)) {
+                rows.add(new CompanyProfile.CashFlow(periods.get(i), at(operating, i), at(investing, i),
+                        at(financing, i), at(net, i), at(free, i), at(cfoEbitda, i)));
+            }
+        }
+        return rows;
+    }
+
     private static List<CompanyProfile.Holding> holdingRows(String holding) {
         List<YearMonth> periods = periods(holding);
         List<Double> promoters = rowValues(holding, "Promoters");
@@ -488,6 +514,11 @@ public final class ScreenerCompanyParser {
 
     /** Every value cell of the row whose first cell reads {@code label}; unparseable cells are null. */
     private static List<Double> rowValues(String section, String label) {
+        return rowValues(section, label::equals);
+    }
+
+    /** Every value cell of the first row whose label (its first cell, the "+" of an expandable row dropped) matches. */
+    private static List<Double> rowValues(String section, java.util.function.Predicate<String> label) {
         Matcher row = ROW.matcher(section);
         while (row.find()) {
             List<String> cells = new ArrayList<>();
@@ -495,7 +526,7 @@ public final class ScreenerCompanyParser {
             while (cell.find()) {
                 cells.add(text(cell.group(1)));
             }
-            if (cells.size() > 1 && cells.getFirst().replace("+", "").trim().equals(label)) {
+            if (cells.size() > 1 && label.test(cells.getFirst().replace("+", "").trim())) {
                 List<Double> values = new ArrayList<>();
                 for (String value : cells.subList(1, cells.size())) {
                     values.add(number(value));
