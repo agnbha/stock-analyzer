@@ -720,6 +720,8 @@ is Unclassified), over the sessions the *Date range* buttons pick: today (the se
 until the evening batch counts the day from its bars; when the market is shut, the last session), the last 5, 20 or 60
 sessions, or those within the page's time range. Over several sessions a stock counts once for each session it moved
 so, so the slices are moves rather than stocks. The list beside it gives each slice's moves and share, largest first.
+Under the pie, the total: how many companies moved so (a company once, however many sessions it moved on), then the
+moves when there are more of them, every slice counted whatever slices are picked.
 On the right, **the stocks behind the chart**: a table of the stocks the pie counts, biggest moves first (up to 3,000), each
 with its company, move, price, sector or industry and session, the symbol linking to CAN SLIM. Clicking a slice picks it, so the
 table lists only its stocks, and the slice is marked with a tick in the list; clicking another picks it as well, and clicking a

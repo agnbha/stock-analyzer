@@ -693,6 +693,11 @@ class MarketWatchDashboardTest {
         return slices;
     }
 
+    /** The total line under the moves chart, as Grafana sends its query. */
+    private String movesTotal(String range, String move, LocalDate from, LocalDate to) throws IOException {
+        return (String) rows(movesSql(91, range, move, "sector", "", from, to)).get(0).get("Total");
+    }
+
     @Test
     @DisplayName("moves by sector: each stock against its own previous close, a session at a time; today from the "
             + "daemon's prices until the evening batch counts the day's bars")
@@ -711,6 +716,8 @@ class MarketWatchDashboardTest {
                 days.get(3)), "today is the last session counted while nothing is read of the next: SOFT exactly 5%, CHEM 3%");
         assertEquals(Map.of("Financial Services", 1), moves("1", "down2", "sector", days.get(0), days.get(3)),
                 "BANKB 2.02% down");
+        assertEquals("Total: 2 companies", movesTotal("1", "up2", days.get(0), days.get(3)), "every slice added up");
+        assertEquals("Total: 1 company", movesTotal("1", "down2", days.get(0), days.get(3)));
 
         members.saveLivePrices(days.get(3), CLOCK.epochOf(days.get(3), java.time.LocalTime.of(11, 0)), List.of(
                 new MarketWatchRepository.LivePrice("NSE", "BANKA", 110, 103),
@@ -725,6 +732,8 @@ class MarketWatchDashboardTest {
                 moves("3", "up2", "sector", days.get(0), days.get(3)),
                 "the last three sessions, each against the session before: BANKA twice, SOFT twice, CHEM, and NOPAGE, "
                         + "whose company page is not read");
+        assertEquals("Total: 4 companies, 6 moves", movesTotal("3", "up2", days.get(0), days.get(3)),
+                "over several sessions a company counts once, and the moves the slices add up to follow");
         assertEquals(Map.of("Private Sector Bank", 2, "Software Products", 2, "Specialty Chemicals", 1,
                 "Unclassified", 1), moves("3", "up2", "industry", days.get(0), days.get(3)), "by the last level named");
         assertEquals(List.of("Financial Services", "Information Technology", "Chemicals", "Unclassified"),
@@ -738,6 +747,7 @@ class MarketWatchDashboardTest {
         counted();
         assertEquals(Map.of(), moves("1", "up", "sector", days.get(0), days.get(3)),
                 "once the evening batch has counted the day, its bars, all flat, stand in for the prices");
+        assertEquals("Total: 0 companies", movesTotal("1", "up", days.get(0), days.get(3)), "none moved");
         assertEquals(Map.of("Financial Services", 1, "Information Technology", 1, "Unclassified", 1),
                 moves("0", "up2", "sector", days.get(0), days.get(1)),
                 "the page's range: its sessions only, the first of all with no close before it");
@@ -1184,10 +1194,10 @@ class MarketWatchDashboardTest {
                 "no link or query still reads the Index box");
         List<JsonNode> panels = StreamSupport.stream(root.path("panels").spliterator(), false).toList();
         assertTrue(panels.stream().noneMatch(p -> p.has("repeat")), "no row repeated for each index: no RSI charts");
-        assertEquals(List.of(3, 10, 11, 13, 12, 14, 21, 4), panels.subList(panels.size() - 8, panels.size()).stream()
+        assertEquals(List.of(3, 10, 11, 13, 12, 91, 14, 21, 4), panels.subList(panels.size() - 9, panels.size()).stream()
                         .map(p -> p.path("id").asInt()).toList(),
                 "the latest session's table, the whole market's net new highs, its advances and declines a day and "
-                        + "today's a minute at a time, the moves chart's buttons, the chart and its stocks, then a row of "
+                        + "today's a minute at a time, the moves chart's buttons, the chart, its total and its stocks, then a row of "
                         + "its own for the list");
 
         for (String page : new String[]{"06-canslim.json", "04-stock-trend.json"}) {
@@ -1265,11 +1275,11 @@ class MarketWatchDashboardTest {
 
     @Test
     @DisplayName("the layout: the market's state first, then three pairs side by side: averages, net new highs, advances; "
-            + "the moves by sector under the advances, its buttons on its left")
+            + "the moves by sector under the advances, its buttons on its left, its total under it")
     void layout() throws IOException {
         Map<Integer, JsonNode> at = new LinkedHashMap<>();
         dashboard("10-market-watch.json").path("panels").forEach(p -> at.put(p.path("id").asInt(), p.path("gridPos")));
-        assertEquals(List.of(1, 90, 7, 5, 8, 2, 3, 10, 11, 13, 12, 14, 21, 4), new ArrayList<>(at.keySet()));
+        assertEquals(List.of(1, 90, 7, 5, 8, 2, 3, 10, 11, 13, 12, 91, 14, 21, 4), new ArrayList<>(at.keySet()));
         assertEquals(List.of(0, 2, 24), List.of(at.get(7).path("x").asInt(), at.get(7).path("y").asInt(),
                 at.get(7).path("w").asInt()));
         int below = at.get(7).path("y").asInt() + at.get(7).path("h").asInt();
@@ -1291,9 +1301,13 @@ class MarketWatchDashboardTest {
                 at.get(12).path("y").asInt(), at.get(12).path("w").asInt(), at.get(14).path("x").asInt(),
                 at.get(14).path("y").asInt(), at.get(14).path("w").asInt()),
                 "the moves by sector right under the advances, its buttons on its left and its stocks on its right");
-        assertEquals(at.get(13).path("h").asInt(), at.get(12).path("h").asInt(), "the buttons as tall as the chart");
-        assertEquals(at.get(14).path("h").asInt(), at.get(12).path("h").asInt(), "the stocks as tall as the chart");
-        below += at.get(12).path("h").asInt();
+        int chart = at.get(12).path("h").asInt();
+        assertEquals(List.of(5, below + chart, 9), List.of(at.get(91).path("x").asInt(), at.get(91).path("y").asInt(),
+                at.get(91).path("w").asInt()), "the total right under the chart, as wide");
+        int tall = chart + at.get(91).path("h").asInt();
+        assertEquals(tall, at.get(13).path("h").asInt(), "the buttons as tall as the chart and its total");
+        assertEquals(tall, at.get(14).path("h").asInt(), "the stocks as tall as the chart and its total");
+        below += tall;
         assertEquals(below, at.get(21).path("y").asInt(), "the stocks list follows");
     }
 
