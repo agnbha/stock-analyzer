@@ -187,5 +187,35 @@ class CompanyProfileParserTest {
         assertTrue(etf.quarters().isEmpty());
         assertNull(etf.epsTtm());
         assertNull(etf.debtToEquity());
+        assertTrue(etf.cashFlows().isEmpty(), "and no cash flows");
+    }
+
+    @Test
+    @DisplayName("the cash flows: the last ten financial years of the Cash Flows table, oldest first, CFO/EBITDA by the "
+            + "name its label starts with")
+    void cashFlows() throws IOException {
+        assertTrue(profile("company-welspunliv.html").cashFlows().isEmpty(), "a page without the table has none");
+        String page;
+        try (InputStream company = CompanyProfileParserTest.class.getResourceAsStream("/screener/company-welspunliv.html");
+             InputStream cash = CompanyProfileParserTest.class.getResourceAsStream("/screener/company-cash-flow.html")) {
+            page = new String(company.readAllBytes(), StandardCharsets.UTF_8)
+                    + new String(cash.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        java.util.List<CompanyProfile.CashFlow> years = ScreenerCompanyParser.profile(page).cashFlows();
+
+        assertEquals(10, years.size(), "twelve years on the page, the latest ten kept");
+        assertEquals(YearMonth.of(2017, 3), years.getFirst().period());
+        CompanyProfile.CashFlow latest = years.getLast();
+        assertEquals(YearMonth.of(2026, 3), latest.period());
+        assertEquals(320.0, latest.operating(), 1e-9, "the row's \"+\" dropped from its name");
+        assertEquals(-210.0, latest.investing(), 1e-9);
+        assertEquals(-95.0, latest.financing(), 1e-9);
+        assertEquals(0.0, latest.net(), 1e-9, "\"-0\" is nothing");
+        assertEquals(130.0, latest.free(), 1e-9);
+        assertEquals(104.0, latest.cfoEbitda(), 1e-9, "the label carries a tooltip; the percent sign goes");
+        CompanyProfile.CashFlow lean = years.get(8);
+        assertEquals(YearMonth.of(2025, 3), lean.period());
+        assertEquals(-35.0, lean.operating(), 1e-9, "a year the business took in less cash than it paid out");
+        assertEquals(-18.0, lean.cfoEbitda(), 1e-9);
     }
 }

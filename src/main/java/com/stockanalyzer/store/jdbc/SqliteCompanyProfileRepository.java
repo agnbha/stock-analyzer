@@ -98,6 +98,22 @@ public final class SqliteCompanyProfileRepository implements CompanyProfileRepos
                 }
             }
             try (PreparedStatement insert = connection.prepareStatement("""
+                    INSERT INTO company_cash_flow
+                      (instrument_id, period, operating, investing, financing, net, free, cfo_ebitda)
+                    VALUES (?,?,?,?,?,?,?,?)""")) {
+                for (CompanyProfile.CashFlow year : profile.cashFlows()) {
+                    insert.setLong(1, instrumentId);
+                    insert.setString(2, month(year.period()));
+                    JdbcSupport.setNullableDouble(insert, 3, year.operating());
+                    JdbcSupport.setNullableDouble(insert, 4, year.investing());
+                    JdbcSupport.setNullableDouble(insert, 5, year.financing());
+                    JdbcSupport.setNullableDouble(insert, 6, year.net());
+                    JdbcSupport.setNullableDouble(insert, 7, year.free());
+                    JdbcSupport.setNullableDouble(insert, 8, year.cfoEbitda());
+                    insert.executeUpdate();
+                }
+            }
+            try (PreparedStatement insert = connection.prepareStatement("""
                     INSERT INTO company_holding
                       (instrument_id, period, promoters, fiis, diis, government, public, others, shareholders)
                     VALUES (?,?,?,?,?,?,?,?,?)""")) {
@@ -179,7 +195,7 @@ public final class SqliteCompanyProfileRepository implements CompanyProfileRepos
 
     private static void clear(java.sql.Connection connection, long instrumentId) throws java.sql.SQLException {
         for (String table : new String[]{"company_profile", "company_quarter", "company_holding",
-                "company_announcement", "company_concall"}) {
+                "company_announcement", "company_concall", "company_cash_flow"}) {
             try (PreparedStatement delete = connection.prepareStatement(
                     "DELETE FROM " + table + " WHERE instrument_id = ?")) {
                 delete.setLong(1, instrumentId);

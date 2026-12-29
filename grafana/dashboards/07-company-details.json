@@ -1274,6 +1274,390 @@
       }
     },
     {
+      "id": 17,
+      "type": "barchart",
+      "title": "$symbol - cash flows by financial year (₹ crore)",
+      "description": "Where the company's cash came from and went, a financial year at a time (companies publish cash flows with their yearly accounts, so there is no quarter of it), from screener.in's Cash Flows table, the latest ten years. **Operating**: what the business itself brought in. **Investing**: spent on plant and investments (below zero), or raised by selling them. **Financing**: borrowed or raised from shareholders (above zero), or repaid and paid out as dividends. **Free cash flow**: operating cash less what was spent on fixed assets, as screener.in works it out. A company whose page was read before these were kept shows them after its next read, by the daily sweep or the Fetch button.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "SELECT substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(substr(c.period,6,2) AS INTEGER) - 1) * 3 + 1, 3) || ' ' || substr(c.period,1,4) AS \"Year\",\n       c.operating AS \"Operating\",\n       c.investing AS \"Investing\",\n       c.financing AS \"Financing\",\n       c.free      AS \"Free cash flow\"\nFROM company_cash_flow c\nJOIN instrument i ON i.id = c.instrument_id\nWHERE i.symbol = '$symbol'\nORDER BY c.period",
+          "queryText": "SELECT substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(substr(c.period,6,2) AS INTEGER) - 1) * 3 + 1, 3) || ' ' || substr(c.period,1,4) AS \"Year\",\n       c.operating AS \"Operating\",\n       c.investing AS \"Investing\",\n       c.financing AS \"Financing\",\n       c.free      AS \"Free cash flow\"\nFROM company_cash_flow c\nJOIN instrument i ON i.id = c.instrument_id\nWHERE i.symbol = '$symbol'\nORDER BY c.period"
+        }
+      ],
+      "options": {
+        "orientation": "auto",
+        "xField": "Year",
+        "xTickLabelRotation": 0,
+        "stacking": "none",
+        "showValue": "auto",
+        "barWidth": 0.9,
+        "groupWidth": 0.75,
+        "fullHighlight": false,
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "gradientMode": "none",
+            "axisPlacement": "auto"
+          },
+          "noValue": "no cash flows read yet",
+          "decimals": 0,
+          "unit": "locale"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Operating"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3aa76d"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Investing"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8aa0b8"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Financing"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d9a54a"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Free cash flow"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#4a90d9"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 18,
+      "type": "table",
+      "title": "$symbol - cash flows, newest year first",
+      "description": "The cash flows as screener.in prints them, in ₹ crore. **Net cash flow** is the year's change in cash, the three activities together. **CFO/EBITDA** is operating cash (before tax) as a share of operating profit: how much of the profit came in as cash. Near 100% or more, the profit is backed by cash; low or below zero, it sat in receivables or stock. Operating and free cash flow are green above zero and red below; CFO/EBITDA is green from 80% and red below zero.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "SELECT substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(substr(c.period,6,2) AS INTEGER) - 1) * 3 + 1, 3) || ' ' || substr(c.period,1,4) AS \"Year\",\n       c.operating  AS \"Operating (₹ Cr)\",\n       c.investing  AS \"Investing (₹ Cr)\",\n       c.financing  AS \"Financing (₹ Cr)\",\n       c.net        AS \"Net cash flow (₹ Cr)\",\n       c.free       AS \"Free cash flow (₹ Cr)\",\n       c.cfo_ebitda AS \"CFO/EBITDA\"\nFROM company_cash_flow c\nJOIN instrument i ON i.id = c.instrument_id\nWHERE i.symbol = '$symbol'\nORDER BY c.period DESC",
+          "queryText": "SELECT substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(substr(c.period,6,2) AS INTEGER) - 1) * 3 + 1, 3) || ' ' || substr(c.period,1,4) AS \"Year\",\n       c.operating  AS \"Operating (₹ Cr)\",\n       c.investing  AS \"Investing (₹ Cr)\",\n       c.financing  AS \"Financing (₹ Cr)\",\n       c.net        AS \"Net cash flow (₹ Cr)\",\n       c.free       AS \"Free cash flow (₹ Cr)\",\n       c.cfo_ebitda AS \"CFO/EBITDA\"\nFROM company_cash_flow c\nJOIN instrument i ON i.id = c.instrument_id\nWHERE i.symbol = '$symbol'\nORDER BY c.period DESC"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "-",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Operating (₹ Cr)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Investing (₹ Cr)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Financing (₹ Cr)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Net cash flow (₹ Cr)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Free cash flow (₹ Cr)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Operating (₹ Cr)"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "text",
+                      "value": 0
+                    },
+                    {
+                      "color": "green",
+                      "value": 0.5
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Free cash flow (₹ Cr)"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "text",
+                      "value": 0
+                    },
+                    {
+                      "color": "green",
+                      "value": 0.5
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CFO/EBITDA"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CFO/EBITDA"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "text",
+                      "value": 0
+                    },
+                    {
+                      "color": "green",
+                      "value": 80
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "id": 93,
       "type": "text",
       "title": "",
@@ -1282,7 +1666,7 @@
         "h": 2,
         "w": 24,
         "x": 0,
-        "y": 32
+        "y": 42
       },
       "options": {
         "mode": "html",
@@ -1301,7 +1685,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 34,
+        "y": 44,
         "w": 24,
         "h": 1
       },
@@ -1318,7 +1702,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 35,
+        "y": 45,
         "w": 12,
         "h": 9
       },
@@ -1458,7 +1842,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 35,
+        "y": 45,
         "w": 12,
         "h": 9
       },
@@ -1536,7 +1920,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 44,
+        "y": 54,
         "w": 12,
         "h": 4
       },
@@ -1648,7 +2032,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 44,
+        "y": 54,
         "w": 12,
         "h": 4
       },
@@ -1760,7 +2144,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 48,
+        "y": 58,
         "w": 24,
         "h": 10
       },
@@ -1831,7 +2215,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 58,
+        "y": 68,
         "w": 24,
         "h": 1
       },
@@ -1841,14 +2225,14 @@
       "id": 14,
       "type": "table",
       "title": "$symbol - the latest announcements, from NSE and BSE, and screener.in's earlier ones",
-      "description": "The company's filings, newest first. **NSE** and **BSE** rows come from the exchanges' announcement feeds every 15 minutes, with the **Impact** mark the Announcements page gives them (green good news, red bad); **screener.in** rows are the latest filings on the company's screener.in page when it was last read. Click a subject to open the filing itself.\n\n[The whole explanation, on the Help page](/d/stockanalyzer-help/help?viewPanel=panel-714)",
+      "description": "The company's filings, newest first. **NSE** and **BSE** rows come from the exchanges' announcement feeds every 15 minutes, with the **Impact** mark the Announcements page gives them (green good news, red bad); **screener.in** rows are the latest filings on the company's screener.in page when it was last read. Click a subject, or **PDF** (**File** when it is not a PDF, such as an NSE XBRL page) in the Filing column, to open the filing itself.\n\n[The whole explanation, on the Help page](/d/stockanalyzer-help/help?viewPanel=panel-714)",
       "datasource": {
         "type": "frser-sqlite-datasource",
         "uid": "stock-analyzer-sqlite"
       },
       "gridPos": {
         "x": 0,
-        "y": 59,
+        "y": 69,
         "w": 16,
         "h": 12
       },
@@ -1860,8 +2244,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "WITH mine AS (\n  SELECT a.announced_at AS ts,\n         CASE WHEN a.exchange = 'NSE' AND EXISTS (SELECT 1 FROM announcement b WHERE b.same_as = a.id)\n              THEN 'NSE, BSE' ELSE a.exchange END AS source,\n         a.marker AS impact,\n         a.category AS subject,\n         COALESCE(a.text, '') AS says,\n         COALESCE(a.file_url, '') AS url\n  FROM announcement a\n  WHERE a.symbol = '$symbol' AND a.same_as IS NULL\n  ORDER BY a.announced_at DESC\n  LIMIT 30\n),\nscreener AS (\n  SELECT a.announced_at AS ts, 'screener.in' AS source, 0 AS impact, a.title AS subject,\n         COALESCE(a.summary, '') AS says, COALESCE(a.url, '') AS url\n  FROM company_announcement a\n  JOIN instrument i ON i.id = a.instrument_id\n  WHERE i.symbol = '$symbol'\n    AND NOT EXISTS (SELECT 1 FROM announcement b\n                    WHERE b.symbol = '$symbol' AND b.same_as IS NULL AND a.announced_at IS NOT NULL\n                      AND ABS(b.announced_at - a.announced_at) <= 7200)\n),\nevery AS (\n  SELECT * FROM mine\n  UNION ALL\n  SELECT * FROM screener\n)\nSELECT COALESCE(CAST(strftime('%d', ts, 'unixepoch', '+5 hours', '+30 minutes') AS INTEGER) || ' '\n         || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', ts, 'unixepoch', '+5 hours', '+30 minutes') AS INTEGER) - 1) * 3 + 1, 3)\n         || ' ' || strftime('%Y, %H:%M', ts, 'unixepoch', '+5 hours', '+30 minutes'), '') AS \"Filed\",\n       source AS \"Source\",\n       impact AS \"Impact\",\n       subject AS \"Announcement\",\n       says AS \"What it says\",\n       url AS \"url\"\nFROM every\nORDER BY COALESCE(ts, 0) DESC, source\nLIMIT 30",
-          "queryText": "WITH mine AS (\n  SELECT a.announced_at AS ts,\n         CASE WHEN a.exchange = 'NSE' AND EXISTS (SELECT 1 FROM announcement b WHERE b.same_as = a.id)\n              THEN 'NSE, BSE' ELSE a.exchange END AS source,\n         a.marker AS impact,\n         a.category AS subject,\n         COALESCE(a.text, '') AS says,\n         COALESCE(a.file_url, '') AS url\n  FROM announcement a\n  WHERE a.symbol = '$symbol' AND a.same_as IS NULL\n  ORDER BY a.announced_at DESC\n  LIMIT 30\n),\nscreener AS (\n  SELECT a.announced_at AS ts, 'screener.in' AS source, 0 AS impact, a.title AS subject,\n         COALESCE(a.summary, '') AS says, COALESCE(a.url, '') AS url\n  FROM company_announcement a\n  JOIN instrument i ON i.id = a.instrument_id\n  WHERE i.symbol = '$symbol'\n    AND NOT EXISTS (SELECT 1 FROM announcement b\n                    WHERE b.symbol = '$symbol' AND b.same_as IS NULL AND a.announced_at IS NOT NULL\n                      AND ABS(b.announced_at - a.announced_at) <= 7200)\n),\nevery AS (\n  SELECT * FROM mine\n  UNION ALL\n  SELECT * FROM screener\n)\nSELECT COALESCE(CAST(strftime('%d', ts, 'unixepoch', '+5 hours', '+30 minutes') AS INTEGER) || ' '\n         || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', ts, 'unixepoch', '+5 hours', '+30 minutes') AS INTEGER) - 1) * 3 + 1, 3)\n         || ' ' || strftime('%Y, %H:%M', ts, 'unixepoch', '+5 hours', '+30 minutes'), '') AS \"Filed\",\n       source AS \"Source\",\n       impact AS \"Impact\",\n       subject AS \"Announcement\",\n       says AS \"What it says\",\n       url AS \"url\"\nFROM every\nORDER BY COALESCE(ts, 0) DESC, source\nLIMIT 30"
+          "rawQueryText": "WITH mine AS (\n  SELECT a.announced_at AS ts,\n         CASE WHEN a.exchange = 'NSE' AND EXISTS (SELECT 1 FROM announcement b WHERE b.same_as = a.id)\n              THEN 'NSE, BSE' ELSE a.exchange END AS source,\n         a.marker AS impact,\n         a.category AS subject,\n         COALESCE(a.text, '') AS says,\n         COALESCE(a.file_url, '') AS url\n  FROM announcement a\n  WHERE a.symbol = '$symbol' AND a.same_as IS NULL\n  ORDER BY a.announced_at DESC\n  LIMIT 30\n),\nscreener AS (\n  SELECT a.announced_at AS ts, 'screener.in' AS source, 0 AS impact, a.title AS subject,\n         COALESCE(a.summary, '') AS says,\n         CASE WHEN a.url LIKE '/%' THEN 'https://www.screener.in' || a.url ELSE COALESCE(a.url, '') END AS url\n  FROM company_announcement a\n  JOIN instrument i ON i.id = a.instrument_id\n  WHERE i.symbol = '$symbol'\n    AND NOT EXISTS (SELECT 1 FROM announcement b\n                    WHERE b.symbol = '$symbol' AND b.same_as IS NULL AND a.announced_at IS NOT NULL\n                      AND ABS(b.announced_at - a.announced_at) <= 7200)\n),\nevery AS (\n  SELECT * FROM mine\n  UNION ALL\n  SELECT * FROM screener\n)\nSELECT COALESCE(CAST(strftime('%d', ts, 'unixepoch', '+5 hours', '+30 minutes') AS INTEGER) || ' '\n         || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', ts, 'unixepoch', '+5 hours', '+30 minutes') AS INTEGER) - 1) * 3 + 1, 3)\n         || ' ' || strftime('%Y, %H:%M', ts, 'unixepoch', '+5 hours', '+30 minutes'), '') AS \"Filed\",\n       source AS \"Source\",\n       impact AS \"Impact\",\n       subject AS \"Announcement\",\n       says AS \"What it says\",\n       CASE WHEN url = '' THEN '' WHEN lower(url) LIKE '%.pdf' THEN 'PDF' ELSE 'File' END AS \"Filing\",\n       url AS \"url\"\nFROM every\nORDER BY COALESCE(ts, 0) DESC, source\nLIMIT 30",
+          "queryText": "WITH mine AS (\n  SELECT a.announced_at AS ts,\n         CASE WHEN a.exchange = 'NSE' AND EXISTS (SELECT 1 FROM announcement b WHERE b.same_as = a.id)\n              THEN 'NSE, BSE' ELSE a.exchange END AS source,\n         a.marker AS impact,\n         a.category AS subject,\n         COALESCE(a.text, '') AS says,\n         COALESCE(a.file_url, '') AS url\n  FROM announcement a\n  WHERE a.symbol = '$symbol' AND a.same_as IS NULL\n  ORDER BY a.announced_at DESC\n  LIMIT 30\n),\nscreener AS (\n  SELECT a.announced_at AS ts, 'screener.in' AS source, 0 AS impact, a.title AS subject,\n         COALESCE(a.summary, '') AS says,\n         CASE WHEN a.url LIKE '/%' THEN 'https://www.screener.in' || a.url ELSE COALESCE(a.url, '') END AS url\n  FROM company_announcement a\n  JOIN instrument i ON i.id = a.instrument_id\n  WHERE i.symbol = '$symbol'\n    AND NOT EXISTS (SELECT 1 FROM announcement b\n                    WHERE b.symbol = '$symbol' AND b.same_as IS NULL AND a.announced_at IS NOT NULL\n                      AND ABS(b.announced_at - a.announced_at) <= 7200)\n),\nevery AS (\n  SELECT * FROM mine\n  UNION ALL\n  SELECT * FROM screener\n)\nSELECT COALESCE(CAST(strftime('%d', ts, 'unixepoch', '+5 hours', '+30 minutes') AS INTEGER) || ' '\n         || substr('JanFebMarAprMayJunJulAugSepOctNovDec', (CAST(strftime('%m', ts, 'unixepoch', '+5 hours', '+30 minutes') AS INTEGER) - 1) * 3 + 1, 3)\n         || ' ' || strftime('%Y, %H:%M', ts, 'unixepoch', '+5 hours', '+30 minutes'), '') AS \"Filed\",\n       source AS \"Source\",\n       impact AS \"Impact\",\n       subject AS \"Announcement\",\n       says AS \"What it says\",\n       CASE WHEN url = '' THEN '' WHEN lower(url) LIKE '%.pdf' THEN 'PDF' ELSE 'File' END AS \"Filing\",\n       url AS \"url\"\nFROM every\nORDER BY COALESCE(ts, 0) DESC, source\nLIMIT 30"
         }
       ],
       "options": {
@@ -1984,6 +2368,28 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "Filing"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 65
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open the document filed",
+                    "url": "${__data.fields.url}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "url"
             },
             "properties": [
@@ -2007,7 +2413,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 59,
+        "y": 69,
         "w": 8,
         "h": 12
       },
@@ -2153,7 +2559,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 71,
+        "y": 81,
         "w": 24,
         "h": 12
       },
@@ -2206,7 +2612,7 @@
       "transparent": true,
       "gridPos": {
         "x": 0,
-        "y": 83,
+        "y": 93,
         "w": 24,
         "h": 3
       },
@@ -2228,7 +2634,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 86,
+        "y": 96,
         "w": 24,
         "h": 1
       },
@@ -2245,7 +2651,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 87,
+        "y": 97,
         "w": 24,
         "h": 16
       },

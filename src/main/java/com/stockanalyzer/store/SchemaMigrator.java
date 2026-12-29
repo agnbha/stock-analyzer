@@ -126,7 +126,29 @@ public final class SchemaMigrator {
         all.put(45, v45());
         all.put(46, v46());
         all.put(47, v47());
+        all.put(48, v48());
         return all;
+    }
+
+    /**
+     * v48: each company's cash flows a financial year at a time, from the Cash Flows table of its screener.in page, for
+     * the Company Details page: cash from operating, investing and financing activity, the year's net change, free cash
+     * flow and how much of the operating profit came in as cash (CFO/EBITDA, in percent). Filled as each page is read
+     * again, by the daily sweep or a Fetch button, and replaced with the rest of the profile on every read.
+     */
+    private List<String> v48() {
+        return List.of("""
+                CREATE TABLE company_cash_flow (
+                  instrument_id INTEGER NOT NULL REFERENCES instrument(id),
+                  period TEXT NOT NULL,
+                  operating REAL,
+                  investing REAL,
+                  financing REAL,
+                  net REAL,
+                  free REAL,
+                  cfo_ebitda REAL,
+                  PRIMARY KEY (instrument_id, period)
+                ) WITHOUT ROWID""");
     }
 
     /**
