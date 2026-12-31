@@ -673,11 +673,17 @@ class MarketWatchDashboardTest {
     /** A moves panel's query (12 the pie, 14 the stocks) as Grafana sends it, with the page's range from {@code from} to {@code to}. */
     private String movesSql(int panel, String range, String move, String by, String pick, LocalDate from, LocalDate to)
             throws IOException {
+        return movesSql(panel, range, move, "any", by, pick, from, to);
+    }
+
+    /** The same with the 52-week high/low choice {@code near}: any, hi2, hi5, lo2 or lo5. */
+    private String movesSql(int panel, String range, String move, String near, String by, String pick, LocalDate from,
+                            LocalDate to) throws IOException {
         JsonNode found = StreamSupport.stream(dashboard("10-market-watch.json").path("panels").spliterator(), false)
                 .filter(p -> p.path("id").asInt() == panel).findFirst().orElseThrow();
         String sql = found.path("targets").get(0).path("rawQueryText").asText()
                 .replace("${moves_range}", range).replace("${moves_filter}", move).replace("${moves_by}", by)
-                .replace("${moves_pick:sqlstring}", "'" + pick + "'")
+                .replace("${moves_near}", near).replace("${moves_pick:sqlstring}", "'" + pick + "'")
                 .replace("$__from/1000", String.valueOf(CLOCK.sessionOpenEpoch(from)))
                 .replace("$__to/1000", String.valueOf(CLOCK.sessionCloseEpoch(to)));
         assertTrue(!sql.contains("$"), sql);
@@ -806,6 +812,77 @@ class MarketWatchDashboardTest {
         assertEquals(all, stocks.apply("Chemicals|\u2714 Chemicals"), "all picked slices dropped: every stock again");
     }
 
+    /** A day's bar with its own high, low and close. */
+    private static DailyBar hlc(LocalDate day, double high, double low, double close) {
+        return new DailyBar(day, close, high, low, close, 1000);
+    }
+
+    @Test
+    @DisplayName("the 52-week high/low buttons keep the moves whose price that session was within 2% or 5% of the "
+            + "stock's 52-week high or low; a stock with a split in the 52 weeks only under Any")
+    void movesNearTheYearsHighOrLow() throws IOException {
+        List<LocalDate> days = sessions(LocalDate.of(2026, 11, 2), 7);
+        String chem = "Commodities \u203a Chemicals \u203a Chemicals & Petrochemicals \u203a Specialty Chemicals";
+        double[][] peaker = {{101, 99, 100}, {91, 89, 90}, {86, 84, 85}, {81, 79, 80}, {97, 95, 96}, {99.5, 96, 99}};
+        double[][] middle = {{101, 99, 100}, {91, 89, 90}, {91, 89, 90}, {91, 89, 90}, {91, 89, 90}, {96.5, 90, 96}};
+        double[][] bottom = {{61, 59, 60}, {56, 54, 55}, {53, 51, 52}, {51, 50, 50}, {51, 50, 50}, {52, 50.5, 51.5}};
+        double[][] splitter = {{201, 199, 200}, {201, 199, 200}, {101, 99, 100}, {101, 99, 100}, {101, 99, 100},
+                {103.5, 100, 103}};
+        double[][] faller = {{101, 99, 100}, {81, 79, 80}, {81, 79, 80}, {81, 79, 80}, {81, 79, 80}, {80, 77.5, 78}};
+        Map<String, double[][]> stocks = new LinkedHashMap<>();
+        stocks.put("PEAKER", peaker);
+        stocks.put("MIDDLE", middle);
+        stocks.put("BOTTOM", bottom);
+        stocks.put("SPLITTER", splitter);
+        stocks.put("FALLER", faller);
+        for (Map.Entry<String, double[][]> stock : stocks.entrySet()) {
+            List<DailyBar> bars = new ArrayList<>();
+            for (int i = 0; i < stock.getValue().length; i++) {
+                double[] b = stock.getValue()[i];
+                bars.add(hlc(days.get(i), b[0], b[1], b[2]));
+            }
+            store(stock.getKey(), bars);
+            new SqliteCompanyProfileRepository(database).save(instruments.findOrCreate(stock.getKey(), "NSE", "CASH"),
+                    classified(chem), 1);
+        }
+        counted();
+        LocalDate from = days.get(0);
+        LocalDate to = days.get(6);
+        java.util.function.BiFunction<String, String, List<String>> listed = (move, near) -> {
+            try {
+                return rows(movesSql(14, "1", move, near, "sector", "", from, to)).stream()
+                        .map(r -> (String) r.get("Symbol")).sorted().toList();
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        };
+
+        assertEquals(List.of("BOTTOM", "MIDDLE", "PEAKER", "SPLITTER"), listed.apply("up2", "any"), "every 2% rise");
+        assertEquals(List.of("PEAKER"), listed.apply("up2", "hi2"), "99 is within 2% of the year's high of 101");
+        assertEquals(List.of("MIDDLE", "PEAKER"), listed.apply("up2", "hi5"), "and 96 within 5% of it");
+        assertEquals(List.of(), listed.apply("up2", "lo2"), "51.5 is 3% over the low of 50");
+        assertEquals(List.of("BOTTOM"), listed.apply("up2", "lo5"), "within 5% of it");
+        assertEquals(List.of("FALLER"), listed.apply("down2", "lo2"), "78 a falling stock's within 2% of its low, 77.5");
+        assertEquals("Total: 1 company", (String) rows(movesSql(91, "1", "up2", "hi2", "sector", "", from, to)).get(0)
+                .get("Total"), "the total under the pie counts the same");
+        assertEquals(Map.of("Chemicals", 2), rows(movesSql(12, "1", "up2", "hi5", "sector", "", from, to)).stream()
+                .collect(java.util.stream.Collectors.toMap(r -> (String) r.get("Group"),
+                        r -> ((Number) r.get("Moves")).intValue())), "and the pie");
+
+        // The session under way: the 52 weeks run to the last bar and take in the price now.
+        members.saveLivePrices(days.get(6), CLOCK.epochOf(days.get(6), java.time.LocalTime.of(11, 0)), List.of(
+                new MarketWatchRepository.LivePrice("NSE", "PEAKER", 103, 99),
+                new MarketWatchRepository.LivePrice("NSE", "MIDDLE", 99, 96),
+                new MarketWatchRepository.LivePrice("NSE", "BOTTOM", 50.5, 51.5),
+                new MarketWatchRepository.LivePrice("NSE", "SPLITTER", 106.5, 103)));
+        assertEquals(List.of("MIDDLE", "PEAKER"), listed.apply("up2", "hi2"),
+                "PEAKER at a new high, MIDDLE's 99 within 2% of 101; the stock with a split left out");
+        assertEquals(List.of("MIDDLE", "PEAKER", "SPLITTER"), listed.apply("up2", "any"));
+        assertEquals(List.of("MIDDLE", "PEAKER", "PEAKER"), rows(movesSql(14, "2", "up2", "hi2", "sector", "", from, to))
+                .stream().map(r -> (String) r.get("Symbol")).sorted().toList(),
+                "over two sessions each move against the 52 weeks up to its own session");
+    }
+
     @Test
     @DisplayName("the moves chart's choices: today, 2% up and by sector to start with, set by buttons beside it and not "
             + "boxes at the top; the title says what is shown")
@@ -813,13 +890,14 @@ class MarketWatchDashboardTest {
         JsonNode root = dashboard("10-market-watch.json");
         Map<String, JsonNode> boxes = new LinkedHashMap<>();
         root.path("templating").path("list").forEach(v -> boxes.put(v.path("name").asText(), v));
-        assertEquals(List.of("scope", "moves_range", "moves_filter", "moves_by", "moves_pick",
+        assertEquals(List.of("scope", "moves_range", "moves_filter", "moves_near", "moves_by", "moves_pick",
                         "range_look_1", "range_look_5", "range_look_20", "range_look_60", "range_look_0",
                         "move_look_up2", "move_look_down2", "move_look_up5", "move_look_down5", "move_look_up",
-                        "move_look_down", "by_look_sector", "by_look_industry", "live_span", "live_shift"),
+                        "move_look_down", "near_look_any", "near_look_hi2", "near_look_hi5", "near_look_lo2",
+                        "near_look_lo5", "near_words", "by_look_sector", "by_look_industry", "live_span", "live_shift"),
                 new ArrayList<>(boxes.keySet()), "the choices before the looks that read them");
         Map<String, List<String>> options = new LinkedHashMap<>();
-        for (String name : List.of("moves_range", "moves_filter", "moves_by")) {
+        for (String name : List.of("moves_range", "moves_filter", "moves_near", "moves_by")) {
             JsonNode box = boxes.get(name);
             assertEquals("custom", box.path("type").asText());
             assertFalse(box.path("multi").asBoolean(), name + ": one at a time");
@@ -837,10 +915,12 @@ class MarketWatchDashboardTest {
                 "over the last 60 sessions=60", "over the page's time range=0"), options.get("moves_range"));
         assertEquals(List.of("up 2% or more=up2", "down 2% or more=down2", "up 5% or more=up5",
                 "down 5% or more=down5", "up=up", "down=down"), options.get("moves_filter"));
+        assertEquals(List.of("anywhere=any", "within 2% of the 52-week high=hi2", "within 5% of the 52-week high=hi5",
+                "within 2% of the 52-week low=lo2", "within 5% of the 52-week low=lo5"), options.get("moves_near"));
         assertEquals(List.of("sector=sector", "industry=industry"), options.get("moves_by"));
 
         // Each button: its look marks it only when its own value is picked, and it changes only its own choice.
-        Map<String, String> prefix = Map.of("moves_range", "range", "moves_filter", "move", "moves_by", "by");
+        Map<String, String> prefix = Map.of("moves_range", "range", "moves_filter", "move", "moves_near", "near", "moves_by", "by");
         JsonNode buttons = StreamSupport.stream(root.path("panels").spliterator(), false)
                 .filter(p -> p.path("id").asInt() == 13).findFirst().orElseThrow();
         assertEquals("text", buttons.path("type").asText());
@@ -894,12 +974,13 @@ class MarketWatchDashboardTest {
         }
         assertTrue(button.find(), "Show all");
         assertEquals("/d/" + root.path("uid").asText() + "/market-watch?${scope:queryparam}&${moves_range:queryparam}"
-                + "&${moves_filter:queryparam}&${moves_by:queryparam}&${__url_time_range}", button.group(1),
+                + "&${moves_filter:queryparam}&${moves_near:queryparam}&${moves_by:queryparam}&${__url_time_range}", button.group(1),
                 "Show all: the choices, the index and the time kept, the picked slices dropped");
         labels.add(button.group(3));
         assertFalse(button.find(), "no other buttons");
         assertEquals(List.of("Today", "Last 5 sessions", "Last 20 sessions", "Last 60 sessions", "Page's time range",
-                "Up 2%+", "Down 2%+", "Up 5%+", "Down 5%+", "Up", "Down", "Sector", "Industry", "Show all"), labels);
+                "Up 2%+", "Down 2%+", "Up 5%+", "Down 5%+", "Up", "Down", "Any", "Within 2% of high", "Within 5% of high",
+                "Within 2% of low", "Within 5% of low", "Sector", "Industry", "Show all"), labels);
         java.util.regex.Matcher style = java.util.regex.Pattern.compile("<div style=\"([^\"]*)\"").matcher(content);
         while (style.find()) {
             for (String declaration : style.group(1).split(";")) {
@@ -909,7 +990,7 @@ class MarketWatchDashboardTest {
                 }
             }
         }
-        for (String heading : List.of("Date range", "Move", "Group by", "Picked slices")) {
+        for (String heading : List.of("Date range", "Move", "52-week high / low", "Group by", "Picked slices")) {
             assertTrue(content.contains(">" + heading + "</div>"), heading + " heads its buttons");
         }
 
@@ -918,9 +999,18 @@ class MarketWatchDashboardTest {
         assertTrue(pie.path("description").asText().contains("buttons on its left"), "the description says how");
         assertFalse(pie.path("description").asText().contains("box at the top"), pie.path("description").asText());
         assertEquals("piechart", pie.path("type").asText());
-        assertEquals("Moves by ${moves_by:text}: stocks ${moves_filter:text} against the previous close, "
+        assertEquals("Moves by ${moves_by:text}: stocks ${moves_filter:text} against the previous close${near_words}, "
                 + "${moves_range:text}", pie.path("title").asText(),
-                "Moves by sector: stocks up 2% or more against the previous close, today");
+                "Moves by sector: stocks up 2% or more against the previous close and within 2% of the 52-week high, today");
+        Map<String, String> words = new LinkedHashMap<>();
+        for (String near : List.of("any", "hi2", "hi5", "lo2", "lo5")) {
+            words.put(near, String.valueOf(rows(boxes.get("near_words").path("query").asText()
+                    .replace("${moves_near}", near)).getFirst().values().iterator().next()));
+        }
+        assertEquals(Map.of("any", "", "hi2", " and within 2% of the 52-week high", "hi5",
+                " and within 5% of the 52-week high", "lo2", " and within 2% of the 52-week low", "lo5",
+                " and within 5% of the 52-week low"), words, "the title's words for the 52-week choice, none for Any");
+        assertTrue(boxes.get("near_words").path("skipUrlSync").asBoolean(), "words have no place in the link");
         assertTrue(pie.path("options").path("reduceOptions").path("values").asBoolean(), "a slice a row");
         assertEquals("[\"value\",\"percent\"]", pie.path("options").path("legend").path("values").toString());
     }

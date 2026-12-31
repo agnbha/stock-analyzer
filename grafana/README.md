@@ -727,7 +727,9 @@ each against its own previous session's close), split by the company's sector or
 classification, the industry being its last level, the one the sector comes from; a company whose page is not read yet
 is Unclassified), over the sessions the *Date range* buttons pick: today (the session under way, from the daemon's prices,
 until the evening batch counts the day from its bars; when the market is shut, the last session), the last 5, 20 or 60
-sessions, or those within the page's time range. Over several sessions a stock counts once for each session it moved
+sessions, or those within the page's time range. The *52-week high / low* buttons keep only the stocks whose
+price that session was within 2% or 5% of its 52-week high or low (the last 252 sessions; a stock with a split
+or bonus inside them is left out), or every stock (*Any*). Over several sessions a stock counts once for each session it moved
 so, so the slices are moves rather than stocks. The list beside it gives each slice's moves and share, largest first.
 Under the pie, the total: how many companies moved so (a company once, however many sessions it moved on), then the
 moves when there are more of them, every slice counted whatever slices are picked.
