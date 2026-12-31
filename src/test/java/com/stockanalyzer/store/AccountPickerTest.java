@@ -35,8 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class AccountPickerTest {
 
-    private static final List<String> PAGES = List.of("01-overview.json", "02-candles-and-calls.json",
-            "03-decision-reasons.json");
+    private static final List<String> PAGES = List.of("01-overview.json", "02-candles-and-calls.json");
     /** Tables and views whose rows belong to an account. */
     private static final Pattern ACCOUNT_DATA = Pattern.compile("\\b(trade|realized_lot|open_position|pnl_period|"
             + "account_balance|account_holding|v_daily_pnl|v_trade_markers|v_current_holdings|v_account_equity|"

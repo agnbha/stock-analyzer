@@ -1946,7 +1946,7 @@
           }
         ]
       },
-      "description": "Your fills in the selected sessions, newest first.\n\n- **Bet amount** — quantity × price, the rupee value of the fill.\n- **Reason** — the note recorded against the trade, or \"-\" if none was.\n- **Sentiment** and **Note** — what you recorded about the call when you took it, with `trades note --symbol S --side BUY --sentiment BULLISH --text \"...\"`. The same note is on every fill of the call, and the sentiment also counts as a reason on the Decision Reasons dashboard."
+      "description": "Your fills in the selected sessions, newest first.\n\n- **Bet amount** — quantity × price, the rupee value of the fill.\n- **Reason** — the note recorded against the trade, or \"-\" if none was.\n- **Sentiment** and **Note** — what you recorded about the call when you took it, with `trades note --symbol S --side BUY --sentiment BULLISH --text \"...\"`. The same note is on every fill of the call."
     },
     {
       "id": 11,

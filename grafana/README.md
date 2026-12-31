@@ -74,7 +74,7 @@ Notes on a chart are Grafana annotations. To write one:
    in the hover box to edit or delete it.
 
 The symbol tag is what makes a note show: it is drawn on every chart of that symbol - Candles and Calls, Stock
-Trend and CAN SLIM - wherever you wrote it, and on Account Overview and Decision Reasons (which have no symbol
+Trend and CAN SLIM - wherever you wrote it, and on Account Overview (which has no symbol
 picker) when it is tagged `BUY` or `SELL`. A note without the symbol tag is saved but not drawn, which keeps another
 symbol's notes off the candles; tags are matched exactly, so `reliance` will not show.
 
@@ -92,7 +92,7 @@ Grafana's own tags are never rewritten: a note tagged `UP` stays `UP` there and 
 
 **A note with no symbol tag** (one written before the symbol tag was needed) is not drawn, and cannot be edited from the
 chart. List them with `chartnotes list`, and give each a symbol with `chartnotes assign --id 3 --symbol RELIANCE`: it is
-then drawn on that symbol's charts, from the analyzer's copy, and on Account Overview and Decision Reasons whatever its
+then drawn on that symbol's charts, from the analyzer's copy, and on Account Overview whatever its
 tags. To keep a symbol's notes to some dashboards,
 `chartnotes draw --symbol RELIANCE --on candles,canslim` (the names are the dashboards' uids without `stockanalyzer-`);
 `--on all` draws them everywhere again. This governs only the notes given a symbol by hand: one tagged with its symbol
@@ -100,7 +100,7 @@ is drawn by Grafana itself, wherever its tag matches.
 
 To record *why* a call was made against the fills themselves, use `trades note` (see the main README). The call is
 drawn on the candle charts for you, as a light-blue (buy) or orange (sell) dashed marker with the sentiment and your
-note on hover; the same words appear on the **every call** table, and the sentiment is a reason on Decision Reasons.
+note on hover; the same words appear on the **every call** table.
 Those markers come from the journal, so the pencil and bin in their hover box do nothing: run `trades note` again to
 change one.
 
@@ -144,8 +144,7 @@ What each tab needs:
 |---|---|---|
 | Candles and Calls | sessions (weeks of them, for the weekly panel) | `DailyAnalysisMain backfill --from ... --to ...` |
 | Candles and Calls, markers | trades | `TradeJournalMain trades import` or `trades add` |
-| Account Overview | trades, and a balance for a true account value | `trades import`, `trades balance --cash ...` |
-| Decision Reasons | trades with reasons attached | `trades reasons --month ...` |
+| Account Overview | trades, why each was taken, and a balance for a true account value | `trades import`, `trades review`, `trades balance --cash ...` |
 | CAN SLIM | a scan | `CanSlimMain scan` (or the nightly `evening.sh`) |
 | Wedge Pop | the daily bars, then a scan of them | `CanSlimMain scan --market`, then `WedgePopMain scan` (or `evening.sh`) |
 | Setups | the scans: CAN SLIM's for the RS ratings, Wedge Pop's for the EMAs, Stage 2's | `CanSlimMain scan --market`, then `WedgePopMain scan` and `Stage2Main scan` (or `evening.sh`) |
@@ -184,11 +183,11 @@ trading day on Candles and Calls and months on the scans mean different things. 
 of buttons in each page: under the chart on Candles and Calls, Stock Trend, CAN SLIM, Wedge Pop, Setups and the
 Watchlist; at the end of the Quarterly results section on Company Details; and between the chart and the list on
 Announcements. Account
-Overview, Decision Reasons and Help are in no menu; Grafana's own dashboard list opens them.
+Overview and Help are in no menu; Grafana's own dashboard list opens them.
 
 ## The three tabs
 
-**Account** (top of Account Overview, Candles and Calls and Decision Reasons) — whose buys, sells, P&L, balance and
+**Account** (top of Account Overview and Candles and Calls) — whose buys, sells, P&L, balance and
 holdings to show, when there is more than one Groww account (see
 [ops/README.md](../ops/README.md#more-than-one-groww-account)). A page opens on the first account; tick more than one
 to add them together: the tiles sum each account at its own latest reading, the per-day charts add the accounts day
@@ -201,9 +200,29 @@ it reads (`instrument.name`); a stock it has not named yet shows the name NSE's 
 one that neither names shows its symbol alone.
 
 **Account Overview** — money in the account, total staked, gains and losses, and
-what it all cost. Four stat tiles across the top, then the account value over
-time, per-day gains/losses and bet amounts side by side, taxes and charges
-stacked, and finally every fill sorted by bet amount descending.
+what it all cost. Stat tiles across the top, then the account value over time,
+per-day gains/losses and bet amounts side by side, then:
+
+- **Realized gains and losses by month**: a bar chart of each month's gross and net P&L on the lots closed in it,
+  and beside it a table of each month's lots closed, won and lost, win rate, gross, charges, net and return.
+- **Bought and sold in the time range**: every order (its fills added up, at their average price), newest first,
+  with **Why** it was taken, worked out each evening by `trades review` (step 3b of `ops/bin/evening.sh`) from what
+  was known before the fill. A buy is read against the scans' last runs before it: **in CAN SLIM's or Wedge Pop's
+  buy range** (up to 5% over the pivot), a **pullback** (Wedge Pop's, or to a Stage 2 EMA: within 1% over it or
+  under), **near a pivot** (up to 5% under it), **Stage 2, near EMA 10** (within 3%), **extended** (further over) or
+  **no setup**; the best of them is the reason and the others follow in **Details**. A sell is read against the 10-,
+  20- and 50-day EMAs of the session before (**at** or **under EMA 10/20/50**: within 1% over it or under) and the
+  stop suggested for its session (**at the suggested stop**); else it was **your own stop** (under the cost) or
+  **profit taken** (over it). Intraday (MIS) orders are marked so. **vs level %** is the price against that pivot,
+  EMA, stop or cost; **Realized P&L** and **Return %** are a sell's gross on the lots it closed. CAN SLIM's runs go
+  back to late October and Wedge Pop's to early December, so an older buy reads only Stage 2 (whose runs go back a
+  year). The thresholds are `review.*` in application.properties.
+- **What the account holds now: add to it today?**: the shares held now at the price now, as on the Watchlist, with
+  **Yes** when the stock is at a buy point (in a buy range, a Wedge Pop pullback, or in Stage 2 back at its 10-day
+  EMA), **Wait** when one is near (up to 5% under a pivot, or within 3% over the 10-day EMA in Stage 2) and **No**
+  otherwise: under your cost (adding would average down), a sell signal, under the 50-day EMA, extended or no setup.
+- The **Trades** box at the top picks every trade, delivery (CNC) only or intraday (MIS) only, for the trades and the
+  months; taxes and charges stacked are last.
 
 The account value line is worth understanding before trusting it: *recorded
 cash* is whatever you last told the journal (`trades balance --cash`), *cumulative
@@ -463,12 +482,6 @@ SLIM* at the top of this page open the same symbol on those pages.
 It shows only what is stored: eight quarters, the latest ratios and the shareholding. Annual results, cash flows,
 the rest of the balance sheet (only debt to equity is taken from it) and screener.in's own peer table are on the
 company's page but are not read.
-
-**Decision Reasons** — how often each reason recurs, where it came from (typed by
-you, an event the detector found, an alert that fired, or the model), buy
-reasons versus sell reasons, and a table of whether each reason actually paid.
-`UNEXPLAINED` is a real category, not a gap: a fill with no note, event or alert
-behind it is worth counting.
 
 **Stock Trend** — one stock's daily candles with their 5-, 20- and 50-day averages, its trend, RSI and beta, supports
 and resistances, and where its price sits in its own range, beside how much of the market rose. Everything about the
@@ -981,8 +994,7 @@ row and sits beside or above the first panel. What it counts differs by page:
 
 | Page | Newest of |
 |---|---|
-| Account Overview | last fill imported, last balance recorded, last reasons worked out |
-| Decision Reasons | when the reasons were last worked out (each fill import) |
+| Account Overview | last fill imported, last balance recorded, last trades reviewed |
 | Stock Trend | the last CAN SLIM scan, which fetches the daily bars the stock's tiles and charts are drawn from each market evening; during the market day the newest candle is the previous session's |
 | Company Details | last company page read from screener.in (any company; this one's is its *Read on* date), last live candle, last session ingested, since the ratios are restated at the latest price |
 

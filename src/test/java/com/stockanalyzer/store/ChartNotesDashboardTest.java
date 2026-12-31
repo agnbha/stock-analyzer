@@ -139,7 +139,7 @@ class ChartNotesDashboardTest {
     }
 
     private static final List<String> SAVED_NOTES_DASHBOARDS = List.of("01-overview.json", "02-candles-and-calls.json",
-            "03-decision-reasons.json", "04-stock-trend.json", "06-canslim.json");
+            "04-stock-trend.json", "06-canslim.json");
 
     /** What the Saved notes layer of each dashboard draws, with {@code symbol} picked where there is a picker. */
     private Map<String, List<String>> drawn(String symbol) throws IOException {
@@ -156,7 +156,6 @@ class ChartNotesDashboardTest {
         Map<String, List<String>> expected = new LinkedHashMap<>();
         expected.put("01-overview.json", accountViews);
         expected.put("02-candles-and-calls.json", candles);
-        expected.put("03-decision-reasons.json", accountViews);
         expected.put("04-stock-trend.json", trend);
         expected.put("06-canslim.json", canslim);
         return expected;

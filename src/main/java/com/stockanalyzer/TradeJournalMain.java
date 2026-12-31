@@ -44,6 +44,8 @@ import java.util.stream.Collectors;
  *   trades import --csv FILE                  import a CSV or contract note
  *   trades add --symbol S --side BUY --qty N --price P --at TS [--product MIS] [--reason "..."]
  *   trades reasons [--month YYYY-MM]          attribute why each trade was taken
+ *   trades review                             why each fill was taken, against the scans' setups, the EMAs and the
+ *                                             stops before it, every account at once (Account Overview)
  *   trades note --symbol S --side BUY|SELL [--sentiment BULLISH] [--text "..."]
  *               [--date D] [--at HH:MM] [--order ID] [--clear]
  *                                             record what you thought when you took a call
@@ -103,6 +105,10 @@ public final class TradeJournalMain {
             }
             case "reasons" -> {
                 eachProfile(context, args, true, profile -> reasons(context, profile, args));
+                return;
+            }
+            case "review" -> {
+                review(context);
                 return;
             }
             case "note" -> {
@@ -246,7 +252,7 @@ public final class TradeJournalMain {
     /**
      * Records the sentiment and the thinking behind a call, against every fill of it. Notes live in the
      * journal, so they survive re-imports, show next to the fill on the Candles and Calls dashboard, and
-     * count as a reason on Decision Reasons ("did BULLISH calls pay?").
+     * count as a reason ({@code trades reasons}: "did BULLISH calls pay?").
      */
     private static void note(AppContext context, ProfileContext profile, Args args) {
         LocalDate date = args.date("date", LocalDate.now(context.clock().zone()));
@@ -494,6 +500,13 @@ public final class TradeJournalMain {
         List<TradeReasonRepository.TradeReason> reasons = profile.reasonAttributor().attribute(trades);
         profile.tradeReasonRepository().upsertAll(reasons);
         return reasons.size();
+    }
+
+    /** Why each fill was taken, every account's at once, stored for Account Overview. */
+    private static void review(AppContext context) {
+        com.stockanalyzer.review.TradeReviewService.Summary summary = context.tradeReviewService().review();
+        System.out.printf("Reviewed %d fills: why each was bought or sold%n", summary.reviewed());
+        summary.byCode().forEach((code, count) -> System.out.printf("  %-13s %5d%n", code, count));
     }
 
     private static void reasons(AppContext context, ProfileContext profile, Args args) {
