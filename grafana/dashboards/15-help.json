@@ -372,14 +372,14 @@
       "type": "text",
       "title": "Moves by sector or industry",
       "gridPos": {
-        "h": 9,
+        "h": 11,
         "w": 24,
         "x": 0,
         "y": 172
       },
       "options": {
         "mode": "markdown",
-        "content": "Where the market's moves were: every stock the two charts above count that moved as the Move buttons on its left pick, against its own previous session's close, split by sector or industry (the Group by buttons), over the sessions the Date range buttons pick. Today is the session under way, from the market-day daemon's reading of every stock's last price each minute, until the evening batch has read the day's bars, when the day is counted from those; when the market is shut, today is the last session. Over more than one session, a stock counts once for each session it moved so: a slice is a number of moves, not of stocks, and one session's moves are its stocks. The page's time range takes the sessions within the range at the top of the page (drag across a daily chart to pick one).\n\nA move of exactly 2% or 5% counts, so a stock that hit a 2% or 5% band does. A stock's sector and industry are the ones screener.in files the company under (the industry is the last level of that classification, the one its sector is taken from); a stock whose company page has not been read yet is Unclassified. The slices are largest first, and the list beside the pie gives each one's moves and share. Under the pie, the total: how many companies moved so, every slice added up whatever slices are picked; over more than one session a company counts once there, and the moves the slices add up to follow it.\n\nClick a slice to list only its stocks in the table on the right; click another to add it to the picked ones, and a picked one (marked ✔ in the list) to drop it. Show all, among the buttons on the left, lists every slice again. A click on a slice opens this page again, so the chart's other choices and the time range stay as they are. (Grafana cannot tell a Ctrl or Cmd click from a click, so there is no modifier: a Ctrl or Cmd click opens the same page in a new tab.)"
+        "content": "Where the market's moves were: every stock the two charts above count that moved as the Move buttons on its left pick, against its own previous session's close, split by sector or industry (the Group by buttons), over the sessions the Date range buttons pick. Today is the session under way, from the market-day daemon's reading of every stock's last price each minute, until the evening batch has read the day's bars, when the day is counted from those; when the market is shut, today is the last session. Over more than one session, a stock counts once for each session it moved so: a slice is a number of moves, not of stocks, and one session's moves are its stocks. The page's time range takes the sessions within the range at the top of the page (drag across a daily chart to pick one).\n\nThe 52-week high / low buttons keep only the stocks whose price, on the session of the move, was within 2% or 5% under its 52-week high (the highest high of the last 252 sessions, that one included) or over its 52-week low (the lowest low), so Up 2%+ with Within 2% of high is the stocks rising into new highs; Any keeps every stock. For the session under way the 52 weeks run to the last bar and take in the price now. The bars are not adjusted for splits and bonuses, so a stock with one inside the 52 weeks is left out of all four.\n\nA move of exactly 2% or 5% counts, so a stock that hit a 2% or 5% band does. A stock's sector and industry are the ones screener.in files the company under (the industry is the last level of that classification, the one its sector is taken from); a stock whose company page has not been read yet is Unclassified. The slices are largest first, and the list beside the pie gives each one's moves and share. Under the pie, the total: how many companies moved so, every slice added up whatever slices are picked; over more than one session a company counts once there, and the moves the slices add up to follow it.\n\nClick a slice to list only its stocks in the table on the right; click another to add it to the picked ones, and a picked one (marked ✔ in the list) to drop it. Show all, among the buttons on the left, lists every slice again. A click on a slice opens this page again, so the chart's other choices and the time range stay as they are. (Grafana cannot tell a Ctrl or Cmd click from a click, so there is no modifier: a Ctrl or Cmd click opens the same page in a new tab.)"
       }
     },
     {
@@ -391,7 +391,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 181
+        "y": 183
       },
       "panels": []
     },
@@ -403,7 +403,7 @@
         "h": 11,
         "w": 24,
         "x": 0,
-        "y": 182
+        "y": 184
       },
       "options": {
         "mode": "markdown",
@@ -419,7 +419,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 193
+        "y": 195
       },
       "panels": []
     },
@@ -431,7 +431,7 @@
         "h": 9,
         "w": 24,
         "x": 0,
-        "y": 194
+        "y": 196
       },
       "options": {
         "mode": "markdown",
@@ -446,7 +446,7 @@
         "h": 17,
         "w": 24,
         "x": 0,
-        "y": 203
+        "y": 205
       },
       "options": {
         "mode": "markdown",
@@ -461,7 +461,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 220
+        "y": 222
       },
       "options": {
         "mode": "markdown",
@@ -477,7 +477,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 228
+        "y": 230
       },
       "panels": []
     },
@@ -489,7 +489,7 @@
         "h": 23,
         "w": 24,
         "x": 0,
-        "y": 229
+        "y": 231
       },
       "options": {
         "mode": "markdown",
@@ -504,7 +504,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 252
+        "y": 254
       },
       "options": {
         "mode": "markdown",
@@ -520,7 +520,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 260
+        "y": 262
       },
       "panels": []
     },
@@ -532,7 +532,7 @@
         "h": 14,
         "w": 24,
         "x": 0,
-        "y": 261
+        "y": 263
       },
       "options": {
         "mode": "markdown",
@@ -547,7 +547,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 275
+        "y": 277
       },
       "options": {
         "mode": "markdown",

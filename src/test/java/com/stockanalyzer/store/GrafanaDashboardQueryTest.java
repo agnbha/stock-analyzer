@@ -88,6 +88,7 @@ class GrafanaDashboardQueryTest {
                         // Market Watch's moves by industry: several sessions, the 2% rises.
                         .replace("${moves_range}", "5")
                         .replace("${moves_filter}", "up2")
+                        .replace("${moves_near}", "hi5")
                         .replace("${moves_by}", "industry")
                         .replace("${moves_pick:sqlstring}", "'Chemicals|Textiles'")
                         // Liquidity and Float: the amount and the share picked.
