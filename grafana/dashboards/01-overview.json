@@ -1,7 +1,7 @@
 {
   "uid": "stockanalyzer-overview",
   "title": "Account Overview",
-  "description": "Money in the account, what was staked, what came back, and what it cost.",
+  "description": "Money in the account, what was staked, what came back and what it cost; every order with why it was bought or sold, the holdings with whether to add to each today, and the gains and losses taken month by month.",
   "tags": [
     "stock-analyzer",
     "money"
@@ -120,6 +120,39 @@
           "value": ""
         },
         "description": "Whose buys, sells and account figures to show: one Groww account per profile. The stock data is the same whichever is picked. The page opens on the first account; tick more than one to add them together."
+      },
+      {
+        "name": "product",
+        "label": "Trades",
+        "type": "custom",
+        "query": "all : ALL, delivery (CNC) : CNC, intraday (MIS) : MIS",
+        "options": [
+          {
+            "text": "all",
+            "value": "ALL",
+            "selected": true
+          },
+          {
+            "text": "delivery (CNC)",
+            "value": "CNC",
+            "selected": false
+          },
+          {
+            "text": "intraday (MIS)",
+            "value": "MIS",
+            "selected": false
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": "all",
+          "value": "ALL"
+        },
+        "includeAll": false,
+        "multi": false,
+        "hide": 0,
+        "skipUrlSync": false,
+        "description": "Which trades the trades table and the realized P&L by month count: every one, delivery (CNC) only, or intraday (MIS) only."
       }
     ]
   },
@@ -355,6 +388,61 @@
         "overrides": []
       },
       "description": "Quantity × price summed over every recorded fill, buys and sells alike.\n\n- **Bet amount** — the rupee value that changed hands on a fill. Turnover, not money at risk: buying and later selling the same share counts twice."
+    },
+    {
+      "id": 90,
+      "type": "stat",
+      "title": "",
+      "description": "The newest of: the last fill imported, the last account balance recorded, and the last time the reasons for the trades were worked out (each evening, after the fills are imported). The daemon pulls fills every few minutes while the market is open and the evening batch reads the balance, so this is how old the figures on this page can be.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 1
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "wideLayout": true,
+        "text": {
+          "valueSize": 14,
+          "titleSize": 14
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeFromNow",
+          "displayName": "Last data refresh"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "SELECT MAX(t) * 1000 AS \"Last data refresh\" FROM (\n  SELECT MAX(imported_at) AS t FROM trade\n  UNION ALL SELECT MAX(recorded_at) FROM account_balance\n  UNION ALL SELECT MAX(computed_at) FROM trade_review)",
+          "queryText": "SELECT MAX(t) * 1000 AS \"Last data refresh\" FROM (\n  SELECT MAX(imported_at) AS t FROM trade\n  UNION ALL SELECT MAX(recorded_at) FROM account_balance\n  UNION ALL SELECT MAX(computed_at) FROM trade_review)",
+          "timeColumns": []
+        }
+      ],
+      "transparent": true
     },
     {
       "id": 12,
@@ -646,6 +734,1055 @@
       "description": "How much was put to work each session, and across how many fills.\n\n- **Bet amount** — quantity × price summed over the day's fills. Turnover, not money at risk.\n- **Trades** — number of fills that session."
     },
     {
+      "id": 26,
+      "title": "Realized gains and losses by month",
+      "type": "barchart",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "SELECT strftime('%Y-%m', l.closed_ts, 'unixepoch', '+5 hours', '+30 minutes') AS \"Month\",\n       ROUND(SUM(l.gross_pnl), 2) AS \"Gross P&L\",\n       ROUND(SUM(l.net_pnl), 2)   AS \"Net P&L\"\nFROM realized_lot l\nWHERE l.profile IN (${profile:sqlstring})\n  AND ('${product}' = 'ALL' OR l.product = '${product}')\n  AND l.closed_ts BETWEEN $__from/1000 AND $__to/1000\nGROUP BY 1\nORDER BY 1",
+          "queryText": "SELECT strftime('%Y-%m', l.closed_ts, 'unixepoch', '+5 hours', '+30 minutes') AS \"Month\",\n       ROUND(SUM(l.gross_pnl), 2) AS \"Gross P&L\",\n       ROUND(SUM(l.net_pnl), 2)   AS \"Net P&L\"\nFROM realized_lot l\nWHERE l.profile IN (${profile:sqlstring})\n  AND ('${product}' = 'ALL' OR l.product = '${product}')\n  AND l.closed_ts BETWEEN $__from/1000 AND $__to/1000\nGROUP BY 1\nORDER BY 1",
+          "timeColumns": []
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "orientation": "auto",
+        "xTickLabelRotation": 0,
+        "stacking": "none",
+        "showValue": "auto",
+        "xField": "Month"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 2,
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "description": "The gains and losses taken each month, on the lots closed in it (the month of the sell, in IST), within the page's time range and the **Trades** choice.\n\n- **Gross P&L** - from the prices alone.\n- **Net P&L** - after the charges."
+    },
+    {
+      "id": 27,
+      "type": "table",
+      "title": "By month",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "SELECT strftime('%Y-%m', l.closed_ts, 'unixepoch', '+5 hours', '+30 minutes') AS \"Month\",\n       COUNT(*)                                   AS \"Lots closed\",\n       SUM(l.gross_pnl > 0)                       AS \"Won\",\n       SUM(l.gross_pnl < 0)                       AS \"Lost\",\n       ROUND(SUM(l.gross_pnl > 0) * 100.0 / COUNT(*), 1) AS \"Win rate %\",\n       ROUND(SUM(l.gross_pnl), 2)                 AS \"Gross P&L\",\n       ROUND(SUM(l.charges_allocated), 2)         AS \"Charges\",\n       ROUND(SUM(l.net_pnl), 2)                   AS \"Net P&L\",\n       ROUND(SUM(l.gross_pnl) * 100.0 / NULLIF(SUM(l.quantity * l.buy_price), 0), 2) AS \"Return %\"\nFROM realized_lot l\nWHERE l.profile IN (${profile:sqlstring})\n  AND ('${product}' = 'ALL' OR l.product = '${product}')\n  AND l.closed_ts BETWEEN $__from/1000 AND $__to/1000\nGROUP BY 1\nORDER BY 1 DESC",
+          "queryText": "SELECT strftime('%Y-%m', l.closed_ts, 'unixepoch', '+5 hours', '+30 minutes') AS \"Month\",\n       COUNT(*)                                   AS \"Lots closed\",\n       SUM(l.gross_pnl > 0)                       AS \"Won\",\n       SUM(l.gross_pnl < 0)                       AS \"Lost\",\n       ROUND(SUM(l.gross_pnl > 0) * 100.0 / COUNT(*), 1) AS \"Win rate %\",\n       ROUND(SUM(l.gross_pnl), 2)                 AS \"Gross P&L\",\n       ROUND(SUM(l.charges_allocated), 2)         AS \"Charges\",\n       ROUND(SUM(l.net_pnl), 2)                   AS \"Net P&L\",\n       ROUND(SUM(l.gross_pnl) * 100.0 / NULLIF(SUM(l.quantity * l.buy_price), 0), 2) AS \"Return %\"\nFROM realized_lot l\nWHERE l.profile IN (${profile:sqlstring})\n  AND ('${product}' = 'ALL' OR l.product = '${product}')\n  AND l.closed_ts BETWEEN $__from/1000 AND $__to/1000\nGROUP BY 1\nORDER BY 1 DESC",
+          "timeColumns": []
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 21,
+        "w": 12,
+        "h": 8
+      },
+      "description": "Each month's closed lots, newest first: how many, how many won and lost (by the gross), the gross gain or loss, the charges, the net, and the return on what the lots cost.",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": true,
+          "reducer": [
+            "sum"
+          ],
+          "fields": [
+            "Lots closed",
+            "Won",
+            "Lost",
+            "Gross P&L",
+            "Charges",
+            "Net P&L"
+          ],
+          "countRows": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Gross P&L"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Charges"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Net P&L"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Return %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Win rate %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 24,
+      "title": "Bought and sold in the time range, an order a row, newest first: why each was",
+      "type": "table",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 24,
+        "h": 14
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "WITH fills AS (\n  -- The fills in the time range, each with its order (or itself, with none).\n  SELECT t.id, t.profile, t.side, t.product, t.quantity, t.price, t.executed_ts, t.session_date, i.symbol,\n         COALESCE(NULLIF(t.order_id, ''), t.broker_trade_id) AS order_key\n  FROM trade t\n  JOIN instrument i ON i.id = t.instrument_id\n  WHERE t.profile IN (${profile:sqlstring})\n    AND ('${product}' = 'ALL' OR t.product = '${product}')\n    AND t.executed_ts BETWEEN $__from/1000 AND $__to/1000\n),\norders AS (\n  -- An order a row: its fills added up, at their average price; the first fill carries the order's reason.\n  SELECT profile, order_key, symbol, side, product, MIN(session_date) AS day, MIN(executed_ts) AS at,\n         SUM(quantity) AS qty, SUM(quantity * price) / SUM(quantity) AS price, SUM(quantity * price) AS amount,\n         COUNT(*) AS fills, MIN(id) AS first_id\n  FROM fills\n  GROUP BY profile, order_key, symbol, side, product\n),\nsold AS (\n  -- What each sell order realized: the lots it closed, gross, and against what they cost.\n  SELECT f.profile, f.order_key, SUM(l.gross_pnl) AS gross, SUM(l.quantity * l.buy_price) AS basis\n  FROM fills f\n  JOIN realized_lot l ON l.sell_trade_id = f.id\n  WHERE f.side = 'SELL'\n  GROUP BY f.profile, f.order_key\n)\nSELECT o.day                                  AS \"Date\",\n       strftime('%H:%M', o.at, 'unixepoch', '+5 hours', '+30 minutes') AS \"Time\",\n       o.symbol                               AS \"Symbol\",\n       o.side                                 AS \"Side\",\n       o.qty                                  AS \"Qty\",\n       o.price                                AS \"Price\",\n       o.amount                               AS \"Amount\",\n       r.reason                               AS \"Why\",\n       r.vs_level_pct                         AS \"vs level %\",\n       ROUND(s.gross, 2)                      AS \"Realized P&L\",\n       ROUND(s.gross * 100.0 / NULLIF(s.basis, 0), 2) AS \"Return %\",\n       r.detail                               AS \"Details\",\n       o.fills                                AS \"Fills\",\n       o.product                              AS \"Product\",\n       o.profile                              AS \"Account\"\nFROM orders o\nLEFT JOIN trade_review r ON r.trade_id = o.first_id\nLEFT JOIN sold s ON s.profile = o.profile AND s.order_key = o.order_key\nORDER BY o.at DESC\nLIMIT 1000",
+          "queryText": "WITH fills AS (\n  -- The fills in the time range, each with its order (or itself, with none).\n  SELECT t.id, t.profile, t.side, t.product, t.quantity, t.price, t.executed_ts, t.session_date, i.symbol,\n         COALESCE(NULLIF(t.order_id, ''), t.broker_trade_id) AS order_key\n  FROM trade t\n  JOIN instrument i ON i.id = t.instrument_id\n  WHERE t.profile IN (${profile:sqlstring})\n    AND ('${product}' = 'ALL' OR t.product = '${product}')\n    AND t.executed_ts BETWEEN $__from/1000 AND $__to/1000\n),\norders AS (\n  -- An order a row: its fills added up, at their average price; the first fill carries the order's reason.\n  SELECT profile, order_key, symbol, side, product, MIN(session_date) AS day, MIN(executed_ts) AS at,\n         SUM(quantity) AS qty, SUM(quantity * price) / SUM(quantity) AS price, SUM(quantity * price) AS amount,\n         COUNT(*) AS fills, MIN(id) AS first_id\n  FROM fills\n  GROUP BY profile, order_key, symbol, side, product\n),\nsold AS (\n  -- What each sell order realized: the lots it closed, gross, and against what they cost.\n  SELECT f.profile, f.order_key, SUM(l.gross_pnl) AS gross, SUM(l.quantity * l.buy_price) AS basis\n  FROM fills f\n  JOIN realized_lot l ON l.sell_trade_id = f.id\n  WHERE f.side = 'SELL'\n  GROUP BY f.profile, f.order_key\n)\nSELECT o.day                                  AS \"Date\",\n       strftime('%H:%M', o.at, 'unixepoch', '+5 hours', '+30 minutes') AS \"Time\",\n       o.symbol                               AS \"Symbol\",\n       o.side                                 AS \"Side\",\n       o.qty                                  AS \"Qty\",\n       o.price                                AS \"Price\",\n       o.amount                               AS \"Amount\",\n       r.reason                               AS \"Why\",\n       r.vs_level_pct                         AS \"vs level %\",\n       ROUND(s.gross, 2)                      AS \"Realized P&L\",\n       ROUND(s.gross * 100.0 / NULLIF(s.basis, 0), 2) AS \"Return %\",\n       r.detail                               AS \"Details\",\n       o.fills                                AS \"Fills\",\n       o.product                              AS \"Product\",\n       o.profile                              AS \"Account\"\nFROM orders o\nLEFT JOIN trade_review r ON r.trade_id = o.first_id\nLEFT JOIN sold s ON s.profile = o.profile AND s.order_key = o.order_key\nORDER BY o.at DESC\nLIMIT 1000",
+          "timeColumns": []
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": true,
+          "reducer": [
+            "sum"
+          ],
+          "fields": [
+            "Amount",
+            "Realized P&L"
+          ],
+          "countRows": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Date"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Symbol"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open ${__value.raw} on Setups",
+                    "url": "/d/stockanalyzer-setups/setups?orgId=1&var-symbol=${__value.raw}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Symbol"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Side"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 60
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "BUY": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "SELL": {
+                        "color": "red",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Qty"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Price"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Amount"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Why"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^In .*buy range",
+                      "result": {
+                        "color": "green",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "[Pp]ullback",
+                      "result": {
+                        "color": "green",
+                        "index": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^Near .*pivot",
+                      "result": {
+                        "color": "blue",
+                        "index": 2
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "near EMA 10",
+                      "result": {
+                        "color": "blue",
+                        "index": 3
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^Extended|extended",
+                      "result": {
+                        "color": "orange",
+                        "index": 4
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^No setup",
+                      "result": {
+                        "color": "red",
+                        "index": 5
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^(At|Under) EMA",
+                      "result": {
+                        "color": "purple",
+                        "index": 6
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^At the suggested stop",
+                      "result": {
+                        "color": "yellow",
+                        "index": 7
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^Own stop",
+                      "result": {
+                        "color": "red",
+                        "index": 8
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^Profit taken",
+                      "result": {
+                        "color": "green",
+                        "index": 9
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^No EMA or stop",
+                      "result": {
+                        "color": "text",
+                        "index": 10
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^Intraday",
+                      "result": {
+                        "color": "text",
+                        "index": 11
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 190
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "vs level %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Realized P&L"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Return %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Details"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 520
+              },
+              {
+                "id": "custom.inspect",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Fills"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 50
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Product"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          }
+        ]
+      },
+      "description": "Every order in the page's time range (its fills added up, at their average price), newest first.\n\n**Why** a buy: against the scans' last runs before it. **In a buy range** (up to 5% over CAN SLIM's or Wedge Pop's pivot), a **pullback** (Wedge Pop's, or to a Stage 2 EMA: within 1% over it or under), **near a pivot** (up to 5% under), **near EMA 10** (Stage 2, within 3%), **extended** (further over) or **no setup**.\n\n**Why** a sell: **at or under EMA 10/20/50** of the session before (within 1% over it, or under), **at the suggested stop**, else an **own stop** (under the cost) or **profit taken**.\n\n**vs level %**: the price against that pivot, EMA, stop or cost. **Realized P&L** and **Return %**: gross, on the lots a sell closed. **Details**: the facts. Click a symbol to chart it on Setups."
+    },
+    {
+      "id": 25,
+      "title": "What the account holds now: add to it today?",
+      "type": "table",
+      "description": "The shares held now (the last balance reading and the fills since), at the price now, as on the Watchlist.\n\n**Add more today?** **Yes** when the stock is at a buy point now: in CAN SLIM's or Wedge Pop's buy range (up to 5% over the pivot), a Wedge Pop pullback, or in Stage 2 back within 1% of its 10-day EMA or under it (above the 50-day). **Wait** when one is near: up to 5% under a pivot (add on the breakout), or in Stage 2 within 3% over the 10-day EMA (add on a pullback). **No** otherwise: under your cost (adding would average down), a sell signal, under the 50-day EMA, extended past a pivot or the 10-day EMA, or no setup. The scans' readings and EMAs are the last evening's; the price is now's. Click a symbol to chart it on Setups.",
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "stock-analyzer-sqlite"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 43,
+        "w": 24,
+        "h": 10
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": true,
+          "reducer": [
+            "sum"
+          ],
+          "fields": [
+            "Value",
+            "Unrealised"
+          ],
+          "countRows": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Symbol"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open ${__value.raw} on Setups",
+                    "url": "/d/stockanalyzer-setups/setups?orgId=1&var-symbol=${__value.raw}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Symbol"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Qty"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 60
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Avg cost"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Price"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "gradient"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Unrealised"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Unrealised %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 0
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Add more today?"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Yes": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "Wait": {
+                        "color": "blue",
+                        "index": 1
+                      },
+                      "No": {
+                        "color": "red",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Why"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 380
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "stock-analyzer-sqlite"
+          },
+          "refId": "A",
+          "queryType": "table",
+          "rawQueryText": "WITH held AS (\n  SELECT h.profile, h.symbol, h.quantity, h.average_cost,\n         (SELECT MIN(j.id) FROM instrument j WHERE j.symbol = h.symbol AND j.segment = 'CASH') AS instrument_id\n  FROM v_held_now h\n  WHERE h.profile IN (${profile:sqlstring})\n),\npriced AS (\n  SELECT k.*, b.session_date AS bar_day, b.close AS bar_close,\n         (SELECT p.close FROM daily_bar p WHERE p.instrument_id = k.instrument_id AND p.session_date < b.session_date\n          ORDER BY p.session_date DESC LIMIT 1) AS bar_previous,\n         lp.session_date AS live_day, lp.price AS live_price, lp.previous_close AS live_previous\n  FROM held k\n  LEFT JOIN daily_bar b ON b.instrument_id = k.instrument_id\n   AND b.session_date = (SELECT MAX(d.session_date) FROM daily_bar d WHERE d.instrument_id = k.instrument_id)\n  LEFT JOIN live_price lp ON lp.symbol = k.symbol\n   AND lp.exchange = (SELECT x.exchange FROM live_price x WHERE x.symbol = k.symbol\n                      ORDER BY x.ts_epoch DESC, x.exchange DESC LIMIT 1)\n),\nnow AS (\n  SELECT p.*,\n         CASE WHEN p.live_day IS NOT NULL AND (p.bar_day IS NULL OR p.live_day > p.bar_day)\n              THEN p.live_price ELSE p.bar_close END AS price,\n         CASE WHEN p.live_day IS NOT NULL AND (p.bar_day IS NULL OR p.live_day > p.bar_day)\n              THEN p.live_previous ELSE p.bar_previous END AS previous\n  FROM priced p\n),read AS (\n  -- Each holding with the scans' last readings and its EMAs of the last evening, against the price now.\n  SELECT n.profile, n.symbol, n.quantity, n.average_cost, n.price,\n         cs.signal AS cs_signal, (n.price / COALESCE(cs.pivot, cs.cleared_pivot) - 1) * 100 AS vs_cs,\n         wp.signal AS wp_signal, (n.price / wp.pivot - 1) * 100 AS vs_wp,\n         s2.signal AS s2_signal, e.ema10, e.ema20, e.ema50,\n         (n.price / n.average_cost - 1) * 100 AS gain\n  FROM now n\n  LEFT JOIN v_canslim_latest cs ON cs.instrument_id = n.instrument_id\n  LEFT JOIN v_wedge_pop_latest wp ON wp.instrument_id = n.instrument_id\n  LEFT JOIN v_stage2_latest s2 ON s2.instrument_id = n.instrument_id\n  LEFT JOIN stock_ema e ON e.instrument_id = n.instrument_id\n),\ncall AS (\n  SELECT r.*,\n         CASE\n           WHEN r.price < r.average_cost THEN 'No'\n           WHEN r.cs_signal LIKE 'SELL%' OR r.wp_signal LIKE 'SELL%' THEN 'No'\n           WHEN r.ema50 IS NOT NULL AND r.price < r.ema50 THEN 'No'\n           WHEN r.vs_cs BETWEEN 0 AND 5 OR r.vs_wp BETWEEN 0 AND 5 THEN 'Yes'\n           WHEN r.wp_signal = 'PULLBACK' THEN 'Yes'\n           WHEN r.s2_signal IS NOT NULL AND r.price <= r.ema10 * 1.01 THEN 'Yes'\n           WHEN r.vs_cs BETWEEN -5 AND 0 OR r.vs_wp BETWEEN -5 AND 0 THEN 'Wait'\n           WHEN r.s2_signal IS NOT NULL AND r.price <= r.ema10 * 1.03 THEN 'Wait'\n           ELSE 'No'\n         END AS answer,\n         CASE\n           WHEN r.price < r.average_cost THEN\n             printf('Under your cost by %.1f%%: adding would average down', -r.gain)\n           WHEN r.cs_signal LIKE 'SELL%' THEN 'CAN SLIM reads a sell'\n           WHEN r.wp_signal LIKE 'SELL%' THEN 'Wedge Pop reads a sell'\n           WHEN r.ema50 IS NOT NULL AND r.price < r.ema50 THEN\n             printf('Under the 50-day EMA by %.1f%%', (1 - r.price / r.ema50) * 100)\n           WHEN r.vs_cs BETWEEN 0 AND 5 THEN printf('In CAN SLIM''s buy range: %.1f%% over its pivot', r.vs_cs)\n           WHEN r.vs_wp BETWEEN 0 AND 5 THEN printf('In Wedge Pop''s buy range: %.1f%% over its pivot', r.vs_wp)\n           WHEN r.wp_signal = 'PULLBACK' THEN 'A Wedge Pop pullback'\n           WHEN r.s2_signal IS NOT NULL AND r.price <= r.ema10 * 1.01 THEN\n             'In Stage 2, pulled back to EMA ' || CASE WHEN r.price <= r.ema50 * 1.01 THEN '50'\n                                                       WHEN r.price <= r.ema20 * 1.01 THEN '20' ELSE '10' END\n           WHEN r.vs_cs BETWEEN -5 AND 0 THEN\n             printf('%.1f%% under CAN SLIM''s pivot: add on the breakout', -r.vs_cs)\n           WHEN r.vs_wp BETWEEN -5 AND 0 THEN\n             printf('%.1f%% under Wedge Pop''s pivot: add on the breakout', -r.vs_wp)\n           WHEN r.s2_signal IS NOT NULL AND r.price <= r.ema10 * 1.03 THEN\n             printf('In Stage 2, %.1f%% over EMA 10: add on a pullback to it', (r.price / r.ema10 - 1) * 100)\n           WHEN r.vs_cs > 5 THEN printf('Extended: %.1f%% past CAN SLIM''s pivot', r.vs_cs)\n           WHEN r.vs_wp > 5 THEN printf('Extended: %.1f%% past Wedge Pop''s pivot', r.vs_wp)\n           WHEN r.s2_signal IS NOT NULL THEN\n             printf('In Stage 2 but extended: %.1f%% over EMA 10', (r.price / r.ema10 - 1) * 100)\n           WHEN r.ema10 IS NOT NULL THEN\n             printf('No setup today (%.1f%% vs EMA 10)', (r.price / r.ema10 - 1) * 100)\n           ELSE 'No setup today'\n         END AS why\n  FROM read r\n)\nSELECT symbol                                AS \"Symbol\",\n       quantity                              AS \"Qty\",\n       average_cost                          AS \"Avg cost\",\n       price                                 AS \"Price\",\n       quantity * price                      AS \"Value\",\n       ROUND(quantity * (price - average_cost), 2) AS \"Unrealised\",\n       ROUND(gain, 2)                        AS \"Unrealised %\",\n       answer                                AS \"Add more today?\",\n       why                                   AS \"Why\",\n       profile                               AS \"Account\"\nFROM call\nORDER BY answer = 'Yes' DESC, answer = 'Wait' DESC, quantity * price DESC",
+          "queryText": "WITH held AS (\n  SELECT h.profile, h.symbol, h.quantity, h.average_cost,\n         (SELECT MIN(j.id) FROM instrument j WHERE j.symbol = h.symbol AND j.segment = 'CASH') AS instrument_id\n  FROM v_held_now h\n  WHERE h.profile IN (${profile:sqlstring})\n),\npriced AS (\n  SELECT k.*, b.session_date AS bar_day, b.close AS bar_close,\n         (SELECT p.close FROM daily_bar p WHERE p.instrument_id = k.instrument_id AND p.session_date < b.session_date\n          ORDER BY p.session_date DESC LIMIT 1) AS bar_previous,\n         lp.session_date AS live_day, lp.price AS live_price, lp.previous_close AS live_previous\n  FROM held k\n  LEFT JOIN daily_bar b ON b.instrument_id = k.instrument_id\n   AND b.session_date = (SELECT MAX(d.session_date) FROM daily_bar d WHERE d.instrument_id = k.instrument_id)\n  LEFT JOIN live_price lp ON lp.symbol = k.symbol\n   AND lp.exchange = (SELECT x.exchange FROM live_price x WHERE x.symbol = k.symbol\n                      ORDER BY x.ts_epoch DESC, x.exchange DESC LIMIT 1)\n),\nnow AS (\n  SELECT p.*,\n         CASE WHEN p.live_day IS NOT NULL AND (p.bar_day IS NULL OR p.live_day > p.bar_day)\n              THEN p.live_price ELSE p.bar_close END AS price,\n         CASE WHEN p.live_day IS NOT NULL AND (p.bar_day IS NULL OR p.live_day > p.bar_day)\n              THEN p.live_previous ELSE p.bar_previous END AS previous\n  FROM priced p\n),read AS (\n  -- Each holding with the scans' last readings and its EMAs of the last evening, against the price now.\n  SELECT n.profile, n.symbol, n.quantity, n.average_cost, n.price,\n         cs.signal AS cs_signal, (n.price / COALESCE(cs.pivot, cs.cleared_pivot) - 1) * 100 AS vs_cs,\n         wp.signal AS wp_signal, (n.price / wp.pivot - 1) * 100 AS vs_wp,\n         s2.signal AS s2_signal, e.ema10, e.ema20, e.ema50,\n         (n.price / n.average_cost - 1) * 100 AS gain\n  FROM now n\n  LEFT JOIN v_canslim_latest cs ON cs.instrument_id = n.instrument_id\n  LEFT JOIN v_wedge_pop_latest wp ON wp.instrument_id = n.instrument_id\n  LEFT JOIN v_stage2_latest s2 ON s2.instrument_id = n.instrument_id\n  LEFT JOIN stock_ema e ON e.instrument_id = n.instrument_id\n),\ncall AS (\n  SELECT r.*,\n         CASE\n           WHEN r.price < r.average_cost THEN 'No'\n           WHEN r.cs_signal LIKE 'SELL%' OR r.wp_signal LIKE 'SELL%' THEN 'No'\n           WHEN r.ema50 IS NOT NULL AND r.price < r.ema50 THEN 'No'\n           WHEN r.vs_cs BETWEEN 0 AND 5 OR r.vs_wp BETWEEN 0 AND 5 THEN 'Yes'\n           WHEN r.wp_signal = 'PULLBACK' THEN 'Yes'\n           WHEN r.s2_signal IS NOT NULL AND r.price <= r.ema10 * 1.01 THEN 'Yes'\n           WHEN r.vs_cs BETWEEN -5 AND 0 OR r.vs_wp BETWEEN -5 AND 0 THEN 'Wait'\n           WHEN r.s2_signal IS NOT NULL AND r.price <= r.ema10 * 1.03 THEN 'Wait'\n           ELSE 'No'\n         END AS answer,\n         CASE\n           WHEN r.price < r.average_cost THEN\n             printf('Under your cost by %.1f%%: adding would average down', -r.gain)\n           WHEN r.cs_signal LIKE 'SELL%' THEN 'CAN SLIM reads a sell'\n           WHEN r.wp_signal LIKE 'SELL%' THEN 'Wedge Pop reads a sell'\n           WHEN r.ema50 IS NOT NULL AND r.price < r.ema50 THEN\n             printf('Under the 50-day EMA by %.1f%%', (1 - r.price / r.ema50) * 100)\n           WHEN r.vs_cs BETWEEN 0 AND 5 THEN printf('In CAN SLIM''s buy range: %.1f%% over its pivot', r.vs_cs)\n           WHEN r.vs_wp BETWEEN 0 AND 5 THEN printf('In Wedge Pop''s buy range: %.1f%% over its pivot', r.vs_wp)\n           WHEN r.wp_signal = 'PULLBACK' THEN 'A Wedge Pop pullback'\n           WHEN r.s2_signal IS NOT NULL AND r.price <= r.ema10 * 1.01 THEN\n             'In Stage 2, pulled back to EMA ' || CASE WHEN r.price <= r.ema50 * 1.01 THEN '50'\n                                                       WHEN r.price <= r.ema20 * 1.01 THEN '20' ELSE '10' END\n           WHEN r.vs_cs BETWEEN -5 AND 0 THEN\n             printf('%.1f%% under CAN SLIM''s pivot: add on the breakout', -r.vs_cs)\n           WHEN r.vs_wp BETWEEN -5 AND 0 THEN\n             printf('%.1f%% under Wedge Pop''s pivot: add on the breakout', -r.vs_wp)\n           WHEN r.s2_signal IS NOT NULL AND r.price <= r.ema10 * 1.03 THEN\n             printf('In Stage 2, %.1f%% over EMA 10: add on a pullback to it', (r.price / r.ema10 - 1) * 100)\n           WHEN r.vs_cs > 5 THEN printf('Extended: %.1f%% past CAN SLIM''s pivot', r.vs_cs)\n           WHEN r.vs_wp > 5 THEN printf('Extended: %.1f%% past Wedge Pop''s pivot', r.vs_wp)\n           WHEN r.s2_signal IS NOT NULL THEN\n             printf('In Stage 2 but extended: %.1f%% over EMA 10', (r.price / r.ema10 - 1) * 100)\n           WHEN r.ema10 IS NOT NULL THEN\n             printf('No setup today (%.1f%% vs EMA 10)', (r.price / r.ema10 - 1) * 100)\n           ELSE 'No setup today'\n         END AS why\n  FROM read r\n)\nSELECT symbol                                AS \"Symbol\",\n       quantity                              AS \"Qty\",\n       average_cost                          AS \"Avg cost\",\n       price                                 AS \"Price\",\n       quantity * price                      AS \"Value\",\n       ROUND(quantity * (price - average_cost), 2) AS \"Unrealised\",\n       ROUND(gain, 2)                        AS \"Unrealised %\",\n       answer                                AS \"Add more today?\",\n       why                                   AS \"Why\",\n       profile                               AS \"Account\"\nFROM call\nORDER BY answer = 'Yes' DESC, answer = 'Wait' DESC, quantity * price DESC",
+          "timeColumns": []
+        }
+      ]
+    },
+    {
       "id": 23,
       "title": "Taxes and charges over time",
       "type": "timeseries",
@@ -655,7 +1792,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 21,
+        "y": 53,
         "w": 24,
         "h": 7
       },
@@ -703,341 +1840,6 @@
         "overrides": []
       },
       "description": "Stacked on purpose: what matters is the total drag on a small move, not which line is which.\n\n- **Brokerage** — the broker's own fee.\n- **Taxes** — STT, stamp duty and GST.\n- **Fees** — exchange and SEBI charges."
-    },
-    {
-      "id": 24,
-      "title": "Every fill, biggest bet first",
-      "type": "table",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "stock-analyzer-sqlite"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 28,
-        "w": 24,
-        "h": 12
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "stock-analyzer-sqlite"
-          },
-          "refId": "A",
-          "queryType": "table",
-          "rawQueryText": "SELECT session_date AS \"Date\",\n       symbol       AS \"Symbol\",\n       side         AS \"Side\",\n       product      AS \"Product\",\n       quantity     AS \"Qty\",\n       price        AS \"Price\",\n       bet_amount   AS \"Bet amount\",\n       charges      AS \"Charges\",\n       profile      AS \"Account\"\nFROM v_bet\nWHERE profile IN (${profile:sqlstring})\nORDER BY bet_amount DESC\nLIMIT 500",
-          "queryText": "SELECT session_date AS \"Date\",\n       symbol       AS \"Symbol\",\n       side         AS \"Side\",\n       product      AS \"Product\",\n       quantity     AS \"Qty\",\n       price        AS \"Price\",\n       bet_amount   AS \"Bet amount\",\n       charges      AS \"Charges\",\n       profile      AS \"Account\"\nFROM v_bet\nWHERE profile IN (${profile:sqlstring})\nORDER BY bet_amount DESC\nLIMIT 500",
-          "timeColumns": []
-        }
-      ],
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm",
-        "footer": {
-          "show": true,
-          "reducer": [
-            "sum"
-          ],
-          "fields": [
-            "Bet amount",
-            "Charges"
-          ],
-          "countRows": false
-        }
-      },
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "align": "auto",
-            "filterable": true
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Bet amount"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "gauge",
-                  "mode": "gradient"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Charges"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Price"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              }
-            ]
-          }
-        ]
-      },
-      "description": "Every recorded fill, largest first. Capped at 500 rows.\n\n- **Bet amount** — quantity × price, the rupee value that changed hands.\n- **Product** — MIS is intraday, squared off the same day. CNC is delivery."
-    },
-    {
-      "id": 25,
-      "title": "What the account holds",
-      "type": "table",
-      "description": "The positions behind the account value, as of the last balance reading.\n\nA blank **Last price** means no quote came back, and the position is counted at cost.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "stock-analyzer-sqlite"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 40,
-        "w": 24,
-        "h": 10
-      },
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm",
-        "footer": {
-          "show": true,
-          "reducer": [
-            "sum"
-          ],
-          "fields": [
-            "Value",
-            "Unrealised"
-          ],
-          "countRows": false
-        },
-        "sortBy": [
-          {
-            "desc": true,
-            "displayName": "Value"
-          }
-        ]
-      },
-      "fieldConfig": {
-        "defaults": {
-          "custom": {
-            "align": "auto",
-            "filterable": true
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Avg cost"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Last"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Unrealised"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Value"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "locale"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "gauge",
-                  "mode": "gradient"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Unrealised %"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "continuous-RdYlGr"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Qty"
-            },
-            "properties": [
-              {
-                "id": "decimals",
-                "value": 0
-              }
-            ]
-          }
-        ]
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "stock-analyzer-sqlite"
-          },
-          "refId": "A",
-          "queryType": "table",
-          "rawQueryText": "SELECT symbol                AS \"Symbol\",\n       quantity                AS \"Qty\",\n       average_price           AS \"Avg cost\",\n       last_price              AS \"Last\",\n       market_value            AS \"Value\",\n       unrealised              AS \"Unrealised\",\n       unrealised_pct          AS \"Unrealised %\",\n       profile                 AS \"Account\"\nFROM v_current_holdings\nWHERE profile IN (${profile:sqlstring})\nORDER BY market_value DESC",
-          "queryText": "SELECT symbol                AS \"Symbol\",\n       quantity                AS \"Qty\",\n       average_price           AS \"Avg cost\",\n       last_price              AS \"Last\",\n       market_value            AS \"Value\",\n       unrealised              AS \"Unrealised\",\n       unrealised_pct          AS \"Unrealised %\",\n       profile                 AS \"Account\"\nFROM v_current_holdings\nWHERE profile IN (${profile:sqlstring})\nORDER BY market_value DESC",
-          "timeColumns": []
-        }
-      ]
-    },
-    {
-      "id": 90,
-      "type": "stat",
-      "title": "",
-      "description": "The newest of: the last fill imported, the last account balance recorded, and the last time the reasons for trades were worked out. The daemon pulls fills every few minutes while the market is open and the evening batch reads the balance, so this is how old the figures on this page can be.",
-      "datasource": {
-        "type": "frser-sqlite-datasource",
-        "uid": "stock-analyzer-sqlite"
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 0,
-        "w": 8,
-        "h": 1
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "none",
-        "graphMode": "none",
-        "textMode": "value_and_name",
-        "justifyMode": "center",
-        "wideLayout": true,
-        "text": {
-          "valueSize": 14,
-          "titleSize": 14
-        }
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "dateTimeFromNow",
-          "displayName": "Last data refresh"
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "frser-sqlite-datasource",
-            "uid": "stock-analyzer-sqlite"
-          },
-          "refId": "A",
-          "queryType": "table",
-          "rawQueryText": "SELECT MAX(t) * 1000 AS \"Last data refresh\" FROM (\n  SELECT MAX(imported_at) AS t FROM trade\n  UNION ALL SELECT MAX(recorded_at) FROM account_balance\n  UNION ALL SELECT MAX(recorded_at) FROM trade_reason)",
-          "queryText": "SELECT MAX(t) * 1000 AS \"Last data refresh\" FROM (\n  SELECT MAX(imported_at) AS t FROM trade\n  UNION ALL SELECT MAX(recorded_at) FROM account_balance\n  UNION ALL SELECT MAX(recorded_at) FROM trade_reason)",
-          "timeColumns": []
-        }
-      ],
-      "transparent": true
     }
   ],
   "links": [

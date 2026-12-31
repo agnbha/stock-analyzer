@@ -128,7 +128,28 @@ public final class SchemaMigrator {
         all.put(47, v47());
         all.put(48, v48());
         all.put(49, v49());
+        all.put(50, v50());
         return all;
+    }
+
+    /**
+     * v50: why each fill was taken ({@code TradeJournalMain trades review}), for Account Overview: a code, the reason
+     * in a few words and the facts behind it, the level it was read against (a pivot, an EMA, the stop or the cost) and
+     * the price against it in percent, and for a sell the average cost of the shares it closed. Worked out again for
+     * every fill on each run.
+     */
+    private List<String> v50() {
+        return List.of("""
+                CREATE TABLE trade_review (
+                  trade_id INTEGER PRIMARY KEY REFERENCES trade(id) ON DELETE CASCADE,
+                  code TEXT NOT NULL,
+                  reason TEXT NOT NULL,
+                  detail TEXT,
+                  level REAL,
+                  vs_level_pct REAL,
+                  cost REAL,
+                  computed_at INTEGER NOT NULL
+                )""");
     }
 
     /**

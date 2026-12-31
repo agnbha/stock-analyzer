@@ -86,9 +86,9 @@ class LastDataRefreshTest {
         });
     }
 
-    private void reason(long tradeId, long recordedAt) {
-        execute("INSERT INTO trade_reason (trade_id, reason_code, reason_source, recorded_at) VALUES (?, 'X', 'MANUAL', ?)",
-                tradeId, recordedAt);
+    private void review(long tradeId, long computedAt) {
+        execute("INSERT INTO trade_review (trade_id, code, reason, computed_at) VALUES (?, 'INTRADAY', 'Intraday', ?)",
+                tradeId, computedAt);
     }
 
     private void balance(long recordedAt) {
@@ -121,7 +121,7 @@ class LastDataRefreshTest {
     @Test
     @DisplayName("with nothing recorded yet the tiles have nothing to show")
     void empty() throws IOException {
-        for (String dashboard : new String[]{"01-overview.json", "03-decision-reasons.json",
+        for (String dashboard : new String[]{"01-overview.json",
                 "04-stock-trend.json", "07-company-details.json", "08-markets.json",
                 "09-institutional.json", "10-market-watch.json", "11-liquidity-float.json"}) {
             assertNull(refreshedAt(dashboard), dashboard);
@@ -129,23 +129,14 @@ class LastDataRefreshTest {
     }
 
     @Test
-    @DisplayName("the account page reports the newest of the fills, the balance and the reasons, and not a candle")
+    @DisplayName("the account page reports the newest of the fills, the balance and the trades' reviews, and not a candle")
     void overview() throws IOException {
         liveCandle(9_000);
         long trade = trade(1_000);
         balance(2_000);
-        reason(trade, 3_000);
+        review(trade, 3_000);
 
         assertEquals(3_000_000L, refreshedAt("01-overview.json"));
-    }
-
-    @Test
-    @DisplayName("Decision Reasons reports when the reasons were last worked out")
-    void reasons() throws IOException {
-        long trade = trade(5_000);
-        reason(trade, 4_000);
-
-        assertEquals(4_000_000L, refreshedAt("03-decision-reasons.json"));
     }
 
     private void scan(long runAt) {
@@ -269,13 +260,13 @@ class LastDataRefreshTest {
                 checked++;
             }
         }
-        assertEquals(15, checked);
+        assertEquals(14, checked);
     }
 
     @Test
     @DisplayName("the tile is a one-line label in the top right corner, so it takes no room from the panels")
     void isASmallLabelInTheTopRightCorner() throws IOException {
-        for (String dashboard : new String[]{"01-overview.json", "03-decision-reasons.json",
+        for (String dashboard : new String[]{"01-overview.json",
                 "04-stock-trend.json", "07-company-details.json", "08-markets.json",
                 "09-institutional.json", "10-market-watch.json", "11-liquidity-float.json"}) {
             JsonNode root = JsonMapper.INSTANCE.readTree(Files.readString(DASHBOARDS.resolve(dashboard)));

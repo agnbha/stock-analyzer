@@ -827,6 +827,18 @@ public final class AppContext implements AutoCloseable {
                         config.stage2("near.pct", 3), (int) config.stage2("keep.runs", 250)));
     }
 
+    /** Why each fill was taken, against the scans' setups, the EMAs and the stops before it (Account Overview). */
+    public com.stockanalyzer.review.TradeReviewService tradeReviewService() {
+        return new com.stockanalyzer.review.TradeReviewService(
+                new com.stockanalyzer.store.jdbc.SqliteTradeReviewRepository(database),
+                new SqliteDailyBarRepository(database),
+                new com.stockanalyzer.review.TradeReviewer(new com.stockanalyzer.review.TradeReviewer.Settings(
+                        config.canSlim("buy.range.pct", 5), config.wedgePop("buy.range.pct", 5),
+                        config.review("near.pivot.pct", 5), config.review("touch.pct", 1),
+                        config.review("near.ema.pct", 3))),
+                java.time.Clock.systemUTC());
+    }
+
     public com.stockanalyzer.wedgepop.WedgePopService wedgePopService() {
         com.stockanalyzer.wedgepop.WedgePopCriteria d = com.stockanalyzer.wedgepop.WedgePopCriteria.defaults();
         com.stockanalyzer.wedgepop.WedgePopCriteria criteria = new com.stockanalyzer.wedgepop.WedgePopCriteria(

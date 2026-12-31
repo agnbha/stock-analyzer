@@ -469,7 +469,7 @@ terminal-notifier), `FileAlertSink` (JSONL, for later analysis), and optionally
 - **Severity** (`INFO` / `NOTABLE` / `URGENT`) is routed per sink. Sell alerts are `URGENT`, so they
   reach the desktop with a sound; the threshold is `alerts.desktop.min-severity`, default `NOTABLE`.
 - **Attribution** - a trade made shortly after an alert is recorded against it, so a sale made on
-  "sell now" shows up under that reason in the Decision Reasons dashboard.
+  "sell now" is recorded under that reason (`trades reasons`).
 
 ```sql
 CREATE TABLE alert_log (
@@ -827,10 +827,9 @@ week. Markers ride on the candlestick panel as extra fields rather than as
 Grafana annotations, so they work without depending on the plugin's annotation
 support.
 
-**Decision Reasons** — how often each reason recurs, where it came from, buy
-reasons versus sell reasons, and whether each reason actually paid. Frequency
-alone says what you do most; pairing it with net P&L says whether it works,
-which is the question worth asking.
+**Account Overview** also reviews every order: why it was bought (the scans' setups before the fill: a buy range,
+a pullback, near a pivot, extended, or none) or sold (an EMA of the session before, the suggested stop, your own stop
+or profit taken), whether to add to each holding today, and the realized gains and losses month by month.
 
 ## 6.4 Where a reason comes from
 

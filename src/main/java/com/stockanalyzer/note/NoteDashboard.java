@@ -13,7 +13,6 @@ import java.util.stream.Collectors;
 public enum NoteDashboard {
     OVERVIEW("stockanalyzer-overview", "Account Overview"),
     CANDLES("stockanalyzer-candles", "Candles and Calls"),
-    REASONS("stockanalyzer-reasons", "Decision Reasons"),
     TREND("stockanalyzer-trend", "Stock Trend"),
     CANSLIM("stockanalyzer-canslim", "CAN SLIM"),
     WEDGEPOP("stockanalyzer-wedgepop", "Wedge Pop"),

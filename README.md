@@ -184,6 +184,7 @@ java $JOPTS -cp $CP com.stockanalyzer.TradeJournalMain trades add --symbol RELIA
 java $JOPTS -cp $CP com.stockanalyzer.TradeJournalMain trades balance                    # read it from the broker
 java $JOPTS -cp $CP com.stockanalyzer.TradeJournalMain trades balance --cash 250000        # fallback: enter it by hand
 java $JOPTS -cp $CP com.stockanalyzer.TradeJournalMain trades reasons --month 2026-08
+java $JOPTS -cp $CP com.stockanalyzer.TradeJournalMain trades review   # why each fill was taken (Account Overview)
 java $JOPTS -cp $CP com.stockanalyzer.TradeJournalMain trades note --symbol BHARTIARTL --side BUY \
      --sentiment BULLISH --text "Results beat; sector strong. Plan: sell half at +1%"
 java $JOPTS -cp $CP com.stockanalyzer.TradeJournalMain trades notes --date 2026-11-04
@@ -215,15 +216,13 @@ trades notes --date 2026-11-04                                                 #
   you do not narrow it, every purchase that day gets the note, and the command lists which ones.
 - The sentiment is a label of your choosing, upper-cased (`BULLISH`, `BEARISH`, `NERVOUS`, `CALM`).
   The text is free. Give either, or both. Writing a note again replaces it.
-- Notes live in the journal, so they survive re-importing fills. They appear in three places:
+- Notes live in the journal, so they survive re-importing fills. They appear in two places:
   - **On the candle charts**, as a dashed marker at the time of the call - light blue for a buy, orange for a
     sell, matching "Your buy" and "Your sell". Hover it for `WIPRO BUY 5000 @ 195.55 - BULLISH: your words`.
-    They show on Candles and Calls, Stock Trend and CAN SLIM for that symbol, and on Account Overview and
-    Decision Reasons for every symbol. The pencil and bin in the hover box belong to Grafana's own notes and do
+    They show on Candles and Calls, Stock Trend and CAN SLIM for that symbol, and on Account Overview for every
+    symbol. The pencil and bin in the hover box belong to Grafana's own notes and do
     nothing here: change a note by running `trades note` again.
   - **Beside each fill** in the *every call* table on Candles and Calls (Sentiment and Note columns).
-  - **As a reason** in Decision Reasons, which shows how often you acted on each sentiment and whether those
-    trades paid.
   A marker appears for a call as soon as you have noted it, so there is no need to also annotate the chart by
   hand; chart notes (click the chart, **Add annotation**, tag the symbol) remain for marking a moment you have not
   traded on.

@@ -43,7 +43,7 @@ class HeaderLinkGroupsTest {
     @DisplayName("every page's header is the four menus, in the same order, and nothing else")
     void everyPage() throws IOException {
         Map<String, JsonNode> pages = pages();
-        assertEquals(16, pages.size());
+        assertEquals(15, pages.size());
         for (Map.Entry<String, JsonNode> page : pages.entrySet()) {
             List<String> titles = new ArrayList<>();
             for (JsonNode link : page.getValue().path("links")) {

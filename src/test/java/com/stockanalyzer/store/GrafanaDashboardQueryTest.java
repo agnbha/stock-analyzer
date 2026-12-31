@@ -96,6 +96,8 @@ class GrafanaDashboardQueryTest {
                         .replace("$max_float_pct", "25")
                         // Stock Trend's liquidity screen: the box left blank, so the journal stands in.
                         .replace("$max_position", "")
+                        // Account Overview: every trade, delivery and intraday.
+                        .replace("${product}", "ALL")
                         // Candles and Calls: every CPR level drawn.
                         .replace("${levels:csv}", "r1,r2,r3,pivots,predicted,hl,prevclose,ema10,ema35,ema60,vwap")
                         .replace("$detector", "topk-nonoverlap/highlow/v1")

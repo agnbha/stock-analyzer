@@ -7,6 +7,7 @@
 #   1b. write the shortlist    - the Watchlist's picks, kept so the page can score them on the next session
 #   2. score yesterday's calls - needs the completed tape from step 1
 #   3. import fills            - matches lots and attributes reasons
+#   3b. review fills           - why each fill was taken, against the setups and stops from before it
 #   4. capture                 - compares 3 against 1, so it must come last
 #   5. balance                 - what the broker says the account now holds
 #   6. print the day           - what you actually read
@@ -62,6 +63,9 @@ run_step "log watchlist shortlist" com.stockanalyzer.DailyAnalysisMain watchlist
 run_step "score predictions" com.stockanalyzer.DailyAnalysisMain evaluate --date "$SESSION_DATE"
 run_step "import fills" com.stockanalyzer.TradeJournalMain trades import --broker \
     --from "$SESSION_DATE" --to "$SESSION_DATE"
+# Why each fill was taken, for Account Overview: read against the scans' runs and the stops from before the fill, all
+# of which are in by now (the day's own scans run later, for tomorrow's fills).
+run_step "review fills" com.stockanalyzer.TradeJournalMain trades review
 # The notes written on the Grafana charts live in Grafana's own file; keep a copy with the journal. Harmless
 # where Grafana is not installed: it says so and carries on.
 run_step "sync chart notes" com.stockanalyzer.TradeJournalMain chartnotes sync

@@ -749,6 +749,11 @@ public final class AppConfig {
         return Double.parseDouble(get("stage2." + key, String.valueOf(fallback)));
     }
 
+    /** A {@code review.*} threshold (why each fill was taken, on Account Overview), or the default given. */
+    public double review(String key, double fallback) {
+        return Double.parseDouble(get("review." + key, String.valueOf(fallback)));
+    }
+
     /** A {@code wedgepop.*} threshold, or the default given. */
     public double wedgePop(String key, double fallback) {
         return Double.parseDouble(get("wedgepop." + key, String.valueOf(fallback)));
