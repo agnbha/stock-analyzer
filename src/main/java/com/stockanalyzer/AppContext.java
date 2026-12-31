@@ -815,6 +815,18 @@ public final class AppContext implements AutoCloseable {
      * The Wedge Pop scan: every stock with daily bars, left out by the CAN SLIM market scan's own tests for a stock
      * that barely trades. Reads only the database.
      */
+    public com.stockanalyzer.stage2.Stage2Service stage2Service() {
+        return new com.stockanalyzer.stage2.Stage2Service(
+                new com.stockanalyzer.store.jdbc.SqliteStage2Repository(database),
+                new com.stockanalyzer.store.jdbc.SqliteWedgePopRepository(database), new SqliteDailyBarRepository(database),
+                clock, java.time.Clock.systemUTC(),
+                new com.stockanalyzer.stage2.Stage2Service.Settings(config.segment(),
+                        config.canSlimMarketMinSessions(), config.canSlimMarketMinPrice(),
+                        config.canSlimMarketMinTurnover(), config.canSlimMarketMaxStaleDays(),
+                        (int) config.stage2("top", 200), config.stage2("touch.pct", 1),
+                        config.stage2("near.pct", 3), (int) config.stage2("keep.runs", 250)));
+    }
+
     public com.stockanalyzer.wedgepop.WedgePopService wedgePopService() {
         com.stockanalyzer.wedgepop.WedgePopCriteria d = com.stockanalyzer.wedgepop.WedgePopCriteria.defaults();
         com.stockanalyzer.wedgepop.WedgePopCriteria criteria = new com.stockanalyzer.wedgepop.WedgePopCriteria(

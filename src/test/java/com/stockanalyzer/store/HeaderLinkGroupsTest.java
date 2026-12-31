@@ -34,7 +34,7 @@ class HeaderLinkGroupsTest {
     static {
         GROUPS.put("Market", Map.entry("nav-market", List.of("Announcements", "Bonds and Commodities",
                 "Institutional Investment", "Liquidity and Float", "Market Watch")));
-        GROUPS.put("Setups", Map.entry("nav-setups", List.of("CAN SLIM", "Setups", "Wedge Pop")));
+        GROUPS.put("Setups", Map.entry("nav-setups", List.of("CAN SLIM", "Setups", "Stage 2", "Wedge Pop")));
         GROUPS.put("Analysis", Map.entry("nav-analysis", List.of("Company Details", "Stock Trend")));
         GROUPS.put("Actions", Map.entry("nav-actions", List.of("Candles and Calls", "Watchlist")));
     }
@@ -43,7 +43,7 @@ class HeaderLinkGroupsTest {
     @DisplayName("every page's header is the four menus, in the same order, and nothing else")
     void everyPage() throws IOException {
         Map<String, JsonNode> pages = pages();
-        assertEquals(15, pages.size());
+        assertEquals(16, pages.size());
         for (Map.Entry<String, JsonNode> page : pages.entrySet()) {
             List<String> titles = new ArrayList<>();
             for (JsonNode link : page.getValue().path("links")) {

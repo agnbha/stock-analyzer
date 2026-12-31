@@ -14,6 +14,7 @@
 #   8. Market Watch            - the indices' members and own bars, the span of bars the scan's 400 days leave
 #                                short, and the market's breadth
 #   9. Wedge Pop               - reads every stock's daily bars, so after the scan and Market Watch have stored them
+#   9b. Stage 2                - the top 200 by MDT and MDT30 over stacked EMAs, from the same bars
 #  10. stop losses             - the stops for the held shares in the next session, from the day's bars; notified
 #
 # Every step is idempotent. If the daemon already reconciled the session, step 1
@@ -97,6 +98,10 @@ run_step "Market Watch: members, bars, breadth" com.stockanalyzer.CanSlimMain ma
 # Wedge Pop: Oliver Kell's pattern, read from the daily bars the two steps above have just stored, for every stock that
 # trades enough. Only the database: no broker, no website, a minute or so.
 run_step "Wedge Pop scan" com.stockanalyzer.WedgePopMain scan
+# Stage 2: the stocks in the top 200 by MDT and MDT30 whose close is at or above the 10-day EMA over the 20 over the 50,
+# and which have pulled back to an EMA, from the same bars. Only the database, a minute or so. --backfill 5 also reads
+# the few sessions before tonight's that are not stored yet (a missed evening), for the pullback marks on the charts.
+run_step "Stage 2 scan" com.stockanalyzer.Stage2Main scan --backfill 5
 # Every account's active GTTs at Groww, read just before the stops below so the Watchlist page sets each new stop beside
 # the GTT as it stands tonight. Reads only; ops/bin/gtts.sh reads them again every 15 minutes through the day.
 run_step "read every account's GTTs" com.stockanalyzer.StopLossMain gtts

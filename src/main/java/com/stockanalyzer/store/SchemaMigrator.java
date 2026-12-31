@@ -127,7 +127,51 @@ public final class SchemaMigrator {
         all.put(46, v46());
         all.put(47, v47());
         all.put(48, v48());
+        all.put(49, v49());
         return all;
+    }
+
+    /**
+     * v49: the Stage 2 scan ({@code Stage2Main}): {@code stage2_run} a row per session read (one only: a session read
+     * again replaces its run), and {@code stage2_stock} that session's Stage 2 stocks, in the top 200 by MDT and MDT30
+     * with the close at or above the 10-day EMA, the 10 at or above the 20 and the 20 above the 50, with where each
+     * stands against its EMAs ({@code signal}) and the EMA that is its pivot. {@code v_stage2_latest} is the latest
+     * session's.
+     */
+    private List<String> v49() {
+        return List.of("""
+                CREATE TABLE stage2_run (
+                  id INTEGER PRIMARY KEY,
+                  run_at INTEGER NOT NULL,
+                  as_of TEXT NOT NULL UNIQUE,
+                  ranked INTEGER NOT NULL,
+                  members INTEGER NOT NULL
+                )""", """
+                CREATE TABLE stage2_stock (
+                  run_id INTEGER NOT NULL REFERENCES stage2_run(id),
+                  instrument_id INTEGER NOT NULL REFERENCES instrument(id),
+                  as_of TEXT NOT NULL,
+                  signal TEXT NOT NULL,
+                  close REAL NOT NULL,
+                  low REAL NOT NULL,
+                  ema10 REAL NOT NULL,
+                  ema20 REAL NOT NULL,
+                  ema50 REAL NOT NULL,
+                  pivot_ema INTEGER NOT NULL,
+                  pivot REAL NOT NULL,
+                  mdt REAL NOT NULL,
+                  mdt30 REAL NOT NULL,
+                  mdt_rank INTEGER NOT NULL,
+                  mdt30_rank INTEGER NOT NULL,
+                  PRIMARY KEY (run_id, instrument_id)
+                )""", """
+                CREATE INDEX stage2_stock_instrument ON stage2_stock (instrument_id, as_of)""", """
+                CREATE VIEW v_stage2_latest AS
+                SELECT i.symbol AS symbol, s.*, r.run_at, r.ranked
+                FROM stage2_stock s
+                JOIN stage2_run r ON r.id = s.run_id
+                JOIN instrument i ON i.id = s.instrument_id
+                WHERE s.run_id = (SELECT id FROM stage2_run ORDER BY as_of DESC LIMIT 1)""");
     }
 
     /**

@@ -148,7 +148,8 @@ What each tab needs:
 | Decision Reasons | trades with reasons attached | `trades reasons --month ...` |
 | CAN SLIM | a scan | `CanSlimMain scan` (or the nightly `evening.sh`) |
 | Wedge Pop | the daily bars, then a scan of them | `CanSlimMain scan --market`, then `WedgePopMain scan` (or `evening.sh`) |
-| Setups | both scans: CAN SLIM's for the RS ratings, Wedge Pop's for the EMAs | `CanSlimMain scan --market`, then `WedgePopMain scan` (or `evening.sh`) |
+| Setups | the scans: CAN SLIM's for the RS ratings, Wedge Pop's for the EMAs, Stage 2's | `CanSlimMain scan --market`, then `WedgePopMain scan` and `Stage2Main scan` (or `evening.sh`) |
+| Stage 2 | the daily bars, then the Stage 2 scan of them | `CanSlimMain scan --market`, then `Stage2Main scan` (or `evening.sh`) |
 | Bonds and Commodities | the yields and prices; Groww's login for the MCX ones | `CanSlimMain markets` (or the nightly `evening.sh`) |
 | Institutional Investment | the FPI, FII and DII flows and positions | `CanSlimMain markets` (or `evening.sh`) |
 | Market Watch | the indices' members and own bars, every stock's bars two years back, the breadth | `CanSlimMain marketwatch` (or `evening.sh`) |
@@ -835,16 +836,18 @@ ranges, 7 days to 2 years (the Watchlist's the same).
   - CAN SLIM's pivot (light blue dashes) from its pivot point (a light blue dot), with a blue dot on a breakout and a pale
     blue one on a close through it on light volume, as on CAN SLIM;
   - Wedge Pop's pivot (light yellow dashes) for the wedge the scan reads now, from its pivot point (a yellow dot), and
-    every wedge's pivot point and pop (a green dot), as on Wedge Pop.
+    every wedge's pivot point and pop (a green dot), as on Wedge Pop;
+  - Stage 2's pullbacks (pink dots): the low of each session the Stage 2 scan read a pullback to an EMA.
 
   An overlay left out is dropped from the legend too.
 - **The buttons under it**: **Daily** and **Weekly** switch the chart between a candle a day and a candle a week, as on
   CAN SLIM (the EMAs stay the daily ones, as they stood at each week's last session; a base or wedge covers every week
   it touches); the others open the stock on Company Details, Stock Trend, Announcements, Candles and Calls, CAN SLIM
   and Wedge Pop. **Last scan** beside them is the older of the two scans' last runs.
-- **The setups table** lists the stocks in a setup in either scan's last run: the buy range, near the pivot, a pullback
+- **The setups table** lists the stocks in a setup in any scan's last run: the buy range, near the pivot, a pullback
   in the base or the wedge, a strong chart (CAN SLIM's strong charts its buy rules do not flag; Wedge Pop's popped and
-  still in the trend), and extended. A stock is listed only when it trades above every EMA chosen in **Show on the
+  still in the trend), and extended. It also lists every Stage 2 stock: a pullback to an EMA (first in the list, with
+  the buy ranges), near the 10-day EMA, or extended. **Stage 2 pivot** is the EMA it pulled back to, else the 10-day. A stock is listed only when it trades above every EMA chosen in **Show on the
   chart**, or under one by no more than **About to cross** (1, 2, 3 or 5%), so a close up through it is near. Each
   **vs EMA** column is green above the EMA, yellow up to 5% under, and red further.
 - **The RS table** lists every stock the CAN SLIM market scan ranked, strongest first: the RS rating, the weighted
@@ -869,6 +872,25 @@ ranges, 7 days to 2 years (the Watchlist's the same).
   On the Watchlist's **Held now** table it uses the live price while the market is open, so a price over the year's
   high reads 0.
 
+**Stage 2** — in the **Setups** menu: the stocks in a strong, orderly uptrend, and the ones among them pulled back to an
+EMA, the buy point. A stock is in Stage 2 when it is among the 200 highest MDT and the 200 highest MDT30 of the stocks
+read, and its close is at or above the 10-day EMA, the 10-day at or above the 20-day and the 20-day above the 50-day.
+The scan (`Stage2Main scan`, evening step 9b) keeps each session's Stage 2 stocks for about a year. The rules are in
+[docs/STAGE2.md](../docs/STAGE2.md).
+
+- **The counts** across the top: pulled back to an EMA, near the 10-day EMA, every Stage 2 stock, and when the scan
+  last ran.
+- **Pulled back to an EMA: the buy point**: the stocks whose low reached the 10-, 20- or 50-day EMA (within 1% above it,
+  or under it) while the close held the 10-day, strongest by MDT first. Each row shows the EMA (the **pivot**), how far
+  above it the close finished and how near the low came, how far the close is under the 52-week high, the ranks by
+  MDT and MDT30, the RS rating, how many sessions
+  in a row the stock has been in Stage 2, and CAN SLIM's and Wedge Pop's readings.
+- **Near the 10-day EMA, and extended**: the rest. **Near EMA 10** is a close within 3% above the 10-day EMA.
+- **The chart** is the Setups chart, opened on the three EMAs and the pullbacks (pink dots at the low); **Show on the
+  chart** adds the rest. Under it are the buttons to the other pages, and a table of every session stored with the
+  stock in Stage 2.
+- Click a symbol to chart it; the **Watch** column puts a stock on the Watchlist.
+
 **Watchlist** — the stocks you are following, with the chart of Setups. Tick a stock in the **Watch** column of any list
 on Setups, CAN SLIM or Wedge Pop (⬜: not on it, click to add it; ✅: on it, click to take it off) and it is on the
 Watchlist page at once; it is in the **Actions** menu, and the row under each of those pages' charts opens it on the
@@ -882,9 +904,9 @@ stock charted.
   cost, the price (live while the market is open, the last close otherwise), the day's change and the gain against the
   average cost, and each scan's reading. Click a symbol to chart it; tick ⬜ to put it on the watchlist. The **Symbol**
   box offers these stocks as well as the watchlist's.
-- **The list**, under it, newest first: each stock's CAN SLIM and Wedge Pop reading in their last scans (as on Setups,
-  plus **Sell** for a sell signal), its RS rating, the close against each scan's pivot and the 10-, 20- and 50-day EMAs,
-  and the day it went on. Click a symbol to chart it; click its ✅ to take it off.
+- **The list**, under it, newest first: each stock's CAN SLIM, Wedge Pop and Stage 2 reading in their last scans (as on
+  Setups, plus **Sell** for a sell signal), its RS rating, the close against each scan's pivot (Stage 2's: the EMA it
+  pulled back to, else the 10-day) and the 10-, 20- and 50-day EMAs, and the day it went on. Click a symbol to chart it; click its ✅ to take it off.
 - **Stop-losses: the stop to set beside your GTT**, across the bottom: each held stock's stop for the next session (the
   evening's, the same as its notification; see [docs/STOP-LOSS.md](../docs/STOP-LOSS.md)), the GTT trigger and limit
   to set for it, and the account's own stop-loss GTT at Groww (a sell GTT that fires on a fall; with more than one, the
