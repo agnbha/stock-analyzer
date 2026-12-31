@@ -255,10 +255,10 @@ class LastDataRefreshTest {
                     checked++;
                     continue;
                 }
-                // CAN SLIM and Wedge Pop are each drawn from one scan, and say when it ran; Setups and the Watchlist
-                // from the two of them.
+                // CAN SLIM, Wedge Pop and Stage 2 are each drawn from one scan, and say when it ran; Setups and the
+                // Watchlist from the three of them.
                 String title = java.util.List.of("05-watchlist.json", "06-canslim.json", "13-wedge-pop.json",
-                                "14-setups.json")
+                                "14-setups.json", "16-stage-2.json")
                         .contains(file.getFileName().toString())
                         ? "Last scan" : "Last data refresh";
                 JsonNode tile = tile(root, title);
@@ -269,7 +269,7 @@ class LastDataRefreshTest {
                 checked++;
             }
         }
-        assertEquals(14, checked);
+        assertEquals(15, checked);
     }
 
     @Test

@@ -744,6 +744,11 @@ public final class AppConfig {
         return Double.parseDouble(get("stoploss." + key, String.valueOf(fallback)));
     }
 
+    /** A {@code stage2.*} setting, or the default given. */
+    public double stage2(String key, double fallback) {
+        return Double.parseDouble(get("stage2." + key, String.valueOf(fallback)));
+    }
+
     /** A {@code wedgepop.*} threshold, or the default given. */
     public double wedgePop(String key, double fallback) {
         return Double.parseDouble(get("wedgepop." + key, String.valueOf(fallback)));

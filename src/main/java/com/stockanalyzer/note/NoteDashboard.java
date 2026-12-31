@@ -18,6 +18,7 @@ public enum NoteDashboard {
     CANSLIM("stockanalyzer-canslim", "CAN SLIM"),
     WEDGEPOP("stockanalyzer-wedgepop", "Wedge Pop"),
     SETUPS("stockanalyzer-setups", "Setups"),
+    STAGE2("stockanalyzer-stage2", "Stage 2"),
     WATCHLIST("stockanalyzer-watchlist", "Watchlist");
 
     private final String uid;

@@ -311,6 +311,17 @@ Oliver Kell's Wedge Pop, read from the daily bars held for every stock that trad
 pivot, the pops of the last 10 sessions, the ones in the buy range, the sell signals, and each pop's expected top. The
 nightly `evening.sh` runs it after the CAN SLIM scan. Rules and thresholds: [docs/WEDGEPOP.md](docs/WEDGEPOP.md).
 
+The Stage 2 scan reads the same bars. A Stage 2 stock is in the top 200 by MDT and by MDT30, and closes at or above its
+10-day EMA, with the 10-day at or above the 20-day and the 20-day above the 50-day. Its buy point is a pullback to one
+of those EMAs. The scan stores each session's Stage 2 stocks for the Stage 2 page and the Setups and Watchlist pages:
+
+```bash
+java $JOPTS -cp $CP com.stockanalyzer.Stage2Main scan                 # the latest complete session
+java $JOPTS -cp $CP com.stockanalyzer.Stage2Main scan --backfill 250  # and the year before it, for the chart's marks
+```
+
+`evening.sh` runs it after the Wedge Pop scan, with `--backfill 5`. Rules: [docs/STAGE2.md](docs/STAGE2.md).
+
 The **Setups** page puts the two scans side by side: a chart with the 10-, 20-, 50- and 200-day EMAs, CAN SLIM's bases
 and Wedge Pop's wedges, each shown or not; the stocks in either scan's setup that trade above the EMAs chosen or are
 about to cross them; and every ranked stock by RS rating. The CAN SLIM market scan keeps every stock's RS rating for it,
