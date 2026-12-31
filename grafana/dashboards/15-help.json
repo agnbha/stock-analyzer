@@ -551,7 +551,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "The chart is the Setups chart, opened on the 10-, 20- and 50-day EMAs (red, blue, purple) and **Stage 2 pullbacks**: a pink dot at the low of each session the scan read a pullback to an EMA, from the runs kept (about a year). **Show on the chart** adds the 200-day EMA and CAN SLIM's and Wedge Pop's bases, wedges and pivots, as on Setups. The same dots can be turned on on Setups and on the Watchlist's chart. In Weekly a week holding a pullback gets one dot, at the lowest of its pullback lows.\n\nThe table under it lists every session stored with the stock in Stage 2, newest first: the reading, the close and low, the three EMAs, the pivot, and the ranks by MDT and MDT30. A gap in the dates is a session it was out of Stage 2."
+        "content": "The chart is the Setups chart, with everything **Show on the chart** offers to start with, as on Setups and the Watchlist (the menus carry the choice from page to page): the EMAs, CAN SLIM's and Wedge Pop's bases, wedges and pivots, and **Stage 2 pullbacks**: a pink dot at the low of each session the scan read a pullback to an EMA, from the runs kept (about a year). The same dots show on Setups and on the Watchlist's chart. In Weekly a week holding a pullback gets one dot, at the lowest of its pullback lows.\n\nThe table under it lists every session stored with the stock in Stage 2, newest first: the reading, the close and low, the three EMAs, the pivot, and the ranks by MDT and MDT30. A gap in the dates is a session it was out of Stage 2."
       }
     }
   ]

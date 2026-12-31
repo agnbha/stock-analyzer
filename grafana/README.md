@@ -901,8 +901,8 @@ The scan (`Stage2Main scan`, evening step 9b) keeps each session's Stage 2 stock
   MDT and MDT30, the RS rating, how many sessions
   in a row the stock has been in Stage 2, and CAN SLIM's and Wedge Pop's readings.
 - **Near the 10-day EMA, and extended**: the rest. **Near EMA 10** is a close within 3% above the 10-day EMA.
-- **The chart** is the Setups chart, opened on the three EMAs and the pullbacks (pink dots at the low); **Show on the
-  chart** adds the rest. Under it are the buttons to the other pages, and a table of every session stored with the
+- **The chart** is the Setups chart with the pullbacks (pink dots at the low), opened on everything **Show on the
+  chart** offers, as on Setups and the Watchlist, since the menus carry that choice from page to page. Under it are the buttons to the other pages, and a table of every session stored with the
   stock in Stage 2.
 - Click a symbol to chart it; the **Watch** column puts a stock on the Watchlist.
 

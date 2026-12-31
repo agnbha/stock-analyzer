@@ -117,27 +117,27 @@
             "value": "EMA 50"
           },
           {
-            "selected": false,
+            "selected": true,
             "text": "EMA 200",
             "value": "EMA 200"
           },
           {
-            "selected": false,
+            "selected": true,
             "text": "CAN SLIM bases",
             "value": "CAN SLIM bases"
           },
           {
-            "selected": false,
+            "selected": true,
             "text": "Wedge Pop wedges",
             "value": "Wedge Pop wedges"
           },
           {
-            "selected": false,
+            "selected": true,
             "text": "CAN SLIM pivot",
             "value": "CAN SLIM pivot"
           },
           {
-            "selected": false,
+            "selected": true,
             "text": "Wedge Pop pivot",
             "value": "Wedge Pop pivot"
           },
@@ -153,12 +153,22 @@
             "EMA 10",
             "EMA 20",
             "EMA 50",
+            "EMA 200",
+            "CAN SLIM bases",
+            "Wedge Pop wedges",
+            "CAN SLIM pivot",
+            "Wedge Pop pivot",
             "Stage 2 pullbacks"
           ],
           "value": [
             "EMA 10",
             "EMA 20",
             "EMA 50",
+            "EMA 200",
+            "CAN SLIM bases",
+            "Wedge Pop wedges",
+            "CAN SLIM pivot",
+            "Wedge Pop pivot",
             "Stage 2 pullbacks"
           ]
         },
@@ -180,8 +190,8 @@
         "sort": 0,
         "current": {
           "selected": false,
-          "text": "^(EMA 200|CAN SLIM base.*|Wedge Pop wedge.*|CAN SLIM pivot.*|Wedge Pop pivot.*)$",
-          "value": "^(EMA 200|CAN SLIM base.*|Wedge Pop wedge.*|CAN SLIM pivot.*|Wedge Pop pivot.*)$"
+          "text": "^$",
+          "value": "^$"
         },
         "description": "The chart's series of the overlays left out, as a pattern its transformation drops."
       },

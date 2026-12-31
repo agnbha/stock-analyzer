@@ -76,7 +76,7 @@ Lower `stage2.touch.pct` (0 means the low must reach the EMA) to make the list s
   - The counts across the top.
   - The pullbacks with their pivot.
   - The rest of Stage 2, near the 10-day EMA first.
-  - The Setups chart, opened on the three EMAs, with a pink dot at the low of each pullback.
+  - The Setups chart, with a pink dot at the low of each pullback (and, as on Setups, the bases, wedges and pivots).
   - Each stock's sessions in Stage 2.
 - **Setups.** The setups table lists every Stage 2 stock, with its reading and pivot. A pullback ranks with the buy
   ranges, first. The RS table has its reading.
