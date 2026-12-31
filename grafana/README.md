@@ -862,6 +862,12 @@ ranges, 7 days to 2 years (the Watchlist's the same).
   time range.
 - **Watch**, the first column of both tables (and of the lists on CAN SLIM and Wedge Pop), puts a stock on the Watchlist
   or takes it off; see Watchlist below.
+- **vs 52w high %**, in both tables (and in the lists on CAN SLIM, Wedge Pop and the Watchlist), is the last close
+  against the highest high of the last 52 weeks (252 sessions, the year CAN SLIM's N measures over): 0 at the high, green
+  within 15% of it, yellow within 25%, red further. It comes from `daily_bar` when the page loads and is blank when a
+  close in the year is under 0.65 or over 1.5 times the one before, a split or bonus the prices are not adjusted for.
+  On the Watchlist's **Held now** table it uses the live price while the market is open, so a price over the year's
+  high reads 0.
 
 **Watchlist** — the stocks you are following, with the chart of Setups. Tick a stock in the **Watch** column of any list
 on Setups, CAN SLIM or Wedge Pop (⬜: not on it, click to add it; ✅: on it, click to take it off) and it is on the
