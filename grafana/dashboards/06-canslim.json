@@ -759,8 +759,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       CASE base_pattern WHEN 'FLAT_BASE' THEN 'Flat base' WHEN 'DOUBLE_BOTTOM' THEN 'Double bottom'\n                                      WHEN 'CUP_WITH_HANDLE' THEN 'Cup with handle'\n                                      WHEN 'BASE' THEN 'Base' ELSE '' END AS \"Base\",\n       pivot                          AS \"Pivot\",\n       ROUND(pct_from_pivot, 1)       AS \"vs pivot %\",\n       base_sessions                  AS \"Base (sessions)\",\n       ROUND(base_depth_pct, 1)       AS \"Base depth %\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal IN ('BUY_BREAKOUT', 'BUY_ZONE', 'WATCH_SETUP', 'AVOID_MARKET', 'EXTENDED', 'PULLBACK')\nORDER BY CASE signal WHEN 'BUY_BREAKOUT' THEN 0 WHEN 'BUY_ZONE' THEN 1 WHEN 'WATCH_SETUP' THEN 2\n                     WHEN 'AVOID_MARKET' THEN 3 WHEN 'EXTENDED' THEN 4 ELSE 5 END,\n         letters_passed DESC, rs_rating DESC",
-          "queryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       CASE base_pattern WHEN 'FLAT_BASE' THEN 'Flat base' WHEN 'DOUBLE_BOTTOM' THEN 'Double bottom'\n                                      WHEN 'CUP_WITH_HANDLE' THEN 'Cup with handle'\n                                      WHEN 'BASE' THEN 'Base' ELSE '' END AS \"Base\",\n       pivot                          AS \"Pivot\",\n       ROUND(pct_from_pivot, 1)       AS \"vs pivot %\",\n       base_sessions                  AS \"Base (sessions)\",\n       ROUND(base_depth_pct, 1)       AS \"Base depth %\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal IN ('BUY_BREAKOUT', 'BUY_ZONE', 'WATCH_SETUP', 'AVOID_MARKET', 'EXTENDED', 'PULLBACK')\nORDER BY CASE signal WHEN 'BUY_BREAKOUT' THEN 0 WHEN 'BUY_ZONE' THEN 1 WHEN 'WATCH_SETUP' THEN 2\n                     WHEN 'AVOID_MARKET' THEN 3 WHEN 'EXTENDED' THEN 4 ELSE 5 END,\n         letters_passed DESC, rs_rating DESC",
+          "rawQueryText": "WITH year_high AS (\n  -- The highest high of the last 252 sessions (52 weeks) up to each stock's latest bar, and that bar's close. Prices are\n  -- not adjusted for splits and bonuses: across a close under 0.65 or over 1.5 times the one before, the high is blank.\n  SELECT stock_id,\n         CASE WHEN COALESCE(MAX(CASE WHEN back < 252 THEN day_ratio < 0.65 OR day_ratio > 1.5 END), 0) = 0\n              THEN MAX(high) END AS high52,\n         MAX(CASE WHEN back = 1 THEN close END) AS last_close\n  FROM (SELECT instrument_id AS stock_id, high, close,\n               close / LAG(close) OVER (PARTITION BY instrument_id ORDER BY session_date) AS day_ratio,\n               ROW_NUMBER() OVER (PARTITION BY instrument_id ORDER BY session_date DESC) AS back\n        FROM daily_bar\n        WHERE instrument_id IN (SELECT instrument_id FROM v_canslim_latest)\n          AND session_date >= (SELECT date(MAX(session_date), '-13 months') FROM daily_bar)\n          AND close > 0 AND high > 0)\n  WHERE back <= 252\n  GROUP BY stock_id\n)\nSELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       CASE base_pattern WHEN 'FLAT_BASE' THEN 'Flat base' WHEN 'DOUBLE_BOTTOM' THEN 'Double bottom'\n                                      WHEN 'CUP_WITH_HANDLE' THEN 'Cup with handle'\n                                      WHEN 'BASE' THEN 'Base' ELSE '' END AS \"Base\",\n       pivot                          AS \"Pivot\",\n       ROUND(pct_from_pivot, 1)       AS \"vs pivot %\",\n       ROUND((y.last_close / y.high52 - 1) * 100, 1) AS \"vs 52w high %\",\n       base_sessions                  AS \"Base (sessions)\",\n       ROUND(base_depth_pct, 1)       AS \"Base depth %\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nLEFT JOIN year_high y ON y.stock_id = v_canslim_latest.instrument_id\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal IN ('BUY_BREAKOUT', 'BUY_ZONE', 'WATCH_SETUP', 'AVOID_MARKET', 'EXTENDED', 'PULLBACK')\nORDER BY CASE signal WHEN 'BUY_BREAKOUT' THEN 0 WHEN 'BUY_ZONE' THEN 1 WHEN 'WATCH_SETUP' THEN 2\n                     WHEN 'AVOID_MARKET' THEN 3 WHEN 'EXTENDED' THEN 4 ELSE 5 END,\n         letters_passed DESC, rs_rating DESC",
+          "queryText": "WITH year_high AS (\n  -- The highest high of the last 252 sessions (52 weeks) up to each stock's latest bar, and that bar's close. Prices are\n  -- not adjusted for splits and bonuses: across a close under 0.65 or over 1.5 times the one before, the high is blank.\n  SELECT stock_id,\n         CASE WHEN COALESCE(MAX(CASE WHEN back < 252 THEN day_ratio < 0.65 OR day_ratio > 1.5 END), 0) = 0\n              THEN MAX(high) END AS high52,\n         MAX(CASE WHEN back = 1 THEN close END) AS last_close\n  FROM (SELECT instrument_id AS stock_id, high, close,\n               close / LAG(close) OVER (PARTITION BY instrument_id ORDER BY session_date) AS day_ratio,\n               ROW_NUMBER() OVER (PARTITION BY instrument_id ORDER BY session_date DESC) AS back\n        FROM daily_bar\n        WHERE instrument_id IN (SELECT instrument_id FROM v_canslim_latest)\n          AND session_date >= (SELECT date(MAX(session_date), '-13 months') FROM daily_bar)\n          AND close > 0 AND high > 0)\n  WHERE back <= 252\n  GROUP BY stock_id\n)\nSELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       CASE base_pattern WHEN 'FLAT_BASE' THEN 'Flat base' WHEN 'DOUBLE_BOTTOM' THEN 'Double bottom'\n                                      WHEN 'CUP_WITH_HANDLE' THEN 'Cup with handle'\n                                      WHEN 'BASE' THEN 'Base' ELSE '' END AS \"Base\",\n       pivot                          AS \"Pivot\",\n       ROUND(pct_from_pivot, 1)       AS \"vs pivot %\",\n       ROUND((y.last_close / y.high52 - 1) * 100, 1) AS \"vs 52w high %\",\n       base_sessions                  AS \"Base (sessions)\",\n       ROUND(base_depth_pct, 1)       AS \"Base depth %\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nLEFT JOIN year_high y ON y.stock_id = v_canslim_latest.instrument_id\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal IN ('BUY_BREAKOUT', 'BUY_ZONE', 'WATCH_SETUP', 'AVOID_MARKET', 'EXTENDED', 'PULLBACK')\nORDER BY CASE signal WHEN 'BUY_BREAKOUT' THEN 0 WHEN 'BUY_ZONE' THEN 1 WHEN 'WATCH_SETUP' THEN 2\n                     WHEN 'AVOID_MARKET' THEN 3 WHEN 'EXTENDED' THEN 4 ELSE 5 END,\n         letters_passed DESC, rs_rating DESC",
           "timeColumns": []
         }
       ],
@@ -1158,6 +1158,62 @@
                 "value": "The base's shape, which sets its pivot: a flat base (no deeper than 15%) and any other base at its high; a double bottom (a W) at its middle peak; a cup with handle at the handle's high."
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "vs 52w high %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": -25
+                    },
+                    {
+                      "color": "green",
+                      "value": -15
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "description",
+                "value": "The last close against the highest high of the last 52 weeks (252 sessions), in %: 0 at the high, -20 a fifth under it. Green within 15% of the high (CAN SLIM's N), yellow within 25%, red further. Blank when a split or bonus falls inside the year: prices here are not adjusted for them."
+              }
+            ]
           }
         ]
       }
@@ -1185,8 +1241,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       CASE WHEN cleared_pivot IS NOT NULL THEN 'Cleared pivot, light volume'\n            WHEN breakout_date IS NOT NULL THEN 'Broke out'\n            ELSE 'Near pivot' END         AS \"Chart\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       CASE base_pattern WHEN 'FLAT_BASE' THEN 'Flat base' WHEN 'DOUBLE_BOTTOM' THEN 'Double bottom'\n                                      WHEN 'CUP_WITH_HANDLE' THEN 'Cup with handle'\n                                      WHEN 'BASE' THEN 'Base' ELSE '' END AS \"Base\",\n       COALESCE(cleared_pivot, pivot) AS \"Pivot\",\n       ROUND(CASE WHEN cleared_pivot IS NOT NULL THEN (close / cleared_pivot - 1) * 100\n                  ELSE pct_from_pivot END, 1) AS \"vs pivot %\",\n       COALESCE(cleared_date, '')     AS \"Cleared on\",\n       ROUND(cleared_volume_ratio, 2) AS \"Volume that day\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       COALESCE(reason, '')           AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal = 'NONE'\n  AND rs_rating >= 80\n  AND c_pass = 1\n  AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5)\nORDER BY rs_rating DESC, symbol",
-          "queryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       CASE WHEN cleared_pivot IS NOT NULL THEN 'Cleared pivot, light volume'\n            WHEN breakout_date IS NOT NULL THEN 'Broke out'\n            ELSE 'Near pivot' END         AS \"Chart\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       CASE base_pattern WHEN 'FLAT_BASE' THEN 'Flat base' WHEN 'DOUBLE_BOTTOM' THEN 'Double bottom'\n                                      WHEN 'CUP_WITH_HANDLE' THEN 'Cup with handle'\n                                      WHEN 'BASE' THEN 'Base' ELSE '' END AS \"Base\",\n       COALESCE(cleared_pivot, pivot) AS \"Pivot\",\n       ROUND(CASE WHEN cleared_pivot IS NOT NULL THEN (close / cleared_pivot - 1) * 100\n                  ELSE pct_from_pivot END, 1) AS \"vs pivot %\",\n       COALESCE(cleared_date, '')     AS \"Cleared on\",\n       ROUND(cleared_volume_ratio, 2) AS \"Volume that day\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       COALESCE(reason, '')           AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal = 'NONE'\n  AND rs_rating >= 80\n  AND c_pass = 1\n  AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5)\nORDER BY rs_rating DESC, symbol",
+          "rawQueryText": "WITH year_high AS (\n  -- The highest high of the last 252 sessions (52 weeks) up to each stock's latest bar, and that bar's close. Prices are\n  -- not adjusted for splits and bonuses: across a close under 0.65 or over 1.5 times the one before, the high is blank.\n  SELECT stock_id,\n         CASE WHEN COALESCE(MAX(CASE WHEN back < 252 THEN day_ratio < 0.65 OR day_ratio > 1.5 END), 0) = 0\n              THEN MAX(high) END AS high52,\n         MAX(CASE WHEN back = 1 THEN close END) AS last_close\n  FROM (SELECT instrument_id AS stock_id, high, close,\n               close / LAG(close) OVER (PARTITION BY instrument_id ORDER BY session_date) AS day_ratio,\n               ROW_NUMBER() OVER (PARTITION BY instrument_id ORDER BY session_date DESC) AS back\n        FROM daily_bar\n        WHERE instrument_id IN (SELECT instrument_id FROM v_canslim_latest)\n          AND session_date >= (SELECT date(MAX(session_date), '-13 months') FROM daily_bar)\n          AND close > 0 AND high > 0)\n  WHERE back <= 252\n  GROUP BY stock_id\n)\nSELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       CASE WHEN cleared_pivot IS NOT NULL THEN 'Cleared pivot, light volume'\n            WHEN breakout_date IS NOT NULL THEN 'Broke out'\n            ELSE 'Near pivot' END         AS \"Chart\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       CASE base_pattern WHEN 'FLAT_BASE' THEN 'Flat base' WHEN 'DOUBLE_BOTTOM' THEN 'Double bottom'\n                                      WHEN 'CUP_WITH_HANDLE' THEN 'Cup with handle'\n                                      WHEN 'BASE' THEN 'Base' ELSE '' END AS \"Base\",\n       COALESCE(cleared_pivot, pivot) AS \"Pivot\",\n       ROUND(CASE WHEN cleared_pivot IS NOT NULL THEN (close / cleared_pivot - 1) * 100\n                  ELSE pct_from_pivot END, 1) AS \"vs pivot %\",\n       ROUND((y.last_close / y.high52 - 1) * 100, 1) AS \"vs 52w high %\",\n       COALESCE(cleared_date, '')     AS \"Cleared on\",\n       ROUND(cleared_volume_ratio, 2) AS \"Volume that day\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       COALESCE(reason, '')           AS \"Why\"\nFROM v_canslim_latest\nLEFT JOIN year_high y ON y.stock_id = v_canslim_latest.instrument_id\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal = 'NONE'\n  AND rs_rating >= 80\n  AND c_pass = 1\n  AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5)\nORDER BY rs_rating DESC, symbol",
+          "queryText": "WITH year_high AS (\n  -- The highest high of the last 252 sessions (52 weeks) up to each stock's latest bar, and that bar's close. Prices are\n  -- not adjusted for splits and bonuses: across a close under 0.65 or over 1.5 times the one before, the high is blank.\n  SELECT stock_id,\n         CASE WHEN COALESCE(MAX(CASE WHEN back < 252 THEN day_ratio < 0.65 OR day_ratio > 1.5 END), 0) = 0\n              THEN MAX(high) END AS high52,\n         MAX(CASE WHEN back = 1 THEN close END) AS last_close\n  FROM (SELECT instrument_id AS stock_id, high, close,\n               close / LAG(close) OVER (PARTITION BY instrument_id ORDER BY session_date) AS day_ratio,\n               ROW_NUMBER() OVER (PARTITION BY instrument_id ORDER BY session_date DESC) AS back\n        FROM daily_bar\n        WHERE instrument_id IN (SELECT instrument_id FROM v_canslim_latest)\n          AND session_date >= (SELECT date(MAX(session_date), '-13 months') FROM daily_bar)\n          AND close > 0 AND high > 0)\n  WHERE back <= 252\n  GROUP BY stock_id\n)\nSELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       CASE WHEN cleared_pivot IS NOT NULL THEN 'Cleared pivot, light volume'\n            WHEN breakout_date IS NOT NULL THEN 'Broke out'\n            ELSE 'Near pivot' END         AS \"Chart\",\n       letters                        AS \"CAN SLIM\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       CASE base_pattern WHEN 'FLAT_BASE' THEN 'Flat base' WHEN 'DOUBLE_BOTTOM' THEN 'Double bottom'\n                                      WHEN 'CUP_WITH_HANDLE' THEN 'Cup with handle'\n                                      WHEN 'BASE' THEN 'Base' ELSE '' END AS \"Base\",\n       COALESCE(cleared_pivot, pivot) AS \"Pivot\",\n       ROUND(CASE WHEN cleared_pivot IS NOT NULL THEN (close / cleared_pivot - 1) * 100\n                  ELSE pct_from_pivot END, 1) AS \"vs pivot %\",\n       ROUND((y.last_close / y.high52 - 1) * 100, 1) AS \"vs 52w high %\",\n       COALESCE(cleared_date, '')     AS \"Cleared on\",\n       ROUND(cleared_volume_ratio, 2) AS \"Volume that day\",\n       ROUND(volume_ratio, 2)         AS \"Volume vs 50d\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       COALESCE(reason, '')           AS \"Why\"\nFROM v_canslim_latest\nLEFT JOIN year_high y ON y.stock_id = v_canslim_latest.instrument_id\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal = 'NONE'\n  AND rs_rating >= 80\n  AND c_pass = 1\n  AND (cleared_pivot IS NOT NULL OR pct_from_pivot BETWEEN -5 AND 5)\nORDER BY rs_rating DESC, symbol",
           "timeColumns": []
         }
       ],
@@ -1529,6 +1585,62 @@
                 "value": "The base's shape, which sets its pivot: a flat base (no deeper than 15%) and any other base at its high; a double bottom (a W) at its middle peak; a cup with handle at the handle's high."
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "vs 52w high %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": -25
+                    },
+                    {
+                      "color": "green",
+                      "value": -15
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "description",
+                "value": "The last close against the highest high of the last 52 weeks (252 sessions), in %: 0 at the high, -20 a fifth under it. Green within 15% of the high (CAN SLIM's N), yellow within 25%, red further. Blank when a split or bonus falls inside the year: prices here are not adjusted for them."
+              }
+            ]
           }
         ]
       }
@@ -1556,8 +1668,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                                   AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       signal                                   AS \"Signal\",\n       LOWER(source)                            AS \"Why scanned\",\n       close                                    AS \"Close\",\n       buy_point                                AS \"Buy point\",\n       ROUND((close - buy_point) / buy_point * 100.0, 1) AS \"vs buy point %\",\n       sma50                                    AS \"50-day avg\",\n       rs_rating                                AS \"RS\",\n       reason                                   AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal LIKE 'SELL_%'\nORDER BY CASE signal WHEN 'SELL_STOP_LOSS' THEN 0 WHEN 'SELL_TREND_BREAK' THEN 1 ELSE 2 END, symbol",
-          "queryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                                   AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       signal                                   AS \"Signal\",\n       LOWER(source)                            AS \"Why scanned\",\n       close                                    AS \"Close\",\n       buy_point                                AS \"Buy point\",\n       ROUND((close - buy_point) / buy_point * 100.0, 1) AS \"vs buy point %\",\n       sma50                                    AS \"50-day avg\",\n       rs_rating                                AS \"RS\",\n       reason                                   AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal LIKE 'SELL_%'\nORDER BY CASE signal WHEN 'SELL_STOP_LOSS' THEN 0 WHEN 'SELL_TREND_BREAK' THEN 1 ELSE 2 END, symbol",
+          "rawQueryText": "WITH year_high AS (\n  -- The highest high of the last 252 sessions (52 weeks) up to each stock's latest bar, and that bar's close. Prices are\n  -- not adjusted for splits and bonuses: across a close under 0.65 or over 1.5 times the one before, the high is blank.\n  SELECT stock_id,\n         CASE WHEN COALESCE(MAX(CASE WHEN back < 252 THEN day_ratio < 0.65 OR day_ratio > 1.5 END), 0) = 0\n              THEN MAX(high) END AS high52,\n         MAX(CASE WHEN back = 1 THEN close END) AS last_close\n  FROM (SELECT instrument_id AS stock_id, high, close,\n               close / LAG(close) OVER (PARTITION BY instrument_id ORDER BY session_date) AS day_ratio,\n               ROW_NUMBER() OVER (PARTITION BY instrument_id ORDER BY session_date DESC) AS back\n        FROM daily_bar\n        WHERE instrument_id IN (SELECT instrument_id FROM v_canslim_latest)\n          AND session_date >= (SELECT date(MAX(session_date), '-13 months') FROM daily_bar)\n          AND close > 0 AND high > 0)\n  WHERE back <= 252\n  GROUP BY stock_id\n)\nSELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                                   AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       signal                                   AS \"Signal\",\n       LOWER(source)                            AS \"Why scanned\",\n       close                                    AS \"Close\",\n       buy_point                                AS \"Buy point\",\n       ROUND((close - buy_point) / buy_point * 100.0, 1) AS \"vs buy point %\",\n       ROUND((y.last_close / y.high52 - 1) * 100, 1) AS \"vs 52w high %\",\n       sma50                                    AS \"50-day avg\",\n       rs_rating                                AS \"RS\",\n       reason                                   AS \"Why\"\nFROM v_canslim_latest\nLEFT JOIN year_high y ON y.stock_id = v_canslim_latest.instrument_id\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal LIKE 'SELL_%'\nORDER BY CASE signal WHEN 'SELL_STOP_LOSS' THEN 0 WHEN 'SELL_TREND_BREAK' THEN 1 ELSE 2 END, symbol",
+          "queryText": "WITH year_high AS (\n  -- The highest high of the last 252 sessions (52 weeks) up to each stock's latest bar, and that bar's close. Prices are\n  -- not adjusted for splits and bonuses: across a close under 0.65 or over 1.5 times the one before, the high is blank.\n  SELECT stock_id,\n         CASE WHEN COALESCE(MAX(CASE WHEN back < 252 THEN day_ratio < 0.65 OR day_ratio > 1.5 END), 0) = 0\n              THEN MAX(high) END AS high52,\n         MAX(CASE WHEN back = 1 THEN close END) AS last_close\n  FROM (SELECT instrument_id AS stock_id, high, close,\n               close / LAG(close) OVER (PARTITION BY instrument_id ORDER BY session_date) AS day_ratio,\n               ROW_NUMBER() OVER (PARTITION BY instrument_id ORDER BY session_date DESC) AS back\n        FROM daily_bar\n        WHERE instrument_id IN (SELECT instrument_id FROM v_canslim_latest)\n          AND session_date >= (SELECT date(MAX(session_date), '-13 months') FROM daily_bar)\n          AND close > 0 AND high > 0)\n  WHERE back <= 252\n  GROUP BY stock_id\n)\nSELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                                   AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       signal                                   AS \"Signal\",\n       LOWER(source)                            AS \"Why scanned\",\n       close                                    AS \"Close\",\n       buy_point                                AS \"Buy point\",\n       ROUND((close - buy_point) / buy_point * 100.0, 1) AS \"vs buy point %\",\n       ROUND((y.last_close / y.high52 - 1) * 100, 1) AS \"vs 52w high %\",\n       sma50                                    AS \"50-day avg\",\n       rs_rating                                AS \"RS\",\n       reason                                   AS \"Why\"\nFROM v_canslim_latest\nLEFT JOIN year_high y ON y.stock_id = v_canslim_latest.instrument_id\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal LIKE 'SELL_%'\nORDER BY CASE signal WHEN 'SELL_STOP_LOSS' THEN 0 WHEN 'SELL_TREND_BREAK' THEN 1 ELSE 2 END, symbol",
           "timeColumns": []
         }
       ],
@@ -1857,6 +1969,62 @@
               {
                 "id": "decimals",
                 "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "vs 52w high %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": -25
+                    },
+                    {
+                      "color": "green",
+                      "value": -15
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "description",
+                "value": "The last close against the highest high of the last 52 weeks (252 sessions), in %: 0 at the high, -20 a fifth under it. Green within 15% of the high (CAN SLIM's N), yellow within 25%, red further. Blank when a split or bonus falls inside the year: prices here are not adjusted for them."
               }
             ]
           }
@@ -3772,8 +3940,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       LOWER(source)                  AS \"Why scanned\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       letters_passed                 AS \"Letters passed\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       ROUND(pct_from_high, 1)        AS \"Below 52w high %\",\n       ROUND(up_down_volume, 2)       AS \"Up/down volume\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(qtr_sales_growth, 1)     AS \"Qtr sales %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       ROUND(institutional_change, 2) AS \"FII+DII change\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\nORDER BY rs_rating IS NULL, rs_rating DESC, letters_passed DESC, symbol",
-          "queryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       LOWER(source)                  AS \"Why scanned\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       letters_passed                 AS \"Letters passed\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       ROUND(pct_from_high, 1)        AS \"Below 52w high %\",\n       ROUND(up_down_volume, 2)       AS \"Up/down volume\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(qtr_sales_growth, 1)     AS \"Qtr sales %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       ROUND(institutional_change, 2) AS \"FII+DII change\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\nORDER BY rs_rating IS NULL, rs_rating DESC, letters_passed DESC, symbol",
+          "rawQueryText": "WITH year_high AS (\n  -- The highest high of the last 252 sessions (52 weeks) up to each stock's latest bar, and that bar's close. Prices are\n  -- not adjusted for splits and bonuses: across a close under 0.65 or over 1.5 times the one before, the high is blank.\n  SELECT stock_id,\n         CASE WHEN COALESCE(MAX(CASE WHEN back < 252 THEN day_ratio < 0.65 OR day_ratio > 1.5 END), 0) = 0\n              THEN MAX(high) END AS high52,\n         MAX(CASE WHEN back = 1 THEN close END) AS last_close\n  FROM (SELECT instrument_id AS stock_id, high, close,\n               close / LAG(close) OVER (PARTITION BY instrument_id ORDER BY session_date) AS day_ratio,\n               ROW_NUMBER() OVER (PARTITION BY instrument_id ORDER BY session_date DESC) AS back\n        FROM daily_bar\n        WHERE instrument_id IN (SELECT instrument_id FROM v_canslim_latest)\n          AND session_date >= (SELECT date(MAX(session_date), '-13 months') FROM daily_bar)\n          AND close > 0 AND high > 0)\n  WHERE back <= 252\n  GROUP BY stock_id\n)\nSELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       LOWER(source)                  AS \"Why scanned\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       letters_passed                 AS \"Letters passed\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       ROUND((y.last_close / y.high52 - 1) * 100, 1) AS \"vs 52w high %\",\n       ROUND(up_down_volume, 2)       AS \"Up/down volume\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(qtr_sales_growth, 1)     AS \"Qtr sales %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       ROUND(institutional_change, 2) AS \"FII+DII change\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nLEFT JOIN year_high y ON y.stock_id = v_canslim_latest.instrument_id\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\nORDER BY rs_rating IS NULL, rs_rating DESC, letters_passed DESC, symbol",
+          "queryText": "WITH year_high AS (\n  -- The highest high of the last 252 sessions (52 weeks) up to each stock's latest bar, and that bar's close. Prices are\n  -- not adjusted for splits and bonuses: across a close under 0.65 or over 1.5 times the one before, the high is blank.\n  SELECT stock_id,\n         CASE WHEN COALESCE(MAX(CASE WHEN back < 252 THEN day_ratio < 0.65 OR day_ratio > 1.5 END), 0) = 0\n              THEN MAX(high) END AS high52,\n         MAX(CASE WHEN back = 1 THEN close END) AS last_close\n  FROM (SELECT instrument_id AS stock_id, high, close,\n               close / LAG(close) OVER (PARTITION BY instrument_id ORDER BY session_date) AS day_ratio,\n               ROW_NUMBER() OVER (PARTITION BY instrument_id ORDER BY session_date DESC) AS back\n        FROM daily_bar\n        WHERE instrument_id IN (SELECT instrument_id FROM v_canslim_latest)\n          AND session_date >= (SELECT date(MAX(session_date), '-13 months') FROM daily_bar)\n          AND close > 0 AND high > 0)\n  WHERE back <= 252\n  GROUP BY stock_id\n)\nSELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                         AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = v_canslim_latest.instrument_id) AS \"Sector\",\n       LOWER(source)                  AS \"Why scanned\",\n       signal                         AS \"Signal\",\n       letters                        AS \"CAN SLIM\",\n       letters_passed                 AS \"Letters passed\",\n       rs_rating                      AS \"RS\",\n       close                          AS \"Close\",\n       ROUND((y.last_close / y.high52 - 1) * 100, 1) AS \"vs 52w high %\",\n       ROUND(up_down_volume, 2)       AS \"Up/down volume\",\n       ROUND(qtr_profit_growth, 1)    AS \"Qtr profit %\",\n       ROUND(qtr_sales_growth, 1)     AS \"Qtr sales %\",\n       ROUND(profit_growth_3y, 1)     AS \"3y profit %\",\n       ROUND(roe, 1)                  AS \"ROE %\",\n       ROUND(institutional_change, 2) AS \"FII+DII change\",\n       reason                         AS \"Why\"\nFROM v_canslim_latest\nLEFT JOIN year_high y ON y.stock_id = v_canslim_latest.instrument_id\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\nORDER BY rs_rating IS NULL, rs_rating DESC, letters_passed DESC, symbol",
           "timeColumns": []
         }
       ],
@@ -4048,22 +4216,6 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Below 52w high %"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 1
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
               "options": "Up/down volume"
             },
             "properties": [
@@ -4154,6 +4306,62 @@
               {
                 "id": "decimals",
                 "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "vs 52w high %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": -25
+                    },
+                    {
+                      "color": "green",
+                      "value": -15
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "description",
+                "value": "The last close against the highest high of the last 52 weeks (252 sessions), in %: 0 at the high, -20 a fifth under it. Green within 15% of the high (CAN SLIM's N), yellow within 25%, red further. Blank when a split or bonus falls inside the year: prices here are not adjusted for them."
               }
             ]
           }

@@ -1128,6 +1128,62 @@
                 "value": true
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "vs 52w high %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": -25
+                    },
+                    {
+                      "color": "green",
+                      "value": -15
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "description",
+                "value": "The last close against the highest high of the last 52 weeks (252 sessions), in %: 0 at the high, -20 a fifth under it. Green within 15% of the high (CAN SLIM's N), yellow within 25%, red further. Blank when a split or bonus falls inside the year: prices here are not adjusted for them."
+              }
+            ]
           }
         ]
       },
@@ -1139,8 +1195,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       signal                                AS \"Signal\",\n       close                                 AS \"Close\",\n       pivot                                 AS \"Pivot\",\n       ROUND((close / pivot - 1) * 100, 1)   AS \"vs pivot %\",\n       COALESCE(pop_date, '')                AS \"Popped on\",\n       ROUND(volume_ratio, 1)                AS \"Volume\",\n       CASE WHEN gap = 1 THEN 'Gap up' ELSE '' END AS \"Gap\",\n       stop                                  AS \"Stop\",\n       expected_top                          AS \"Expected top\",\n       ROUND((expected_top / close - 1) * 100, 1) AS \"To top %\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal IN ('BUY_RANGE', 'NEAR_PIVOT', 'PULLBACK')\nORDER BY CASE signal WHEN 'BUY_RANGE' THEN 0 WHEN 'NEAR_PIVOT' THEN 1 ELSE 2 END, ABS(close / pivot - 1), symbol",
-          "queryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       signal                                AS \"Signal\",\n       close                                 AS \"Close\",\n       pivot                                 AS \"Pivot\",\n       ROUND((close / pivot - 1) * 100, 1)   AS \"vs pivot %\",\n       COALESCE(pop_date, '')                AS \"Popped on\",\n       ROUND(volume_ratio, 1)                AS \"Volume\",\n       CASE WHEN gap = 1 THEN 'Gap up' ELSE '' END AS \"Gap\",\n       stop                                  AS \"Stop\",\n       expected_top                          AS \"Expected top\",\n       ROUND((expected_top / close - 1) * 100, 1) AS \"To top %\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal IN ('BUY_RANGE', 'NEAR_PIVOT', 'PULLBACK')\nORDER BY CASE signal WHEN 'BUY_RANGE' THEN 0 WHEN 'NEAR_PIVOT' THEN 1 ELSE 2 END, ABS(close / pivot - 1), symbol",
+          "rawQueryText": "WITH year_high AS (\n  -- The highest high of the last 252 sessions (52 weeks) up to each stock's latest bar, and that bar's close. Prices are\n  -- not adjusted for splits and bonuses: across a close under 0.65 or over 1.5 times the one before, the high is blank.\n  SELECT stock_id,\n         CASE WHEN COALESCE(MAX(CASE WHEN back < 252 THEN day_ratio < 0.65 OR day_ratio > 1.5 END), 0) = 0\n              THEN MAX(high) END AS high52,\n         MAX(CASE WHEN back = 1 THEN close END) AS last_close\n  FROM (SELECT instrument_id AS stock_id, high, close,\n               close / LAG(close) OVER (PARTITION BY instrument_id ORDER BY session_date) AS day_ratio,\n               ROW_NUMBER() OVER (PARTITION BY instrument_id ORDER BY session_date DESC) AS back\n        FROM daily_bar\n        WHERE instrument_id IN (SELECT instrument_id FROM v_wedge_pop_latest)\n          AND session_date >= (SELECT date(MAX(session_date), '-13 months') FROM daily_bar)\n          AND close > 0 AND high > 0)\n  WHERE back <= 252\n  GROUP BY stock_id\n)\nSELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       signal                                AS \"Signal\",\n       close                                 AS \"Close\",\n       pivot                                 AS \"Pivot\",\n       ROUND((close / pivot - 1) * 100, 1)   AS \"vs pivot %\",\n       ROUND((y.last_close / y.high52 - 1) * 100, 1) AS \"vs 52w high %\",\n       COALESCE(pop_date, '')                AS \"Popped on\",\n       ROUND(volume_ratio, 1)                AS \"Volume\",\n       CASE WHEN gap = 1 THEN 'Gap up' ELSE '' END AS \"Gap\",\n       stop                                  AS \"Stop\",\n       expected_top                          AS \"Expected top\",\n       ROUND((expected_top / close - 1) * 100, 1) AS \"To top %\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nLEFT JOIN year_high y ON y.stock_id = w.instrument_id\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal IN ('BUY_RANGE', 'NEAR_PIVOT', 'PULLBACK')\nORDER BY CASE signal WHEN 'BUY_RANGE' THEN 0 WHEN 'NEAR_PIVOT' THEN 1 ELSE 2 END, ABS(close / pivot - 1), symbol",
+          "queryText": "WITH year_high AS (\n  -- The highest high of the last 252 sessions (52 weeks) up to each stock's latest bar, and that bar's close. Prices are\n  -- not adjusted for splits and bonuses: across a close under 0.65 or over 1.5 times the one before, the high is blank.\n  SELECT stock_id,\n         CASE WHEN COALESCE(MAX(CASE WHEN back < 252 THEN day_ratio < 0.65 OR day_ratio > 1.5 END), 0) = 0\n              THEN MAX(high) END AS high52,\n         MAX(CASE WHEN back = 1 THEN close END) AS last_close\n  FROM (SELECT instrument_id AS stock_id, high, close,\n               close / LAG(close) OVER (PARTITION BY instrument_id ORDER BY session_date) AS day_ratio,\n               ROW_NUMBER() OVER (PARTITION BY instrument_id ORDER BY session_date DESC) AS back\n        FROM daily_bar\n        WHERE instrument_id IN (SELECT instrument_id FROM v_wedge_pop_latest)\n          AND session_date >= (SELECT date(MAX(session_date), '-13 months') FROM daily_bar)\n          AND close > 0 AND high > 0)\n  WHERE back <= 252\n  GROUP BY stock_id\n)\nSELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       signal                                AS \"Signal\",\n       close                                 AS \"Close\",\n       pivot                                 AS \"Pivot\",\n       ROUND((close / pivot - 1) * 100, 1)   AS \"vs pivot %\",\n       ROUND((y.last_close / y.high52 - 1) * 100, 1) AS \"vs 52w high %\",\n       COALESCE(pop_date, '')                AS \"Popped on\",\n       ROUND(volume_ratio, 1)                AS \"Volume\",\n       CASE WHEN gap = 1 THEN 'Gap up' ELSE '' END AS \"Gap\",\n       stop                                  AS \"Stop\",\n       expected_top                          AS \"Expected top\",\n       ROUND((expected_top / close - 1) * 100, 1) AS \"To top %\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nLEFT JOIN year_high y ON y.stock_id = w.instrument_id\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal IN ('BUY_RANGE', 'NEAR_PIVOT', 'PULLBACK')\nORDER BY CASE signal WHEN 'BUY_RANGE' THEN 0 WHEN 'NEAR_PIVOT' THEN 1 ELSE 2 END, ABS(close / pivot - 1), symbol",
           "timeColumns": []
         }
       ]
@@ -1509,6 +1565,62 @@
                 "value": true
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "vs 52w high %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": -25
+                    },
+                    {
+                      "color": "green",
+                      "value": -15
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "description",
+                "value": "The last close against the highest high of the last 52 weeks (252 sessions), in %: 0 at the high, -20 a fifth under it. Green within 15% of the high (CAN SLIM's N), yellow within 25%, red further. Blank when a split or bonus falls inside the year: prices here are not adjusted for them."
+              }
+            ]
           }
         ]
       },
@@ -1520,8 +1632,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       pop_date                              AS \"Popped on\",\n       pivot                                 AS \"Pivot\",\n       pop_close                             AS \"Pop close\",\n       ROUND(volume_ratio, 1)                AS \"Volume\",\n       CASE WHEN gap = 1 THEN 'Gap up' ELSE '' END AS \"Gap\",\n       close                                 AS \"Close\",\n       ROUND((close / pivot - 1) * 100, 1)   AS \"vs pivot %\",\n       signal                                AS \"Now\",\n       expected_top                          AS \"Expected top\",\n       ROUND((expected_top / close - 1) * 100, 1) AS \"To top %\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND recent_pop = 1\nORDER BY pop_date DESC, volume_ratio DESC, symbol",
-          "queryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       pop_date                              AS \"Popped on\",\n       pivot                                 AS \"Pivot\",\n       pop_close                             AS \"Pop close\",\n       ROUND(volume_ratio, 1)                AS \"Volume\",\n       CASE WHEN gap = 1 THEN 'Gap up' ELSE '' END AS \"Gap\",\n       close                                 AS \"Close\",\n       ROUND((close / pivot - 1) * 100, 1)   AS \"vs pivot %\",\n       signal                                AS \"Now\",\n       expected_top                          AS \"Expected top\",\n       ROUND((expected_top / close - 1) * 100, 1) AS \"To top %\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND recent_pop = 1\nORDER BY pop_date DESC, volume_ratio DESC, symbol",
+          "rawQueryText": "WITH year_high AS (\n  -- The highest high of the last 252 sessions (52 weeks) up to each stock's latest bar, and that bar's close. Prices are\n  -- not adjusted for splits and bonuses: across a close under 0.65 or over 1.5 times the one before, the high is blank.\n  SELECT stock_id,\n         CASE WHEN COALESCE(MAX(CASE WHEN back < 252 THEN day_ratio < 0.65 OR day_ratio > 1.5 END), 0) = 0\n              THEN MAX(high) END AS high52,\n         MAX(CASE WHEN back = 1 THEN close END) AS last_close\n  FROM (SELECT instrument_id AS stock_id, high, close,\n               close / LAG(close) OVER (PARTITION BY instrument_id ORDER BY session_date) AS day_ratio,\n               ROW_NUMBER() OVER (PARTITION BY instrument_id ORDER BY session_date DESC) AS back\n        FROM daily_bar\n        WHERE instrument_id IN (SELECT instrument_id FROM v_wedge_pop_latest)\n          AND session_date >= (SELECT date(MAX(session_date), '-13 months') FROM daily_bar)\n          AND close > 0 AND high > 0)\n  WHERE back <= 252\n  GROUP BY stock_id\n)\nSELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       pop_date                              AS \"Popped on\",\n       pivot                                 AS \"Pivot\",\n       pop_close                             AS \"Pop close\",\n       ROUND(volume_ratio, 1)                AS \"Volume\",\n       CASE WHEN gap = 1 THEN 'Gap up' ELSE '' END AS \"Gap\",\n       close                                 AS \"Close\",\n       ROUND((close / pivot - 1) * 100, 1)   AS \"vs pivot %\",\n       ROUND((y.last_close / y.high52 - 1) * 100, 1) AS \"vs 52w high %\",\n       signal                                AS \"Now\",\n       expected_top                          AS \"Expected top\",\n       ROUND((expected_top / close - 1) * 100, 1) AS \"To top %\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nLEFT JOIN year_high y ON y.stock_id = w.instrument_id\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND recent_pop = 1\nORDER BY pop_date DESC, volume_ratio DESC, symbol",
+          "queryText": "WITH year_high AS (\n  -- The highest high of the last 252 sessions (52 weeks) up to each stock's latest bar, and that bar's close. Prices are\n  -- not adjusted for splits and bonuses: across a close under 0.65 or over 1.5 times the one before, the high is blank.\n  SELECT stock_id,\n         CASE WHEN COALESCE(MAX(CASE WHEN back < 252 THEN day_ratio < 0.65 OR day_ratio > 1.5 END), 0) = 0\n              THEN MAX(high) END AS high52,\n         MAX(CASE WHEN back = 1 THEN close END) AS last_close\n  FROM (SELECT instrument_id AS stock_id, high, close,\n               close / LAG(close) OVER (PARTITION BY instrument_id ORDER BY session_date) AS day_ratio,\n               ROW_NUMBER() OVER (PARTITION BY instrument_id ORDER BY session_date DESC) AS back\n        FROM daily_bar\n        WHERE instrument_id IN (SELECT instrument_id FROM v_wedge_pop_latest)\n          AND session_date >= (SELECT date(MAX(session_date), '-13 months') FROM daily_bar)\n          AND close > 0 AND high > 0)\n  WHERE back <= 252\n  GROUP BY stock_id\n)\nSELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       pop_date                              AS \"Popped on\",\n       pivot                                 AS \"Pivot\",\n       pop_close                             AS \"Pop close\",\n       ROUND(volume_ratio, 1)                AS \"Volume\",\n       CASE WHEN gap = 1 THEN 'Gap up' ELSE '' END AS \"Gap\",\n       close                                 AS \"Close\",\n       ROUND((close / pivot - 1) * 100, 1)   AS \"vs pivot %\",\n       ROUND((y.last_close / y.high52 - 1) * 100, 1) AS \"vs 52w high %\",\n       signal                                AS \"Now\",\n       expected_top                          AS \"Expected top\",\n       ROUND((expected_top / close - 1) * 100, 1) AS \"To top %\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nLEFT JOIN year_high y ON y.stock_id = w.instrument_id\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND recent_pop = 1\nORDER BY pop_date DESC, volume_ratio DESC, symbol",
           "timeColumns": []
         }
       ]
@@ -1834,6 +1946,62 @@
                 "value": true
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "vs 52w high %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "yellow",
+                      "value": -25
+                    },
+                    {
+                      "color": "green",
+                      "value": -15
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "description",
+                "value": "The last close against the highest high of the last 52 weeks (252 sessions), in %: 0 at the high, -20 a fifth under it. Green within 15% of the high (CAN SLIM's N), yellow within 25%, red further. Blank when a split or bonus falls inside the year: prices here are not adjusted for them."
+              }
+            ]
           }
         ]
       },
@@ -1845,8 +2013,8 @@
           },
           "refId": "A",
           "queryType": "table",
-          "rawQueryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       signal                                AS \"Signal\",\n       COALESCE(end_date, '')                AS \"On\",\n       close                                 AS \"Close\",\n       COALESCE(pop_date, '')                AS \"Popped on\",\n       pivot                                 AS \"Pivot\",\n       stop                                  AS \"Stop\",\n       expected_top                          AS \"Expected top\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal LIKE 'SELL_%'\nORDER BY end_date DESC, CASE signal WHEN 'SELL_FAILED' THEN 0 WHEN 'SELL_WEDGE_DROP' THEN 1 ELSE 2 END, symbol",
-          "queryText": "SELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       signal                                AS \"Signal\",\n       COALESCE(end_date, '')                AS \"On\",\n       close                                 AS \"Close\",\n       COALESCE(pop_date, '')                AS \"Popped on\",\n       pivot                                 AS \"Pivot\",\n       stop                                  AS \"Stop\",\n       expected_top                          AS \"Expected top\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal LIKE 'SELL_%'\nORDER BY end_date DESC, CASE signal WHEN 'SELL_FAILED' THEN 0 WHEN 'SELL_WEDGE_DROP' THEN 1 ELSE 2 END, symbol",
+          "rawQueryText": "WITH year_high AS (\n  -- The highest high of the last 252 sessions (52 weeks) up to each stock's latest bar, and that bar's close. Prices are\n  -- not adjusted for splits and bonuses: across a close under 0.65 or over 1.5 times the one before, the high is blank.\n  SELECT stock_id,\n         CASE WHEN COALESCE(MAX(CASE WHEN back < 252 THEN day_ratio < 0.65 OR day_ratio > 1.5 END), 0) = 0\n              THEN MAX(high) END AS high52,\n         MAX(CASE WHEN back = 1 THEN close END) AS last_close\n  FROM (SELECT instrument_id AS stock_id, high, close,\n               close / LAG(close) OVER (PARTITION BY instrument_id ORDER BY session_date) AS day_ratio,\n               ROW_NUMBER() OVER (PARTITION BY instrument_id ORDER BY session_date DESC) AS back\n        FROM daily_bar\n        WHERE instrument_id IN (SELECT instrument_id FROM v_wedge_pop_latest)\n          AND session_date >= (SELECT date(MAX(session_date), '-13 months') FROM daily_bar)\n          AND close > 0 AND high > 0)\n  WHERE back <= 252\n  GROUP BY stock_id\n)\nSELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       signal                                AS \"Signal\",\n       COALESCE(end_date, '')                AS \"On\",\n       close                                 AS \"Close\",\n       ROUND((y.last_close / y.high52 - 1) * 100, 1) AS \"vs 52w high %\",\n       COALESCE(pop_date, '')                AS \"Popped on\",\n       pivot                                 AS \"Pivot\",\n       stop                                  AS \"Stop\",\n       expected_top                          AS \"Expected top\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nLEFT JOIN year_high y ON y.stock_id = w.instrument_id\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal LIKE 'SELL_%'\nORDER BY end_date DESC, CASE signal WHEN 'SELL_FAILED' THEN 0 WHEN 'SELL_WEDGE_DROP' THEN 1 ELSE 2 END, symbol",
+          "queryText": "WITH year_high AS (\n  -- The highest high of the last 252 sessions (52 weeks) up to each stock's latest bar, and that bar's close. Prices are\n  -- not adjusted for splits and bonuses: across a close under 0.65 or over 1.5 times the one before, the high is blank.\n  SELECT stock_id,\n         CASE WHEN COALESCE(MAX(CASE WHEN back < 252 THEN day_ratio < 0.65 OR day_ratio > 1.5 END), 0) = 0\n              THEN MAX(high) END AS high52,\n         MAX(CASE WHEN back = 1 THEN close END) AS last_close\n  FROM (SELECT instrument_id AS stock_id, high, close,\n               close / LAG(close) OVER (PARTITION BY instrument_id ORDER BY session_date) AS day_ratio,\n               ROW_NUMBER() OVER (PARTITION BY instrument_id ORDER BY session_date DESC) AS back\n        FROM daily_bar\n        WHERE instrument_id IN (SELECT instrument_id FROM v_wedge_pop_latest)\n          AND session_date >= (SELECT date(MAX(session_date), '-13 months') FROM daily_bar)\n          AND close > 0 AND high > 0)\n  WHERE back <= 252\n  GROUP BY stock_id\n)\nSELECT CASE WHEN symbol IN (${watched:sqlstring}) THEN 'drop' ELSE 'add' END AS \"Watch\",\n       symbol                                AS \"Symbol\",\n       (SELECT x.sector FROM v_instrument_sector x WHERE x.instrument_id = w.instrument_id) AS \"Sector\",\n       signal                                AS \"Signal\",\n       COALESCE(end_date, '')                AS \"On\",\n       close                                 AS \"Close\",\n       ROUND((y.last_close / y.high52 - 1) * 100, 1) AS \"vs 52w high %\",\n       COALESCE(pop_date, '')                AS \"Popped on\",\n       pivot                                 AS \"Pivot\",\n       stop                                  AS \"Stop\",\n       expected_top                          AS \"Expected top\",\n       reason                                AS \"Why\"\nFROM v_wedge_pop_latest w\nLEFT JOIN year_high y ON y.stock_id = w.instrument_id\nWHERE instrument_id IN (SELECT instrument_id FROM v_instrument_sector WHERE sector IN (${sector:sqlstring}))\n  AND signal LIKE 'SELL_%'\nORDER BY end_date DESC, CASE signal WHEN 'SELL_FAILED' THEN 0 WHEN 'SELL_WEDGE_DROP' THEN 1 ELSE 2 END, symbol",
           "timeColumns": []
         }
       ]
