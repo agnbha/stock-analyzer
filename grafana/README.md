@@ -382,7 +382,7 @@ read before the range is cut. The minute candles on Candles and Calls do not hav
 
 **CAN SLIM and Wedge Pop at the top.** Every page that links to CAN SLIM at its top links to **Wedge Pop** beside it.
 On a page with a Symbol box (Company Details, Announcements, CAN SLIM, Wedge Pop, Setups) those links, and **Setups**,
-open on the symbol picked; between CAN SLIM and Wedge Pop the Sector box goes along too. From Announcements with
+open on the symbol picked; among CAN SLIM, Wedge Pop, Setups and Stage 2 the Sector box goes along too. From Announcements with
 several symbols or All picked, the page opens on its own first stock. On
 Stock Trend the **CAN SLIM** tile at the top says whether the stock is in that scan before you click.
 
@@ -843,6 +843,9 @@ The description of the pattern gives no numbers; the 5%, 1.4x and the rest are t
 and one chart to look at a stock with both. It opens on the last 6 months, and its time picker offers CAN SLIM's
 ranges, 7 days to 2 years (the Watchlist's the same).
 
+- **The Sector box** at the top narrows both tables and the symbols to pick from to the sectors picked (several at
+  once; **All** by default), the NSE's 22 as on CAN SLIM, with **Unclassified** for a company whose page is not read
+  yet. The chart is not narrowed: it draws the symbol picked.
 - **The chart** draws the daily candles of the time range (6 months unless another is picked; up to two years, as far
   back as the bars held reach), with each day's volume along the bottom colored as on CAN SLIM. **Show on the chart** picks what else is drawn:
   - the 10-, 20-, 50- and 200-day EMAs (red, blue, purple, orange), each once there are as many bars as its length;
@@ -893,6 +896,7 @@ read, and its close is at or above the 10-day EMA, the 10-day at or above the 20
 The scan (`Stage2Main scan`, evening step 9b) keeps each session's Stage 2 stocks for about a year. The rules are in
 [docs/STAGE2.md](../docs/STAGE2.md).
 
+- **The Sector box** at the top narrows the counts, the two lists and the symbols to pick from, as on Setups.
 - **The counts** across the top: pulled back to an EMA, near the 10-day EMA, every Stage 2 stock, and when the scan
   last ran.
 - **Pulled back to an EMA: the buy point**: the stocks whose low reached the 10-, 20- or 50-day EMA (within 1% above it,

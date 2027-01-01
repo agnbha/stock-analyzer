@@ -73,6 +73,7 @@ Lower `stage2.touch.pct` (0 means the low must reach the EMA) to make the list s
 ## Where it shows
 
 - **The Stage 2 page.**
+  - A **Sector** box at the top, as on CAN SLIM, narrowing the counts, the lists and the symbols to pick from.
   - The counts across the top.
   - The pullbacks with their pivot.
   - The rest of Stage 2, near the 10-day EMA first.
