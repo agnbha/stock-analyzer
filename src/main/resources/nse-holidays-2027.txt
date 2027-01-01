@@ -1,0 +1,33 @@
+# NSE trading holidays for 2027 (equities, the "CM" segment), one ISO date per line.
+# Weekends are skipped automatically and need not be listed; the ones that fall on
+# one are kept so the file reads like NSE's own list.
+#
+# Source: NSE circular NSE/CMTR/78111 (Circular Ref. No. 173/2026, 22 December 2026),
+# "Trading holidays for the calendar year 2027", Capital Market segment:
+#   https://nsearchives.nseindia.com/content/circulars/CMTR78111.pdf
+# Ten weekday holidays and nine that fall on a Saturday or Sunday.
+#
+# DefaultTradingCalendar warns at startup when the last date of all the listed files
+# is under 30 days away (from 25 November 2027, for this file): the cue to add 2028's
+# list from NSE's December circular as nse-holidays-2028.txt and append it to
+# alerts.holidays.file.
+
+2027-01-26   # Republic Day
+2027-03-06   # Mahashivratri (a weekend; listed as NSE lists it)
+2027-03-10   # Id-Ul-Fitr (Ramadan Eid)
+2027-03-22   # Holi
+2027-03-26   # Good Friday
+2027-04-14   # Dr. Baba Saheb Ambedkar Jayanti
+2027-04-15   # Shri Ram Navami
+2027-04-19   # Shri Mahavir Jayanti
+2027-05-01   # Maharashtra Day (a weekend; listed as NSE lists it)
+2027-05-17   # Bakri Id
+2027-06-16   # Muharram
+2027-08-15   # Independence Day (a weekend; listed as NSE lists it)
+2027-09-04   # Ganesh Chaturthi (a weekend; listed as NSE lists it)
+2027-10-02   # Mahatma Gandhi Jayanti (a weekend; listed as NSE lists it)
+2027-10-09   # Dussehra (a weekend; listed as NSE lists it)
+2027-10-29   # Diwali Laxmi Pujan, Muhurat trading on the day, timings to be notified (the Muhurat session is not monitored)
+2027-10-30   # Diwali-Balipratipada (a weekend; listed as NSE lists it)
+2027-11-14   # Prakash Gurpurb Sri Guru Nanak Dev (a weekend; listed as NSE lists it)
+2027-12-25   # Christmas (a weekend; listed as NSE lists it)

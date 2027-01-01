@@ -368,7 +368,7 @@ public final class AppConfig {
     }
 
     public String holidaysFile() {
-        return get("alerts.holidays.file", "nse-holidays-2026.txt");
+        return get("alerts.holidays.file", "nse-holidays-2026.txt,nse-holidays-2027.txt");
     }
 
     // ---- Part 4: live monitoring -----------------------------------------------------

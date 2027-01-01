@@ -61,6 +61,42 @@ class FileHolidaySourceTest {
     }
 
     @Test
+    @DisplayName("2027: NSE's circular NSE/CMTR/78111, ten weekday holidays and nine on a weekend")
+    void shipped2027() {
+        FileHolidaySource source = FileHolidaySource.fromClasspath("nse-holidays-2027.txt");
+
+        assertEquals(19, source.holidays().size());
+        assertEquals(10, source.holidays().stream()
+                .filter(d -> d.getDayOfWeek().getValue() <= 5).count(), "the weekday holidays");
+        for (LocalDate day : java.util.List.of(LocalDate.of(2027, 1, 26), LocalDate.of(2027, 3, 10),
+                LocalDate.of(2027, 3, 22), LocalDate.of(2027, 3, 26), LocalDate.of(2027, 4, 14),
+                LocalDate.of(2027, 4, 15), LocalDate.of(2027, 4, 19), LocalDate.of(2027, 5, 17),
+                LocalDate.of(2027, 6, 16), LocalDate.of(2027, 10, 29))) {
+            assertTrue(source.holidays().contains(day), day.toString());
+        }
+        assertEquals(LocalDate.of(2027, 12, 25), source.coveredUntil().orElseThrow());
+    }
+
+    @Test
+    @DisplayName("the configured files are read together: 2026's last holiday stays while 2027's are added")
+    void configuredFilesReadTogether() throws java.io.IOException {
+        java.util.Properties properties = new java.util.Properties();
+        try (var in = getClass().getClassLoader().getResourceAsStream("application.properties")) {
+            properties.load(in);
+        }
+        String files = properties.getProperty("alerts.holidays.file").trim();
+        assertEquals(files, com.stockanalyzer.config.AppConfig.load().holidaysFile(), "what the daemon reads");
+        FileHolidaySource source = FileHolidaySource.fromClasspath(files);
+
+        assertTrue(source.holidays().contains(LocalDate.of(2026, 12, 25)), "Christmas 2026");
+        assertTrue(source.holidays().contains(LocalDate.of(2027, 1, 26)), "Republic Day 2027");
+        assertEquals(39, source.holidays().size());
+        assertEquals(LocalDate.of(2027, 12, 25), source.coveredUntil().orElseThrow());
+        assertEquals(source.holidays(), FileHolidaySource.fromClasspath(" nse-holidays-2026.txt , no-such.txt,"
+                + "nse-holidays-2027.txt ").holidays(), "spaces ignored, a missing file skipped");
+    }
+
+    @Test
     @DisplayName("a missing file degrades to weekends only rather than failing startup")
     void missingFileIsNotFatal() {
         FileHolidaySource source = FileHolidaySource.fromClasspath("no-such-holidays.txt");
