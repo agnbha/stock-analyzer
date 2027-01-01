@@ -139,7 +139,8 @@ class SetupsDashboardTest {
         if (query.has("queryText")) {
             assertEquals(raw, query.path("queryText").asText());
         }
-        String sql = raw.replace("${overlays:sqlstring}", overlays).replace("${near}", near).replace("${watched:sqlstring}", "'-'")
+        String sql = raw.replace("${sector:sqlstring}", "SELECT name FROM sector UNION SELECT 'Unclassified'")
+                .replace("${overlays:sqlstring}", overlays).replace("${near}", near).replace("${watched:sqlstring}", "'-'")
                 .replace("$frame", "daily").replace("$symbol", "ALPHA").replace("$__from/1000", "0").replace("$__to/1000", "9999999999");
         assertFalse(sql.contains("$"), sql);
         return sql;
@@ -192,6 +193,33 @@ class SetupsDashboardTest {
         assertEquals("Extended", setups(ALL, "5").get(3).get("CAN SLIM"));
         assertEquals(List.of("ALPHA", "EPS", "BETA", "GAMMA"), column(setups("'EMA 50','Wedge Pop wedges'", "2"), "Symbol"),
                 "the 10-day EMA not chosen, so not asked of GAMMA");
+    }
+
+    @Test
+    @DisplayName("the Sector box narrows both tables and the symbols to pick from; All is every stock")
+    void sectors() {
+        for (String symbol : List.of("ALPHA", "EPS")) {
+            execute("INSERT INTO company_profile (instrument_id, fetched_at, sector_code) VALUES (" + ids.get(symbol)
+                    + ", 1, 'IN0101')");
+        }
+        String all = "SELECT name FROM sector UNION SELECT 'Unclassified'";
+        String setups = sql(panel(3).path("targets").get(0), ALL, "2");
+        String byRs = sql(panel(4).path("targets").get(0), ALL, "2");
+        String symbols = null;
+        for (JsonNode variable : root.path("templating").path("list")) {
+            if (variable.path("name").asText().equals("symbol")) {
+                symbols = variable.path("query").asText();
+            }
+        }
+        assertEquals("sector", root.path("templating").path("list").get(0).path("name").asText(), "the first box");
+
+        assertEquals(List.of("ALPHA", "EPS"), column(rows(setups.replace(all, "'Chemicals'")), "Symbol"));
+        assertEquals(List.of("ALPHA", "EPS"), column(rows(byRs.replace(all, "'Chemicals'")), "Symbol"));
+        assertEquals(List.of("ALPHA", "EPS"), column(rows(symbols.replace("${sector:sqlstring}", "'Chemicals'")), "__value"));
+        assertEquals(List.of("BETA"), column(rows(setups.replace(all, "'Unclassified'")), "Symbol"),
+                "a company whose page is not read yet");
+        assertEquals(List.of("ALPHA", "EPS", "BETA"), column(rows(setups), "Symbol"));
+        assertEquals(6, rows(symbols.replace("${sector:sqlstring}", all)).size());
     }
 
     @Test
@@ -345,7 +373,7 @@ class SetupsDashboardTest {
                     }
                 }
             }
-            assertEquals("/d/stockanalyzer-setups/setups?orgId=1&var-symbol=${__value.raw}&${overlays:queryparam}"
+            assertEquals("/d/stockanalyzer-setups/setups?orgId=1&var-symbol=${__value.raw}&${sector:queryparam}&${overlays:queryparam}"
                     + "&${near:queryparam}&${frame:queryparam}&${__url_time_range}", links.get(0).path("url").asText());
         }
     }

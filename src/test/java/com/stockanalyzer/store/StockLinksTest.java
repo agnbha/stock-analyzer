@@ -116,12 +116,19 @@ class StockLinksTest {
                 assertTrue(carried.contains("symbol"), title + " takes the symbol along: " + href);
                 Set<String> shared = new HashSet<>(own);
                 shared.retainAll(variableNames(target));
-                shared.retainAll(Set.of("symbol", "detector"));
-                assertEquals(shared, carried, title + ": the symbol, and the detector where both pages have the box");
+                shared.retainAll(Set.of("symbol", "detector", "sector"));
+                if (!SCANS.contains(dashboard.path("uid").asText()) || !SCANS.contains(target.path("uid").asText())) {
+                    shared.remove("sector"); // the sectors go along only among the four scan pages
+                }
+                assertEquals(shared, carried, title + ": the symbol, the detector where both pages have the box, and the sectors among the scan pages");
             }
             assertEquals(row.buttons(), titles, row.page());
         }
     }
+
+    /** The scan pages, among which the Sector box goes along. */
+    private static final Set<String> SCANS = Set.of("stockanalyzer-canslim", "stockanalyzer-wedgepop",
+            "stockanalyzer-setups", "stockanalyzer-stage2");
 
     @Test
     @DisplayName("Candles and Calls' header is the menus; Yesterday's trading hours leads the row under the chart it sets")

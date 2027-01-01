@@ -184,7 +184,7 @@ class SetupsWedgePopWeeklyTest {
         int under = above.path("gridPos").path("y").asInt() + above.path("gridPos").path("h").asInt();
 
         String kept = file.equals("14-setups.json")
-                ? "setups?${symbol:queryparam}&${overlays:queryparam}&${near:queryparam}"
+                ? "setups?${symbol:queryparam}&${sector:queryparam}&${overlays:queryparam}&${near:queryparam}"
                 : "wedge-pop?${symbol:queryparam}&${sector:queryparam}";
         JsonNode row = null;
         for (JsonNode panel : dashboard.path("panels")) {

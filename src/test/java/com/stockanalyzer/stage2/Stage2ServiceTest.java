@@ -179,6 +179,31 @@ class Stage2ServiceTest {
         assertEquals(1L, single(sql(panel(page, 42), "DIPPER")));
         assertEquals(3L, single(sql(panel(page, 43), "DIPPER")));
 
+        // The Sector box: DIPPER alone in Chemicals, the others not read yet.
+        execute("INSERT INTO company_profile (instrument_id, fetched_at, sector_code) VALUES (" + ids.get("DIPPER")
+                + ", 1, 'IN0101')");
+        String all = "SELECT name FROM sector UNION SELECT 'Unclassified'";
+        assertEquals(List.of("DIPPER"), select(sql(panel(page, 10), "DIPPER").replace(all, "'Chemicals'")).stream().map(r -> r.get("Symbol")).toList());
+        assertEquals(List.of(), select(sql(panel(page, 11), "DIPPER").replace(all, "'Chemicals'")).stream().map(r -> r.get("Symbol")).toList());
+        assertEquals(List.of("RISER", "ROCKET"), select(sql(panel(page, 11), "DIPPER").replace(all, "'Unclassified'")).stream().map(r -> r.get("Symbol")).toList());
+        assertEquals(1L, single(sql(panel(page, 41), "DIPPER").replace(all, "'Chemicals'")));
+        assertEquals(0L, single(sql(panel(page, 42), "DIPPER").replace(all, "'Chemicals'")));
+        assertEquals(1L, single(sql(panel(page, 43), "DIPPER").replace(all, "'Chemicals'")));
+        assertEquals(3L, single(sql(panel(page, 43), "DIPPER")), "All: every one");
+        for (String symbol : List.of("DIPPER", "RISER")) {
+            execute("INSERT INTO stock_ema (instrument_id, as_of, close, ema10, ema20, ema50, ema200) VALUES ("
+                    + ids.get(symbol) + ", '" + LAST + "', 100, 100, 100, 100, 100)");
+        }
+        String symbols = null;
+        for (JsonNode variable : page.path("templating").path("list")) {
+            if (variable.path("name").asText().equals("symbol")) {
+                symbols = variable.path("query").asText();
+            }
+        }
+        assertEquals("DIPPER", select(symbols.replace("${sector:sqlstring}", "'Chemicals'")).getFirst().get("__value"));
+        assertEquals(1, select(symbols.replace("${sector:sqlstring}", "'Chemicals'")).size());
+        assertEquals(2, select(symbols.replace("${sector:sqlstring}", all)).size());
+
         List<Map<String, Object>> history = select(sql(panel(page, 12), "DIPPER"));
         assertEquals(6, history.size());
         assertEquals(LAST.toString(), history.getFirst().get("Session"), "newest first");
@@ -250,7 +275,8 @@ class Stage2ServiceTest {
         JsonNode query = panel.path("targets").get(0);
         String raw = query.path("rawQueryText").asText();
         assertEquals(raw, query.path("queryText").asText());
-        String sql = raw.replace("${watched:sqlstring}", "'ROCKET','DIPPER','RISER','FLAT'")
+        String sql = raw.replace("${sector:sqlstring}", "SELECT name FROM sector UNION SELECT 'Unclassified'")
+                .replace("${watched:sqlstring}", "'ROCKET','DIPPER','RISER','FLAT'")
                 .replace("${overlays:sqlstring}", "'EMA 10','EMA 20','EMA 50','Stage 2 pullbacks'")
                 .replace("${near}", "2").replace("$frame", "daily").replace("$symbol", symbol)
                 .replace("$__from/1000", "0").replace("$__to/1000", "9999999999");
