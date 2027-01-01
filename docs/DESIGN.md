@@ -971,7 +971,7 @@ alerts.sinks=console,macos
 alerts.hotwindow.min-sessions=30       # these three tune the baseline entry signal
 alerts.hotwindow.min-lcb=0.10
 alerts.hotwindow.skip-opening-minutes=5
-alerts.holidays.file=nse-holidays-2026.txt
+alerts.holidays.file=nse-holidays-2026.txt,nse-holidays-2027.txt
 
 # Part 4
 monitor.poll.interval.seconds=150

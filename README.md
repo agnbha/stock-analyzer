@@ -496,9 +496,10 @@ dashboard query executed against a real migrated database.
 - Fetching fills takes two calls: `GET /v1/order/list` for the order book, then
   `GET /v1/order/trades/{growwOrderId}` per filled order. `groww_trade_id` is the
   natural key, so re-importing the same day is a no-op.
-- **`nse-holidays-2026.txt` ships incomplete.** It has the fixed-date national
-  holidays only. Festival holidays move every year and must be copied from the
-  NSE's published circular, or the daemon will treat those days as trading days.
+- **The holiday files need a new one every year.** `nse-holidays-2026.txt` and
+  `nse-holidays-2027.txt` hold NSE's lists; festival holidays move every year, so
+  2028's must be copied from NSE's December circular into a new file and added to
+  `alerts.holidays.file`, or the daemon will treat those days as trading days.
   History self-corrects (a day with no data for any symbol is recorded as
   non-trading), but the calendar looks forward and cannot.
 - **The charge rates are as configured, not as billed.** Verify them once against

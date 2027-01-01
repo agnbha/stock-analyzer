@@ -320,8 +320,9 @@ java --enable-native-access=ALL-UNNAMED -cp target/stock-analyzer.jar com.stocka
      trades balance --cash 250000 --invested 50000
 ```
 
-**Every December:** add next year's NSE holidays to
-`src/main/resources/nse-holidays-2026.txt` (or a new file, pointed at by
-`alerts.holidays.file`) and rebuild. The calendar warns at startup when its last
+**Every December:** add next year's NSE holidays as a new file,
+`src/main/resources/nse-holidays-<year>.txt`, from NSE's trading-holidays circular on
+nsearchives (2027's: NSE/CMTR/78111); append it to `alerts.holidays.file` (a
+comma-separated list, read together) and rebuild. The calendar warns at startup when its last
 date is under 30 days away. History self-corrects — a day with no data for any
 symbol is recorded as non-trading — but the calendar looks forward and cannot.
