@@ -86,6 +86,25 @@ class HeaderLinkGroupsTest {
     }
 
     @Test
+    @DisplayName("a choice of fixed options the menus carry opens on the same value on every page that has it, so "
+            + "going from one page to another by a menu changes nothing until you change it")
+    void sharedChoicesOpenTheSame() throws IOException {
+        Map<String, Map<String, String>> opening = new TreeMap<>();
+        for (Map.Entry<String, JsonNode> page : pages().entrySet()) {
+            for (JsonNode variable : page.getValue().path("templating").path("list")) {
+                if (variable.path("type").asText().equals("custom") && !variable.path("skipUrlSync").asBoolean()
+                        && SHARED.contains(variable.path("name").asText())) {
+                    opening.computeIfAbsent(variable.path("name").asText(), k -> new TreeMap<>())
+                            .put(page.getKey(), variable.path("current").path("value").toString());
+                }
+            }
+        }
+        assertTrue(opening.containsKey("overlays"), opening.toString());
+        opening.forEach((name, byPage) -> assertEquals(1, new java.util.HashSet<>(byPage.values()).size(),
+                name + " opens differently on " + byPage + ": a menu would carry one page's opening to the other"));
+    }
+
+    @Test
     @DisplayName("each menu holds the pages asked for, and a page sits in one menu at most")
     void menus() throws IOException {
         Map<String, List<String>> found = new TreeMap<>();
